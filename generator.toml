@@ -1,0 +1,200 @@
+# Configuration for the Oxide Go SDK generator (cmd/oxidegen).
+#
+# Drives OpenAPI -> IR -> Go codegen transformations without hardcoding
+# API-specific rules in the generator packages.
+
+spec = "spec/nexus.json"
+package = "oxide"
+output_dir = "oxide"
+
+# Omit empty *Params structs on operations that accept no path, query, header, or body inputs.
+omit_empty_params = true
+
+# Collapse standard *ResultsPage schemas ({items, next_page}) into the generic Page[T] type.
+collapse_results_pages = true
+
+# Suffix for forward-compatibility fallback variants on generated union types.
+unknown_variant_suffix = "Unrecognized"
+
+# Go initialisms applied when converting OpenAPI snake_case / camelCase names to Go identifiers.
+initialisms = [
+  "API",
+  "ASN",
+  "BFD",
+  "BGP",
+  "CIDR",
+  "CPU",
+  "DNS",
+  "FEC",
+  "HTTP",
+  "ICMP",
+  "ID",
+  "IDP",
+  "IEEE",
+  "IP",
+  "IPv4",
+  "IPv6",
+  "LLDP",
+  "MAC",
+  "MD5",
+  "MTU",
+  "RIB",
+  "RPM",
+  "SAML",
+  "SCIM",
+  "SHA",
+  "SNAT",
+  "SSH",
+  "TCP",
+  "TLS",
+  "TTL",
+  "TUF",
+  "UDP",
+  "URI",
+  "URL",
+  "UUID",
+  "VID",
+  "VLAN",
+  "VNI",
+  "VPC",
+  "VRF",
+  "XML",
+]
+
+# Upstream source for fetching the Nexus OpenAPI specification with `oxidegen fetch`.
+[omicron]
+repository = "oxidecomputer/omicron"
+spec_dir = "openapi/nexus"
+latest_file = "nexus-latest.json"
+
+# Explicit identifier renames for irregular tokens in the OpenAPI schema.
+[renames]
+i_e_e_e802 = "IEEE802"
+BinRangedouble = "BinRangeDouble"
+BinRangefloat = "BinRangeFloat"
+BinRangeint8 = "BinRangeInt8"
+BinRangeint16 = "BinRangeInt16"
+BinRangeint32 = "BinRangeInt32"
+BinRangeint64 = "BinRangeInt64"
+BinRangeuint8 = "BinRangeUint8"
+BinRangeuint16 = "BinRangeUint16"
+BinRangeuint32 = "BinRangeUint32"
+BinRangeuint64 = "BinRangeUint64"
+
+# Schema-level type overrides: replace complex or string-wrapper schemas with idiomatic Go types.
+[type_overrides.NameOrId]
+kind = "named_scalar"
+go_name = "NameOrID"
+go_type = "string"
+
+[type_overrides.IpNet]
+kind = "external"
+go_type = "netip.Prefix"
+import = "net/netip"
+
+[type_overrides.Ipv4Net]
+kind = "external"
+go_type = "netip.Prefix"
+import = "net/netip"
+
+[type_overrides.Ipv6Net]
+kind = "external"
+go_type = "netip.Prefix"
+import = "net/netip"
+
+# Per-tag service configuration: prefix stripping makes service method names concise and idiomatic.
+[services.affinity]
+strip_prefixes = []
+
+[services.console-auth]
+strip_prefixes = []
+
+[services.current-user]
+strip_prefixes = ["current_user_"]
+
+[services.disks]
+strip_prefixes = ["disk_"]
+
+[services.experimental]
+strip_prefixes = []
+
+[services.external-subnets]
+strip_prefixes = ["external_subnet_"]
+
+[services.floating-ips]
+strip_prefixes = ["floating_ip_"]
+
+[services.images]
+strip_prefixes = ["image_"]
+
+[services.instances]
+strip_prefixes = ["instance_"]
+
+[services.ip-pools]
+strip_prefixes = ["ip_pool_"]
+
+[services.login]
+strip_prefixes = ["login_"]
+
+[services.metrics]
+strip_prefixes = []
+
+[services.policy]
+strip_prefixes = ["system_policy_"]
+
+[services.projects]
+strip_prefixes = ["project_"]
+
+[services.silos]
+strip_prefixes = []
+
+[services.snapshots]
+strip_prefixes = ["snapshot_"]
+
+[services.subnet-pools]
+strip_prefixes = ["subnet_pool_"]
+
+[services.tokens]
+strip_prefixes = ["current_user_access_token_"]
+
+[services.vpcs]
+strip_prefixes = ["vpc_"]
+
+[services."system/alerts"]
+strip_prefixes = ["alert_"]
+
+[services."system/audit-log"]
+strip_prefixes = ["audit_log_"]
+
+[services."system/hardware"]
+strip_prefixes = ["networking_"]
+
+[services."system/ip-pools"]
+strip_prefixes = ["system_ip_pool_"]
+
+[services."system/metrics"]
+strip_prefixes = ["system_"]
+
+[services."system/networking"]
+strip_prefixes = ["system_networking_", "networking_"]
+
+[services."system/problems"]
+strip_prefixes = ["problem_"]
+
+[services."system/silos"]
+strip_prefixes = ["silo_"]
+
+[services."system/status"]
+strip_prefixes = ["system_"]
+
+[services."system/subnet-pools"]
+strip_prefixes = ["system_subnet_pool_"]
+
+[services."system/support-bundles"]
+strip_prefixes = ["support_bundle_"]
+
+[services."system/update"]
+strip_prefixes = ["system_update_"]
+
+[services."system/wicket"]
+strip_prefixes = ["wicket_"]
