@@ -5,7 +5,6 @@ package oxide
 import (
 	"context"
 	"net/http"
-	"net/url"
 
 	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
@@ -20,11 +19,11 @@ type SystemStatusService struct {
 //
 // Always responds with Ok if it responds at all.
 func (s *SystemStatusService) Ping(ctx context.Context) (*types.Ping, error) {
-	reqPath := "/v1/ping"
-	var query url.Values
-	var headers http.Header
 	var out types.Ping
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/ping",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -37,11 +36,11 @@ func (s *SystemStatusService) Ping(ctx context.Context) (*types.Ping, error) {
 // endpoint can be called before logging in to find the right docs and CLI or
 // SDK versions.
 func (s *SystemStatusService) Version(ctx context.Context) (*types.SystemVersion, error) {
-	reqPath := "/v1/version"
-	var query url.Values
-	var headers http.Header
 	var out types.SystemVersion
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/version",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

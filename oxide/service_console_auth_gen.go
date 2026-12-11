@@ -16,8 +16,8 @@ type ConsoleAuthService struct {
 	client *Client
 }
 
-// DeviceAccessTokenParams holds query, header, and body parameters for
-// ConsoleAuthService.DeviceAccessToken.
+// DeviceAccessTokenParams holds the parameters for
+// [ConsoleAuthService.DeviceAccessToken].
 type DeviceAccessTokenParams struct {
 	Body types.DeviceAccessTokenRequest
 }
@@ -26,19 +26,22 @@ type DeviceAccessTokenParams struct {
 //
 // This endpoint should be polled by the client until the user code is verified
 // and the grant is confirmed.
+//
+// The caller must close the response body.
 func (s *ConsoleAuthService) DeviceAccessToken(ctx context.Context, params DeviceAccessTokenParams) (*RawResponse, error) {
-	reqPath := "/device/token"
-	var query url.Values
-	var headers http.Header
 	formValues := make(url.Values)
-	formValues.Set("client_id", (params.Body.ClientID).String())
+	formValues.Set("client_id", params.Body.ClientID.String())
 	formValues.Set("device_code", params.Body.DeviceCode)
 	formValues.Set("grant_type", params.Body.GrantType)
-	return s.client.doRaw(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, formBody: formValues})
+	return s.client.doRaw(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/device/token",
+		formBody: formValues,
+	})
 }
 
-// DeviceAuthConfirmParams holds query, header, and body parameters for
-// ConsoleAuthService.DeviceAuthConfirm.
+// DeviceAuthConfirmParams holds the parameters for
+// [ConsoleAuthService.DeviceAuthConfirm].
 type DeviceAuthConfirmParams struct {
 	Body types.DeviceAuthVerify
 }
@@ -57,14 +60,15 @@ type DeviceAuthConfirmParams struct {
 // the longest allowed lifetime, omit the TTL and authenticate with a web
 // console session.
 func (s *ConsoleAuthService) DeviceAuthConfirm(ctx context.Context, params DeviceAuthConfirmParams) error {
-	reqPath := "/device/confirm"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/device/confirm",
+		jsonBody: params.Body,
+	})
 }
 
-// DeviceAuthRequestParams holds query, header, and body parameters for
-// ConsoleAuthService.DeviceAuthRequest.
+// DeviceAuthRequestParams holds the parameters for
+// [ConsoleAuthService.DeviceAuthRequest].
 type DeviceAuthRequestParams struct {
 	Body types.DeviceAuthRequest
 }
@@ -74,22 +78,25 @@ type DeviceAuthRequestParams struct {
 // This endpoint is designed to be accessed from an *unauthenticated* API
 // client. It generates and records a `device_code` and `user_code` which must
 // be verified and confirmed prior to a token being granted.
+//
+// The caller must close the response body.
 func (s *ConsoleAuthService) DeviceAuthRequest(ctx context.Context, params DeviceAuthRequestParams) (*RawResponse, error) {
-	reqPath := "/device/auth"
-	var query url.Values
-	var headers http.Header
 	formValues := make(url.Values)
-	formValues.Set("client_id", (params.Body.ClientID).String())
+	formValues.Set("client_id", params.Body.ClientID.String())
 	if params.Body.TTLSeconds != nil {
 		formValues.Set("ttl_seconds", strconv.FormatUint(uint64(*params.Body.TTLSeconds), 10))
 	}
-	return s.client.doRaw(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, formBody: formValues})
+	return s.client.doRaw(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/device/auth",
+		formBody: formValues,
+	})
 }
 
 // Logout logs user out of web console by deleting session on client and server.
 func (s *ConsoleAuthService) Logout(ctx context.Context) error {
-	reqPath := "/v1/logout"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/logout",
+	})
 }

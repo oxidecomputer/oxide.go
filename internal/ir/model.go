@@ -164,11 +164,11 @@ const (
 	VariantUntagged       VariantShape = "untagged"        // No tag; payload = ValueType.
 )
 
-// UnionDef describes a sum type rendered as a wrapper struct with an unexported sealed interface.
+// UnionDef describes a sum type rendered as a wrapper struct with a sealed interface.
 type UnionDef struct {
 	Encoding      UnionEncoding
 	TagField      string // Discriminant JSON key for UnionTagged (e.g. "type", "kind", "state").
-	InterfaceName string // Unexported sealed interface name (e.g. "diskBackendVariant").
+	InterfaceName string // Exported sealed interface name (e.g. "DiskBackendVariant").
 	UnknownGoName string // Forward-compatibility fallback variant struct name.
 	Variants      []*UnionVariant
 }
@@ -185,6 +185,8 @@ type UnionVariant struct {
 	ValueKey      string   // JSON key for adjacent value (usually "value").
 	ValueRequired bool
 	ValueNullable bool
+	ValuePointer  bool // Emit the adjacent payload as *T.
+	ValueOmitZero bool // Omit an absent adjacent payload from JSON.
 }
 
 // Service represents a node in the hierarchical client service tree (e.g. System -> Networking).
@@ -259,6 +261,12 @@ type ResponseDef struct {
 	PageItem    TypeRef // Set when Kind == ResponsePage.
 }
 
+// PathPart is a literal URL fragment or a reference to a path parameter.
+type PathPart struct {
+	Literal string
+	Param   *Param
+}
+
 // Operation describes a single HTTP API endpoint.
 type Operation struct {
 	OperationID    string
@@ -272,6 +280,7 @@ type Operation struct {
 	ParamsTypeName string   // Set by transform (e.g. "InstanceListParams").
 	HasParams      bool     // True if params struct should be emitted/accepted (for query, header, or body).
 	PathParams     []*Param // Positional path parameters ordered by appearance in Path.
+	PathParts      []PathPart
 	Params         []*Param
 	Body           RequestBody
 	Response       ResponseDef

@@ -4,8 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -253,31 +251,4 @@ func TestFetcherErrorHandling(t *testing.T) {
 			t.Fatalf("expected empty info.version error, got %v", err)
 		}
 	})
-}
-
-func TestWriteFileAtomic(t *testing.T) {
-	dir := t.TempDir()
-	dest := filepath.Join(dir, "nested", "nexus.json")
-
-	if err := openapi.WriteFileAtomic(dest, []byte("first"), 0o644); err != nil {
-		t.Fatalf("first write: %v", err)
-	}
-	if err := openapi.WriteFileAtomic(dest, []byte("second"), 0o644); err != nil {
-		t.Fatalf("overwrite: %v", err)
-	}
-
-	got, err := os.ReadFile(dest)
-	if err != nil {
-		t.Fatalf("read: %v", err)
-	}
-	if string(got) != "second" {
-		t.Fatalf("content = %q, want second", got)
-	}
-	entries, err := os.ReadDir(filepath.Dir(dest))
-	if err != nil {
-		t.Fatalf("readdir: %v", err)
-	}
-	if len(entries) != 1 {
-		t.Fatalf("expected 1 file after atomic write, found %d", len(entries))
-	}
 }

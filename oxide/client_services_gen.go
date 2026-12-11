@@ -2,9 +2,12 @@
 
 package oxide
 
-// clientServices holds the generated top-level API service fields embedded in
-// Client.
-type clientServices struct {
+// Client communicates with the Oxide Region API. Create one with [NewClient].
+//
+// A Client is safe for concurrent use by multiple goroutines.
+type Client struct {
+	clientRuntime
+
 	Affinity        *AffinityService
 	ConsoleAuth     *ConsoleAuthService
 	CurrentUser     *CurrentUserService

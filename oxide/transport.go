@@ -48,7 +48,7 @@ func (r *RawResponse) DecodeJSON(dst any) error {
 	return jsonv2.UnmarshalRead(r.Body, dst)
 }
 
-// RedirectResponse represents a 3xx redirect response (such as SAML login).
+// RedirectResponse represents a 303 See Other response from SAML login.
 type RedirectResponse struct {
 	StatusCode int
 	Location   string
@@ -182,7 +182,7 @@ func (c *Client) doJSON(ctx context.Context, spec requestSpec, dst any) error {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return decodeAPIError(resp)
 	}
 	if dst == nil || resp.StatusCode == http.StatusNoContent {
@@ -206,7 +206,7 @@ func (c *Client) doEmpty(ctx context.Context, spec requestSpec) error {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return decodeAPIError(resp)
 	}
 	return nil
@@ -223,7 +223,7 @@ func (c *Client) doRaw(ctx context.Context, spec requestSpec) (*RawResponse, err
 		return nil, err
 	}
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		defer resp.Body.Close()
 		return nil, decodeAPIError(resp)
 	}
@@ -240,19 +240,13 @@ func (c *Client) doRedirect(ctx context.Context, spec requestSpec) (*RedirectRes
 		return nil, err
 	}
 
-	// Copy the client shallowly to disable automatic redirect following for this call.
-	noRedirectClient := *c.httpClient
-	noRedirectClient.CheckRedirect = func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	}
-
-	resp, err := noRedirectClient.Do(req)
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode != http.StatusSeeOther {
 		return nil, decodeAPIError(resp)
 	}
 	return &RedirectResponse{
@@ -280,9 +274,4 @@ func decodeAPIError(resp *http.Response) error {
 		apiErr.Message = strings.TrimSpace(string(raw))
 	}
 	return apiErr
-}
-
-// formatValue formats named scalar or enum parameter values into URL strings.
-func formatValue[T any](v T) string {
-	return fmt.Sprint(v)
 }

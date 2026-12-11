@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -18,8 +19,7 @@ type MetricsService struct {
 	client *Client
 }
 
-// SiloMetricParams holds query, header, and body parameters for
-// MetricsService.SiloMetric.
+// SiloMetricParams holds the parameters for [MetricsService.SiloMetric].
 type SiloMetricParams struct {
 	// An exclusive end time of metrics.
 	EndTime *time.Time
@@ -39,42 +39,49 @@ type SiloMetricParams struct {
 //
 // View CPU, memory, or storage utilization metrics at the silo or project
 // level.
+//
+// To iterate over all items, use [MetricsService.SiloMetricAll].
 func (s *MetricsService) SiloMetric(ctx context.Context, metricName types.SystemMetricName, params SiloMetricParams) (*Page[types.Measurement], error) {
-	reqPath := "/v1/metrics/" + url.PathEscape(formatValue(metricName))
+	if metricName == "" {
+		return nil, errors.New("oxide: metric_name is required")
+	}
 	query := make(url.Values)
 	if params.EndTime != nil {
-		query.Set("end_time", (*params.EndTime).Format(time.RFC3339Nano))
+		query.Set("end_time", params.EndTime.Format(time.RFC3339Nano))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
 	if params.Order != nil {
-		query.Set("order", formatValue(*params.Order))
+		query.Set("order", string(*params.Order))
 	}
 	if params.PageToken != nil {
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.StartTime != nil {
-		query.Set("start_time", (*params.StartTime).Format(time.RFC3339Nano))
+		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
 	}
-	var headers http.Header
 	var out Page[types.Measurement]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/metrics/" + url.PathEscape(string(metricName)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SiloMetricAll returns an iterator over all pages of SiloMetric.
+// SiloMetricAll iterates over the items returned by
+// [MetricsService.SiloMetric], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *MetricsService) SiloMetricAll(ctx context.Context, metricName types.SystemMetricName, params SiloMetricParams) iter.Seq2[types.Measurement, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Measurement], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Measurement], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SiloMetric(ctx, metricName, p)
 	})
 }

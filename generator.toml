@@ -9,15 +9,6 @@ output_dir = "oxide"
 types_package = "types"
 types_import = "github.com/oxidecomputer/oxide.go/oxide/types"
 
-# Omit empty *Params structs on operations that accept no path, query, header, or body inputs.
-omit_empty_params = true
-
-# Collapse standard *ResultsPage schemas ({items, next_page}) into the generic Page[T] type.
-collapse_results_pages = true
-
-# Suffix for forward-compatibility fallback variants on generated union types.
-unknown_variant_suffix = "Unrecognized"
-
 # Go initialisms applied when converting OpenAPI snake_case / camelCase names to Go identifiers.
 initialisms = [
   "API",
@@ -105,20 +96,11 @@ go_type = "netip.Prefix"
 import = "net/netip"
 
 # Per-tag service configuration: prefix stripping makes service method names concise and idiomatic.
-[services.affinity]
-strip_prefixes = []
-
-[services.console-auth]
-strip_prefixes = []
-
 [services.current-user]
 strip_prefixes = ["current_user_"]
 
 [services.disks]
 strip_prefixes = ["disk_"]
-
-[services.experimental]
-strip_prefixes = []
 
 [services.external-subnets]
 strip_prefixes = ["external_subnet_"]
@@ -138,17 +120,11 @@ strip_prefixes = ["ip_pool_"]
 [services.login]
 strip_prefixes = ["login_"]
 
-[services.metrics]
-strip_prefixes = []
-
 [services.policy]
 strip_prefixes = ["system_policy_"]
 
 [services.projects]
 strip_prefixes = ["project_"]
-
-[services.silos]
-strip_prefixes = []
 
 [services.snapshots]
 strip_prefixes = ["snapshot_"]

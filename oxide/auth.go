@@ -40,29 +40,18 @@ type cliProfileCredentials struct {
 }
 
 func resolveCredentials(cfg *clientConfig) (credentials, error) {
+	direct := cfg.host != nil || cfg.token != nil
+	if direct && (cfg.profile != nil || cfg.useDefaultProfile) {
+		return credentials{}, errors.New("oxide: cannot authenticate with both a profile and host/token")
+	}
+	if cfg.profile != nil && cfg.useDefaultProfile {
+		return credentials{}, errors.New("oxide: cannot authenticate with both a named profile and the default profile")
+	}
+
 	host := os.Getenv(EnvHost)
-	token := os.Getenv(EnvToken)
-	profile := os.Getenv(EnvProfile)
-	useDefault := false
-
-	// Explicit options override environment variables.
-	if cfg.useDefaultProfile {
-		useDefault = true
+	if cfg.host != nil {
+		host = *cfg.host
 	}
-	if cfg.host != "" {
-		host = cfg.host
-		profile = cfg.profile
-	}
-	if cfg.token != "" {
-		token = cfg.token
-		profile = cfg.profile
-	}
-	if cfg.profile != "" {
-		profile = cfg.profile
-		host = cfg.host
-		token = cfg.token
-	}
-
 	if cfg.unauthenticated {
 		if host == "" {
 			return credentials{}, errors.New("oxide: host is required when using WithUnauthenticated")
@@ -70,17 +59,20 @@ func resolveCredentials(cfg *clientConfig) (credentials, error) {
 		return credentials{host: host}, nil
 	}
 
-	if (profile != "" || useDefault) && (host != "" || token != "") {
-		return credentials{}, errors.New("oxide: cannot authenticate with both a profile and host/token")
-	}
-	if profile != "" && useDefault {
-		return credentials{}, errors.New("oxide: cannot authenticate with both a named profile and the default profile")
+	// A profile supersedes environment host/token unless a direct option was given.
+	if !direct {
+		if cfg.profile != nil {
+			return loadProfileCredentials(cfg.configDir, *cfg.profile, false)
+		}
+		if profile := os.Getenv(EnvProfile); profile != "" || cfg.useDefaultProfile {
+			return loadProfileCredentials(cfg.configDir, profile, cfg.useDefaultProfile)
+		}
 	}
 
-	if profile != "" || useDefault {
-		return loadProfileCredentials(cfg.configDir, profile, useDefault)
+	token := os.Getenv(EnvToken)
+	if cfg.token != nil {
+		token = *cfg.token
 	}
-
 	if host == "" && token == "" {
 		return credentials{}, errors.New("oxide: no authentication configured; set host/token, OXIDE_HOST/OXIDE_TOKEN, OXIDE_PROFILE, or use WithProfile/WithDefaultProfile")
 	}

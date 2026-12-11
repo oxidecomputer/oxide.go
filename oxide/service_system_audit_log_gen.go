@@ -19,8 +19,7 @@ type SystemAuditLogService struct {
 	client *Client
 }
 
-// AuditLogListParams holds query, header, and body parameters for
-// SystemAuditLogService.List.
+// AuditLogListParams holds the parameters for [SystemAuditLogService.List].
 type AuditLogListParams struct {
 	// End of time range (exclusive). Filters on `time_completed`. If omitted, the
 	// range extends to the present.
@@ -49,11 +48,12 @@ type AuditLogListParams struct {
 // log for a time range that is fully in the past, the resulting list is
 // guaranteed to be complete, i.e., fetching the same timespan again later will
 // always produce the same set of entries.
+//
+// To iterate over all items, use [SystemAuditLogService.ListAll].
 func (s *SystemAuditLogService) List(ctx context.Context, params AuditLogListParams) (*Page[types.AuditLogEntry], error) {
-	reqPath := "/v1/system/audit-log"
 	query := make(url.Values)
 	if params.EndTime != nil {
-		query.Set("end_time", (*params.EndTime).Format(time.RFC3339Nano))
+		query.Set("end_time", params.EndTime.Format(time.RFC3339Nano))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -62,26 +62,28 @@ func (s *SystemAuditLogService) List(ctx context.Context, params AuditLogListPar
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.StartTime != nil {
-		query.Set("start_time", (*params.StartTime).Format(time.RFC3339Nano))
+		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
 	}
-	var headers http.Header
 	var out Page[types.AuditLogEntry]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/audit-log",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [SystemAuditLogService.List],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemAuditLogService) ListAll(ctx context.Context, params AuditLogListParams) iter.Seq2[types.AuditLogEntry, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AuditLogEntry], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AuditLogEntry], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }

@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -20,8 +21,8 @@ type SystemAlertsService struct {
 	client *Client
 }
 
-// AlertClassListParams holds query, header, and body parameters for
-// SystemAlertsService.ClassList.
+// AlertClassListParams holds the parameters for
+// [SystemAlertsService.ClassList].
 type AlertClassListParams struct {
 	// An optional glob pattern for filtering alert class names.
 	//
@@ -35,11 +36,12 @@ type AlertClassListParams struct {
 }
 
 // ClassList lists alert classes.
+//
+// To iterate over all items, use [SystemAlertsService.ClassListAll].
 func (s *SystemAlertsService) ClassList(ctx context.Context, params AlertClassListParams) (*Page[types.AlertClass], error) {
-	reqPath := "/v1/alert-classes"
 	query := make(url.Values)
 	if params.Filter != nil {
-		query.Set("filter", formatValue(*params.Filter))
+		query.Set("filter", string(*params.Filter))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -47,27 +49,30 @@ func (s *SystemAlertsService) ClassList(ctx context.Context, params AlertClassLi
 	if params.PageToken != nil {
 		query.Set("page_token", *params.PageToken)
 	}
-	var headers http.Header
 	var out Page[types.AlertClass]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/alert-classes",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ClassListAll returns an iterator over all pages of ClassList.
+// ClassListAll iterates over the items returned by
+// [SystemAlertsService.ClassList], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *SystemAlertsService) ClassListAll(ctx context.Context, params AlertClassListParams) iter.Seq2[types.AlertClass, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AlertClass], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AlertClass], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.ClassList(ctx, p)
 	})
 }
 
-// AlertDeliveryListParams holds query, header, and body parameters for
-// SystemAlertsService.DeliveryList.
+// AlertDeliveryListParams holds the parameters for
+// [SystemAlertsService.DeliveryList].
 type AlertDeliveryListParams struct {
 	// If true, include deliveries which have succeeded.
 	//
@@ -110,8 +115,12 @@ type AlertDeliveryListParams struct {
 // are present, all deliveries are returned. If one or more of these parameters
 // are provided, only those which are set to "true" are included in the
 // response.
+//
+// To iterate over all items, use [SystemAlertsService.DeliveryListAll].
 func (s *SystemAlertsService) DeliveryList(ctx context.Context, receiver types.NameOrID, params AlertDeliveryListParams) (*Page[types.AlertDelivery], error) {
-	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver)) + "/deliveries"
+	if receiver == "" {
+		return nil, errors.New("oxide: receiver is required")
+	}
 	query := make(url.Values)
 	if params.Delivered != nil {
 		query.Set("delivered", strconv.FormatBool(*params.Delivered))
@@ -129,29 +138,32 @@ func (s *SystemAlertsService) DeliveryList(ctx context.Context, receiver types.N
 		query.Set("pending", strconv.FormatBool(*params.Pending))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.AlertDelivery]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)) + "/deliveries",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// DeliveryListAll returns an iterator over all pages of DeliveryList.
+// DeliveryListAll iterates over the items returned by
+// [SystemAlertsService.DeliveryList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemAlertsService) DeliveryListAll(ctx context.Context, receiver types.NameOrID, params AlertDeliveryListParams) iter.Seq2[types.AlertDelivery, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AlertDelivery], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AlertDelivery], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.DeliveryList(ctx, receiver, p)
 	})
 }
 
-// AlertDeliveryResendParams holds query, header, and body parameters for
-// SystemAlertsService.DeliveryResend.
+// AlertDeliveryResendParams holds the parameters for
+// [SystemAlertsService.DeliveryResend].
 type AlertDeliveryResendParams struct {
 	// The name or ID of the webhook receiver.
 	Receiver types.NameOrID
@@ -159,19 +171,20 @@ type AlertDeliveryResendParams struct {
 
 // DeliveryResend requests re-delivery of alert.
 func (s *SystemAlertsService) DeliveryResend(ctx context.Context, alertID uuid.UUID, params AlertDeliveryResendParams) (*types.AlertDeliveryID, error) {
-	reqPath := "/v1/alerts/" + url.PathEscape((alertID).String()) + "/resend"
 	query := make(url.Values)
-	query.Set("receiver", formatValue(params.Receiver))
-	var headers http.Header
+	query.Set("receiver", string(params.Receiver))
 	var out types.AlertDeliveryID
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/alerts/" + url.PathEscape(alertID.String()) + "/resend",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AlertListParams holds query, header, and body parameters for
-// SystemAlertsService.List.
+// AlertListParams holds the parameters for [SystemAlertsService.List].
 type AlertListParams struct {
 	// Optional alert class or glob pattern used to filter alerts.
 	//
@@ -203,14 +216,15 @@ type AlertListParams struct {
 //
 // Alerts may be filtered by alert class or alert class glob and by an inclusive
 // creation time range.
+//
+// To iterate over all items, use [SystemAlertsService.ListAll].
 func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) (*Page[types.Alert], error) {
-	reqPath := "/v1/alerts"
 	query := make(url.Values)
 	if params.AlertClass != nil {
-		query.Set("alert_class", formatValue(*params.AlertClass))
+		query.Set("alert_class", string(*params.AlertClass))
 	}
 	if params.EndTime != nil {
-		query.Set("end_time", (*params.EndTime).Format(time.RFC3339Nano))
+		query.Set("end_time", params.EndTime.Format(time.RFC3339Nano))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -219,40 +233,45 @@ func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) 
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.StartTime != nil {
-		query.Set("start_time", (*params.StartTime).Format(time.RFC3339Nano))
+		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
 	}
-	var headers http.Header
 	var out Page[types.Alert]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/alerts",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [SystemAlertsService.List],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemAlertsService) ListAll(ctx context.Context, params AlertListParams) iter.Seq2[types.Alert, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Alert], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Alert], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
 // ReceiverDelete deletes alert receiver.
 func (s *SystemAlertsService) ReceiverDelete(ctx context.Context, receiver types.NameOrID) error {
-	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if receiver == "" {
+		return errors.New("oxide: receiver is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)),
+	})
 }
 
-// AlertReceiverListParams holds query, header, and body parameters for
-// SystemAlertsService.ReceiverList.
+// AlertReceiverListParams holds the parameters for
+// [SystemAlertsService.ReceiverList].
 type AlertReceiverListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -262,8 +281,9 @@ type AlertReceiverListParams struct {
 }
 
 // ReceiverList lists alert receivers.
+//
+// To iterate over all items, use [SystemAlertsService.ReceiverListAll].
 func (s *SystemAlertsService) ReceiverList(ctx context.Context, params AlertReceiverListParams) (*Page[types.AlertReceiver], error) {
-	reqPath := "/v1/alert-receivers"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -272,29 +292,32 @@ func (s *SystemAlertsService) ReceiverList(ctx context.Context, params AlertRece
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.AlertReceiver]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/alert-receivers",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ReceiverListAll returns an iterator over all pages of ReceiverList.
+// ReceiverListAll iterates over the items returned by
+// [SystemAlertsService.ReceiverList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemAlertsService) ReceiverListAll(ctx context.Context, params AlertReceiverListParams) iter.Seq2[types.AlertReceiver, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AlertReceiver], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AlertReceiver], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.ReceiverList(ctx, p)
 	})
 }
 
-// AlertReceiverProbeParams holds query, header, and body parameters for
-// SystemAlertsService.ReceiverProbe.
+// AlertReceiverProbeParams holds the parameters for
+// [SystemAlertsService.ReceiverProbe].
 type AlertReceiverProbeParams struct {
 	// If true, resend all events that have not been delivered successfully if the
 	// probe request succeeds.
@@ -323,32 +346,41 @@ type AlertReceiverProbeParams struct {
 // probe succeeds, any alerts for which delivery to this receiver has failed
 // will be queued for re-delivery.
 func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, receiver types.NameOrID, params AlertReceiverProbeParams) (*types.AlertProbeResult, error) {
-	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver)) + "/probe"
+	if receiver == "" {
+		return nil, errors.New("oxide: receiver is required")
+	}
 	query := make(url.Values)
 	if params.Resend != nil {
 		query.Set("resend", strconv.FormatBool(*params.Resend))
 	}
-	var headers http.Header
 	var out types.AlertProbeResult
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)) + "/probe",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AlertReceiverSubscriptionAddParams holds query, header, and body parameters
-// for SystemAlertsService.ReceiverSubscriptionAdd.
+// AlertReceiverSubscriptionAddParams holds the parameters for
+// [SystemAlertsService.ReceiverSubscriptionAdd].
 type AlertReceiverSubscriptionAddParams struct {
 	Body types.AlertSubscriptionCreate
 }
 
 // ReceiverSubscriptionAdd adds alert receiver subscription.
 func (s *SystemAlertsService) ReceiverSubscriptionAdd(ctx context.Context, receiver types.NameOrID, params AlertReceiverSubscriptionAddParams) (*types.AlertSubscriptionCreated, error) {
-	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver)) + "/subscriptions"
-	var query url.Values
-	var headers http.Header
+	if receiver == "" {
+		return nil, errors.New("oxide: receiver is required")
+	}
 	var out types.AlertSubscriptionCreated
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/alert-receivers/" + url.PathEscape(string(receiver)) + "/subscriptions",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -356,19 +388,28 @@ func (s *SystemAlertsService) ReceiverSubscriptionAdd(ctx context.Context, recei
 
 // ReceiverSubscriptionRemove removes alert receiver subscription.
 func (s *SystemAlertsService) ReceiverSubscriptionRemove(ctx context.Context, receiver types.NameOrID, subscription types.AlertSubscription) error {
-	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver)) + "/subscriptions/" + url.PathEscape(formatValue(subscription))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if receiver == "" {
+		return errors.New("oxide: receiver is required")
+	}
+	if subscription == "" {
+		return errors.New("oxide: subscription is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)) + "/subscriptions/" + url.PathEscape(string(subscription)),
+	})
 }
 
 // ReceiverView fetches alert receiver.
 func (s *SystemAlertsService) ReceiverView(ctx context.Context, receiver types.NameOrID) (*types.AlertReceiver, error) {
-	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver))
-	var query url.Values
-	var headers http.Header
+	if receiver == "" {
+		return nil, errors.New("oxide: receiver is required")
+	}
 	var out types.AlertReceiver
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -376,36 +417,37 @@ func (s *SystemAlertsService) ReceiverView(ctx context.Context, receiver types.N
 
 // View fetches alert.
 func (s *SystemAlertsService) View(ctx context.Context, alertID uuid.UUID) (*types.Alert, error) {
-	reqPath := "/v1/alerts/" + url.PathEscape((alertID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.Alert
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/alerts/" + url.PathEscape(alertID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// WebhookReceiverCreateParams holds query, header, and body parameters for
-// SystemAlertsService.WebhookReceiverCreate.
+// WebhookReceiverCreateParams holds the parameters for
+// [SystemAlertsService.WebhookReceiverCreate].
 type WebhookReceiverCreateParams struct {
 	Body types.WebhookCreate
 }
 
 // WebhookReceiverCreate creates webhook receiver.
 func (s *SystemAlertsService) WebhookReceiverCreate(ctx context.Context, params WebhookReceiverCreateParams) (*types.WebhookReceiver, error) {
-	reqPath := "/v1/webhook-receivers"
-	var query url.Values
-	var headers http.Header
 	var out types.WebhookReceiver
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/webhook-receivers",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// WebhookReceiverUpdateParams holds query, header, and body parameters for
-// SystemAlertsService.WebhookReceiverUpdate.
+// WebhookReceiverUpdateParams holds the parameters for
+// [SystemAlertsService.WebhookReceiverUpdate].
 type WebhookReceiverUpdateParams struct {
 	Body types.WebhookReceiverUpdate
 }
@@ -416,14 +458,18 @@ type WebhookReceiverUpdateParams struct {
 // Instead, use the `/v1/webhooks/{secrets}/?receiver={receiver}` endpoint to
 // add and remove secrets.
 func (s *SystemAlertsService) WebhookReceiverUpdate(ctx context.Context, receiver types.NameOrID, params WebhookReceiverUpdateParams) error {
-	reqPath := "/v1/webhook-receivers/" + url.PathEscape(formatValue(receiver))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	if receiver == "" {
+		return errors.New("oxide: receiver is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/webhook-receivers/" + url.PathEscape(string(receiver)),
+		jsonBody: params.Body,
+	})
 }
 
-// WebhookSecretsAddParams holds query, header, and body parameters for
-// SystemAlertsService.WebhookSecretsAdd.
+// WebhookSecretsAddParams holds the parameters for
+// [SystemAlertsService.WebhookSecretsAdd].
 type WebhookSecretsAddParams struct {
 	// The name or ID of the webhook receiver.
 	Receiver types.NameOrID
@@ -432,12 +478,15 @@ type WebhookSecretsAddParams struct {
 
 // WebhookSecretsAdd adds secret to webhook receiver.
 func (s *SystemAlertsService) WebhookSecretsAdd(ctx context.Context, params WebhookSecretsAddParams) (*types.WebhookSecret, error) {
-	reqPath := "/v1/webhook-secrets"
 	query := make(url.Values)
-	query.Set("receiver", formatValue(params.Receiver))
-	var headers http.Header
+	query.Set("receiver", string(params.Receiver))
 	var out types.WebhookSecret
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/webhook-secrets",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -445,14 +494,14 @@ func (s *SystemAlertsService) WebhookSecretsAdd(ctx context.Context, params Webh
 
 // WebhookSecretsDelete removes secret from webhook receiver.
 func (s *SystemAlertsService) WebhookSecretsDelete(ctx context.Context, secretID uuid.UUID) error {
-	reqPath := "/v1/webhook-secrets/" + url.PathEscape((secretID).String())
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/webhook-secrets/" + url.PathEscape(secretID.String()),
+	})
 }
 
-// WebhookSecretsListParams holds query, header, and body parameters for
-// SystemAlertsService.WebhookSecretsList.
+// WebhookSecretsListParams holds the parameters for
+// [SystemAlertsService.WebhookSecretsList].
 type WebhookSecretsListParams struct {
 	// The name or ID of the webhook receiver.
 	Receiver types.NameOrID
@@ -460,12 +509,14 @@ type WebhookSecretsListParams struct {
 
 // WebhookSecretsList lists webhook receiver secret IDs.
 func (s *SystemAlertsService) WebhookSecretsList(ctx context.Context, params WebhookSecretsListParams) (*types.WebhookSecrets, error) {
-	reqPath := "/v1/webhook-secrets"
 	query := make(url.Values)
-	query.Set("receiver", formatValue(params.Receiver))
-	var headers http.Header
+	query.Set("receiver", string(params.Receiver))
 	var out types.WebhookSecrets
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/webhook-secrets",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

@@ -17,8 +17,8 @@ type SystemWicketService struct {
 	client *Client
 }
 
-// WicketSSHAuthCreateParams holds query, header, and body parameters for
-// SystemWicketService.SSHAuthCreate.
+// WicketSSHAuthCreateParams holds the parameters for
+// [SystemWicketService.SSHAuthCreate].
 type WicketSSHAuthCreateParams struct {
 	Body types.WicketSSHAuthCreate
 }
@@ -30,11 +30,12 @@ type WicketSSHAuthCreateParams struct {
 // in the background. Use the `wicket` SSH auth status endpoint to view the
 // setting in effect on all sleds.
 func (s *SystemWicketService) SSHAuthCreate(ctx context.Context, params WicketSSHAuthCreateParams) (*types.WicketSSHAuth, error) {
-	reqPath := "/v1/system/wicket/ssh-auth"
-	var query url.Values
-	var headers http.Header
 	var out types.WicketSSHAuth
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/wicket/ssh-auth",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -50,18 +51,18 @@ func (s *SystemWicketService) SSHAuthCreate(ctx context.Context, params WicketSS
 // response also includes details about the progress of distribution to each
 // sled in the system.
 func (s *SystemWicketService) SSHAuthStatus(ctx context.Context) (*types.WicketSSHAuthStatus, error) {
-	reqPath := "/v1/system/wicket/ssh-auth/status"
-	var query url.Values
-	var headers http.Header
 	var out types.WicketSSHAuthStatus
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/wicket/ssh-auth/status",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// WicketSSHAuthViewParams holds query, header, and body parameters for
-// SystemWicketService.SSHAuthView.
+// WicketSSHAuthViewParams holds the parameters for
+// [SystemWicketService.SSHAuthView].
 type WicketSSHAuthViewParams struct {
 	// Generation of the `wicket` SSH authentication setting
 	//
@@ -75,14 +76,16 @@ type WicketSSHAuthViewParams struct {
 // also return a setting specified by generation number; e.g., if the `wicket`
 // SSH auth status endpoint indicates an older generation is still in effect.
 func (s *SystemWicketService) SSHAuthView(ctx context.Context, params WicketSSHAuthViewParams) (*types.WicketSSHAuth, error) {
-	reqPath := "/v1/system/wicket/ssh-auth"
 	query := make(url.Values)
 	if params.Generation != nil {
 		query.Set("generation", strconv.FormatUint(uint64(*params.Generation), 10))
 	}
-	var headers http.Header
 	var out types.WicketSSHAuth
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/wicket/ssh-auth",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

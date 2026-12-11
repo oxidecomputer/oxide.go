@@ -11,26 +11,28 @@ import (
 // Apply runs the full ordered transformation pipeline on an ir.Spec.
 func Apply(spec *ir.Spec, cfg *config.Config) error {
 	namer := NewNamer(cfg)
+	byRaw := make(map[string]*ir.TypeDef, len(spec.Types))
+	for _, td := range spec.Types {
+		byRaw[td.RawName] = td
+	}
 
-	if err := applyOverrides(spec, cfg); err != nil {
+	if err := applyOverrides(byRaw, cfg); err != nil {
 		return fmt.Errorf("apply overrides: %w", err)
 	}
-	if err := assignNames(spec, cfg, namer); err != nil {
-		return fmt.Errorf("assign names: %w", err)
-	}
-	if err := resolveRefs(spec, cfg); err != nil {
+	assignNames(spec, namer)
+	if err := resolveRefs(spec, byRaw); err != nil {
 		return fmt.Errorf("resolve refs: %w", err)
 	}
 	if err := buildServices(spec, cfg, namer); err != nil {
 		return fmt.Errorf("build services: %w", err)
 	}
-	if err := validateSpec(spec, cfg); err != nil {
+	if err := validateSpec(spec); err != nil {
 		return fmt.Errorf("validate spec: %w", err)
 	}
 	return nil
 }
 
-func assignNames(spec *ir.Spec, cfg *config.Config, namer *Namer) error {
+func assignNames(spec *ir.Spec, namer *Namer) {
 	for _, td := range spec.Types {
 		if td.GoName == "" {
 			td.GoName = namer.Exported(td.RawName)
@@ -42,8 +44,8 @@ func assignNames(spec *ir.Spec, cfg *config.Config, namer *Namer) error {
 			ev.GoName = td.GoName + enumValueSuffix(ev, namer)
 		}
 		if td.Union != nil {
-			td.Union.InterfaceName = namer.Unexported(td.GoName) + "Variant"
-			td.Union.UnknownGoName = td.GoName + cfg.UnknownVariantSuffix
+			td.Union.InterfaceName = td.GoName + "Variant"
+			td.Union.UnknownGoName = td.GoName + "Unrecognized"
 			for _, v := range td.Union.Variants {
 				v.ShortName = namer.Exported(v.TagValue)
 				v.GoName = td.GoName + v.ShortName
@@ -53,7 +55,6 @@ func assignNames(spec *ir.Spec, cfg *config.Config, namer *Namer) error {
 			}
 		}
 	}
-	return nil
 }
 
 func enumValueSuffix(ev *ir.EnumValue, namer *Namer) string {
@@ -70,12 +71,9 @@ func enumValueSuffix(ev *ir.EnumValue, namer *Namer) string {
 // validateSpec checks global naming uniqueness across types, union variants,
 // enum constants, service structs, and params structs so codegen never emits
 // duplicate symbols within any generated Go package.
-func validateSpec(spec *ir.Spec, cfg *config.Config) error {
+func validateSpec(spec *ir.Spec) error {
 	typeSymbols := make(map[string]string)
-	clientSymbols := typeSymbols
-	if cfg.HasSeparateTypesPackage() {
-		clientSymbols = make(map[string]string)
-	}
+	clientSymbols := make(map[string]string)
 	claim := func(table map[string]string, name, owner string) error {
 		if prev, exists := table[name]; exists {
 			return fmt.Errorf("duplicate Go symbol %q claimed by %s and %s", name, prev, owner)
@@ -85,10 +83,7 @@ func validateSpec(spec *ir.Spec, cfg *config.Config) error {
 	}
 
 	for _, td := range spec.Types {
-		if td.Kind == ir.TypeDefExternal {
-			continue
-		}
-		if td.Kind == ir.TypeDefResultsPage && cfg.CollapseResultsPages {
+		if td.Kind == ir.TypeDefExternal || td.Kind == ir.TypeDefResultsPage {
 			continue
 		}
 		if err := claim(typeSymbols, td.GoName, "type "+td.RawName); err != nil {
@@ -100,6 +95,9 @@ func validateSpec(spec *ir.Spec, cfg *config.Config) error {
 			}
 		}
 		if td.Union != nil {
+			if err := claim(typeSymbols, td.Union.InterfaceName, "union interface "+td.RawName); err != nil {
+				return err
+			}
 			for _, v := range td.Union.Variants {
 				if err := claim(typeSymbols, v.GoName, fmt.Sprintf("union %s.%s", td.RawName, v.TagValue)); err != nil {
 					return err

@@ -11,32 +11,57 @@ import (
 	"uuid"
 )
 
+// AddressAllocator holds one [AddressAllocatorVariant]. Use
+// [NewAddressAllocator] to construct it.
 // Specify how to allocate a floating IP address.
 type AddressAllocator struct {
-	value addressAllocatorVariant
+	value AddressAllocatorVariant
 }
 
-type addressAllocatorVariant interface {
-	addressAllocatorVariant()
+// AddressAllocatorVariant is the sealed set of variants for [AddressAllocator]:
+//
+//   - [AddressAllocatorExplicit]
+//   - [AddressAllocatorAuto]
+//   - [AddressAllocatorUnrecognized]
+type AddressAllocatorVariant interface {
+	isAddressAllocatorVariant()
 }
 
-// NewAddressAllocator constructs a AddressAllocator wrapping a concrete variant
-// value.
-func NewAddressAllocator(v addressAllocatorVariant) AddressAllocator {
+// NewAddressAllocator stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewAddressAllocator(v AddressAllocatorVariant) AddressAllocator {
+	switch p := v.(type) {
+	case *AddressAllocatorExplicit:
+		if p == nil {
+			return AddressAllocator{}
+		}
+		v = *p
+	case *AddressAllocatorAuto:
+		if p == nil {
+			return AddressAllocator{}
+		}
+		v = *p
+	case *AddressAllocatorUnrecognized:
+		if p == nil {
+			return AddressAllocator{}
+		}
+		v = *p
+	}
 	return AddressAllocator{value: v}
 }
 
-// Value returns the concrete variant stored inside AddressAllocator for use in
-// a type switch.
-func (u AddressAllocator) Value() addressAllocatorVariant {
+// Value returns the concrete [AddressAllocatorVariant] value, never a pointer,
+// or nil if unset.
+func (u AddressAllocator) Value() AddressAllocatorVariant {
 	return u.value
 }
 
-// IsZero reports whether AddressAllocator holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u AddressAllocator) IsZero() bool {
 	return u.value == nil
 }
 
+// AddressAllocatorExplicit is a variant of [AddressAllocator].
 // Reserve a specific IP address. The pool is inferred from the address since IP
 // pools cannot have overlapping ranges.
 type AddressAllocatorExplicit struct {
@@ -44,8 +69,9 @@ type AddressAllocatorExplicit struct {
 	IP netip.Addr `json:"ip"`
 }
 
-func (AddressAllocatorExplicit) addressAllocatorVariant() {}
+func (AddressAllocatorExplicit) isAddressAllocatorVariant() {}
 
+// AddressAllocatorAuto is a variant of [AddressAllocator].
 // Automatically allocate an IP address from a pool.
 type AddressAllocatorAuto struct {
 	// Pool selection.
@@ -56,24 +82,22 @@ type AddressAllocatorAuto struct {
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 }
 
-func (AddressAllocatorAuto) addressAllocatorVariant() {}
+func (AddressAllocatorAuto) isAddressAllocatorVariant() {}
 
-// AddressAllocatorUnrecognized represents a AddressAllocator variant not known
-// to this SDK version.
+// AddressAllocatorUnrecognized preserves the raw JSON of an unknown
+// [AddressAllocator] variant.
 type AddressAllocatorUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (AddressAllocatorUnrecognized) addressAllocatorVariant() {}
+func (AddressAllocatorUnrecognized) isAddressAllocatorVariant() {}
 
-// MarshalJSONTo encodes AddressAllocator into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [AddressAllocator] as JSON.
 func (u AddressAllocator) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value AddressAllocator")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value AddressAllocator")
 	case AddressAllocatorExplicit:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -94,8 +118,7 @@ func (u AddressAllocator) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AddressAllocator from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [AddressAllocator] from JSON.
 func (u *AddressAllocator) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -130,6 +153,8 @@ func (u *AddressAllocator) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// AffinityGroupMember holds one [AffinityGroupMemberVariant]. Use
+// [NewAffinityGroupMember] to construct it.
 // A member of an Affinity Group
 //
 // Membership in a group is not exclusive - members may belong to multiple
@@ -137,30 +162,48 @@ func (u *AddressAllocator) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 //
 // Affinity Groups can contain up to 32 members.
 type AffinityGroupMember struct {
-	value affinityGroupMemberVariant
+	value AffinityGroupMemberVariant
 }
 
-type affinityGroupMemberVariant interface {
-	affinityGroupMemberVariant()
+// AffinityGroupMemberVariant is the sealed set of variants for
+// [AffinityGroupMember]:
+//
+//   - [AffinityGroupMemberInstance]
+//   - [AffinityGroupMemberUnrecognized]
+type AffinityGroupMemberVariant interface {
+	isAffinityGroupMemberVariant()
 }
 
-// NewAffinityGroupMember constructs a AffinityGroupMember wrapping a concrete
-// variant value.
-func NewAffinityGroupMember(v affinityGroupMemberVariant) AffinityGroupMember {
+// NewAffinityGroupMember stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewAffinityGroupMember(v AffinityGroupMemberVariant) AffinityGroupMember {
+	switch p := v.(type) {
+	case *AffinityGroupMemberInstance:
+		if p == nil {
+			return AffinityGroupMember{}
+		}
+		v = *p
+	case *AffinityGroupMemberUnrecognized:
+		if p == nil {
+			return AffinityGroupMember{}
+		}
+		v = *p
+	}
 	return AffinityGroupMember{value: v}
 }
 
-// Value returns the concrete variant stored inside AffinityGroupMember for use
-// in a type switch.
-func (u AffinityGroupMember) Value() affinityGroupMemberVariant {
+// Value returns the concrete [AffinityGroupMemberVariant] value, never a
+// pointer, or nil if unset.
+func (u AffinityGroupMember) Value() AffinityGroupMemberVariant {
 	return u.value
 }
 
-// IsZero reports whether AffinityGroupMember holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u AffinityGroupMember) IsZero() bool {
 	return u.value == nil
 }
 
+// AffinityGroupMemberInstance is a variant of [AffinityGroupMember].
 // An instance belonging to this group
 //
 // Instances can belong to up to 16 affinity groups.
@@ -170,24 +213,22 @@ type AffinityGroupMemberInstance struct {
 	RunState InstanceState `json:"run_state"`
 }
 
-func (AffinityGroupMemberInstance) affinityGroupMemberVariant() {}
+func (AffinityGroupMemberInstance) isAffinityGroupMemberVariant() {}
 
-// AffinityGroupMemberUnrecognized represents a AffinityGroupMember variant not
-// known to this SDK version.
+// AffinityGroupMemberUnrecognized preserves the raw JSON of an unknown
+// [AffinityGroupMember] variant.
 type AffinityGroupMemberUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (AffinityGroupMemberUnrecognized) affinityGroupMemberVariant() {}
+func (AffinityGroupMemberUnrecognized) isAffinityGroupMemberVariant() {}
 
-// MarshalJSONTo encodes AffinityGroupMember into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [AffinityGroupMember] as JSON.
 func (u AffinityGroupMember) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value AffinityGroupMember")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value AffinityGroupMember")
 	case AffinityGroupMemberInstance:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string                      `json:"type"`
@@ -203,8 +244,7 @@ func (u AffinityGroupMember) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AffinityGroupMember from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [AffinityGroupMember] from JSON.
 func (u *AffinityGroupMember) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -222,19 +262,21 @@ func (u *AffinityGroupMember) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "instance":
-		var wrap struct {
+		var val struct {
 			Value AffinityGroupMemberInstance `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = wrap.Value
+		u.value = val.Value
 	default:
 		u.value = AffinityGroupMemberUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// AlertDeliveryAttempts holds one [AlertDeliveryAttemptsVariant]. Use
+// [NewAlertDeliveryAttempts] to construct it.
 // A list of attempts to deliver an alert to a receiver.
 //
 // The type of the delivery attempt model depends on the receiver type, as it
@@ -242,52 +284,69 @@ func (u *AffinityGroupMember) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 // webhook delivery attempts contain the HTTP status code of the webhook
 // request.
 type AlertDeliveryAttempts struct {
-	value alertDeliveryAttemptsVariant
+	value AlertDeliveryAttemptsVariant
 }
 
-type alertDeliveryAttemptsVariant interface {
-	alertDeliveryAttemptsVariant()
+// AlertDeliveryAttemptsVariant is the sealed set of variants for
+// [AlertDeliveryAttempts]:
+//
+//   - [AlertDeliveryAttemptsWebhook]
+//   - [AlertDeliveryAttemptsUnrecognized]
+type AlertDeliveryAttemptsVariant interface {
+	isAlertDeliveryAttemptsVariant()
 }
 
-// NewAlertDeliveryAttempts constructs a AlertDeliveryAttempts wrapping a
-// concrete variant value.
-func NewAlertDeliveryAttempts(v alertDeliveryAttemptsVariant) AlertDeliveryAttempts {
+// NewAlertDeliveryAttempts stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewAlertDeliveryAttempts(v AlertDeliveryAttemptsVariant) AlertDeliveryAttempts {
+	switch p := v.(type) {
+	case *AlertDeliveryAttemptsWebhook:
+		if p == nil {
+			return AlertDeliveryAttempts{}
+		}
+		v = *p
+	case *AlertDeliveryAttemptsUnrecognized:
+		if p == nil {
+			return AlertDeliveryAttempts{}
+		}
+		v = *p
+	}
 	return AlertDeliveryAttempts{value: v}
 }
 
-// Value returns the concrete variant stored inside AlertDeliveryAttempts for
-// use in a type switch.
-func (u AlertDeliveryAttempts) Value() alertDeliveryAttemptsVariant {
+// Value returns the concrete [AlertDeliveryAttemptsVariant] value, never a
+// pointer, or nil if unset.
+func (u AlertDeliveryAttempts) Value() AlertDeliveryAttemptsVariant {
 	return u.value
 }
 
-// IsZero reports whether AlertDeliveryAttempts holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u AlertDeliveryAttempts) IsZero() bool {
 	return u.value == nil
 }
 
+// AlertDeliveryAttemptsWebhook is a variant of [AlertDeliveryAttempts].
 // A list of attempts to deliver an alert to a webhook receiver.
 type AlertDeliveryAttemptsWebhook struct {
 	Value []WebhookDeliveryAttempt
 }
 
-func (AlertDeliveryAttemptsWebhook) alertDeliveryAttemptsVariant() {}
+func (AlertDeliveryAttemptsWebhook) isAlertDeliveryAttemptsVariant() {}
 
-// AlertDeliveryAttemptsUnrecognized represents a AlertDeliveryAttempts variant
-// not known to this SDK version.
+// AlertDeliveryAttemptsUnrecognized preserves the raw JSON of an unknown
+// [AlertDeliveryAttempts] variant.
 type AlertDeliveryAttemptsUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (AlertDeliveryAttemptsUnrecognized) alertDeliveryAttemptsVariant() {}
+func (AlertDeliveryAttemptsUnrecognized) isAlertDeliveryAttemptsVariant() {}
 
-// MarshalJSONTo encodes externally-tagged AlertDeliveryAttempts into JSON.
+// MarshalJSONTo encodes [AlertDeliveryAttempts] as JSON.
 func (u AlertDeliveryAttempts) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value AlertDeliveryAttempts")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value AlertDeliveryAttempts")
 	case AlertDeliveryAttemptsWebhook:
 		return jsonv2.MarshalEncode(enc, struct {
 			Value []WebhookDeliveryAttempt `json:"webhook"`
@@ -302,7 +361,7 @@ func (u AlertDeliveryAttempts) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes externally-tagged AlertDeliveryAttempts from JSON.
+// UnmarshalJSONFrom decodes [AlertDeliveryAttempts] from JSON.
 func (u *AlertDeliveryAttempts) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -320,16 +379,14 @@ func (u *AlertDeliveryAttempts) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		u.value = AlertDeliveryAttemptsUnrecognized{Raw: raw.Clone()}
 		return nil
 	}
-	for key := range obj {
+	for key, payload := range obj {
 		switch key {
 		case "webhook":
-			var wrap struct {
-				Value []WebhookDeliveryAttempt `json:"webhook"`
-			}
-			if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+			var val AlertDeliveryAttemptsWebhook
+			if err := jsonv2.Unmarshal(payload, &val.Value); err != nil {
 				return err
 			}
-			u.value = AlertDeliveryAttemptsWebhook{Value: wrap.Value}
+			u.value = val
 		default:
 			u.value = AlertDeliveryAttemptsUnrecognized{Discriminator: key, Raw: raw.Clone()}
 		}
@@ -337,32 +394,52 @@ func (u *AlertDeliveryAttempts) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// AlertReceiverKind holds one [AlertReceiverKindVariant]. Use
+// [NewAlertReceiverKind] to construct it.
 // The possible alert delivery mechanisms for an alert receiver.
 type AlertReceiverKind struct {
-	value alertReceiverKindVariant
+	value AlertReceiverKindVariant
 }
 
-type alertReceiverKindVariant interface {
-	alertReceiverKindVariant()
+// AlertReceiverKindVariant is the sealed set of variants for
+// [AlertReceiverKind]:
+//
+//   - [AlertReceiverKindWebhook]
+//   - [AlertReceiverKindUnrecognized]
+type AlertReceiverKindVariant interface {
+	isAlertReceiverKindVariant()
 }
 
-// NewAlertReceiverKind constructs a AlertReceiverKind wrapping a concrete
-// variant value.
-func NewAlertReceiverKind(v alertReceiverKindVariant) AlertReceiverKind {
+// NewAlertReceiverKind stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewAlertReceiverKind(v AlertReceiverKindVariant) AlertReceiverKind {
+	switch p := v.(type) {
+	case *AlertReceiverKindWebhook:
+		if p == nil {
+			return AlertReceiverKind{}
+		}
+		v = *p
+	case *AlertReceiverKindUnrecognized:
+		if p == nil {
+			return AlertReceiverKind{}
+		}
+		v = *p
+	}
 	return AlertReceiverKind{value: v}
 }
 
-// Value returns the concrete variant stored inside AlertReceiverKind for use in
-// a type switch.
-func (u AlertReceiverKind) Value() alertReceiverKindVariant {
+// Value returns the concrete [AlertReceiverKindVariant] value, never a pointer,
+// or nil if unset.
+func (u AlertReceiverKind) Value() AlertReceiverKindVariant {
 	return u.value
 }
 
-// IsZero reports whether AlertReceiverKind holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u AlertReceiverKind) IsZero() bool {
 	return u.value == nil
 }
 
+// AlertReceiverKindWebhook is a variant of [AlertReceiverKind].
 // Webhook-specific alert receiver configuration.
 type AlertReceiverKindWebhook struct {
 	// The URL that webhook notification requests are sent to.
@@ -372,24 +449,22 @@ type AlertReceiverKindWebhook struct {
 	Secrets []WebhookSecret `json:"secrets"`
 }
 
-func (AlertReceiverKindWebhook) alertReceiverKindVariant() {}
+func (AlertReceiverKindWebhook) isAlertReceiverKindVariant() {}
 
-// AlertReceiverKindUnrecognized represents a AlertReceiverKind variant not
-// known to this SDK version.
+// AlertReceiverKindUnrecognized preserves the raw JSON of an unknown
+// [AlertReceiverKind] variant.
 type AlertReceiverKindUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (AlertReceiverKindUnrecognized) alertReceiverKindVariant() {}
+func (AlertReceiverKindUnrecognized) isAlertReceiverKindVariant() {}
 
-// MarshalJSONTo encodes AlertReceiverKind into JSON using its "kind"
-// discriminator.
+// MarshalJSONTo encodes [AlertReceiverKind] as JSON.
 func (u AlertReceiverKind) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value AlertReceiverKind")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value AlertReceiverKind")
 	case AlertReceiverKindWebhook:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"kind"`
@@ -405,8 +480,7 @@ func (u AlertReceiverKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AlertReceiverKind from JSON using its "kind"
-// discriminator.
+// UnmarshalJSONFrom decodes [AlertReceiverKind] from JSON.
 func (u *AlertReceiverKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -435,37 +509,63 @@ func (u *AlertReceiverKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// AllowedSourceIPs holds one [AllowedSourceIPsVariant]. Use
+// [NewAllowedSourceIPs] to construct it.
 // Description of source IPs allowed to reach rack services.
 type AllowedSourceIPs struct {
-	value allowedSourceIPsVariant
+	value AllowedSourceIPsVariant
 }
 
-type allowedSourceIPsVariant interface {
-	allowedSourceIPsVariant()
+// AllowedSourceIPsVariant is the sealed set of variants for [AllowedSourceIPs]:
+//
+//   - [AllowedSourceIPsAny]
+//   - [AllowedSourceIPsList]
+//   - [AllowedSourceIPsUnrecognized]
+type AllowedSourceIPsVariant interface {
+	isAllowedSourceIPsVariant()
 }
 
-// NewAllowedSourceIPs constructs a AllowedSourceIPs wrapping a concrete variant
-// value.
-func NewAllowedSourceIPs(v allowedSourceIPsVariant) AllowedSourceIPs {
+// NewAllowedSourceIPs stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewAllowedSourceIPs(v AllowedSourceIPsVariant) AllowedSourceIPs {
+	switch p := v.(type) {
+	case *AllowedSourceIPsAny:
+		if p == nil {
+			return AllowedSourceIPs{}
+		}
+		v = *p
+	case *AllowedSourceIPsList:
+		if p == nil {
+			return AllowedSourceIPs{}
+		}
+		v = *p
+	case *AllowedSourceIPsUnrecognized:
+		if p == nil {
+			return AllowedSourceIPs{}
+		}
+		v = *p
+	}
 	return AllowedSourceIPs{value: v}
 }
 
-// Value returns the concrete variant stored inside AllowedSourceIPs for use in
-// a type switch.
-func (u AllowedSourceIPs) Value() allowedSourceIPsVariant {
+// Value returns the concrete [AllowedSourceIPsVariant] value, never a pointer,
+// or nil if unset.
+func (u AllowedSourceIPs) Value() AllowedSourceIPsVariant {
 	return u.value
 }
 
-// IsZero reports whether AllowedSourceIPs holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u AllowedSourceIPs) IsZero() bool {
 	return u.value == nil
 }
 
+// AllowedSourceIPsAny is a variant of [AllowedSourceIPs].
 // Allow traffic from any external IP address.
 type AllowedSourceIPsAny struct{}
 
-func (AllowedSourceIPsAny) allowedSourceIPsVariant() {}
+func (AllowedSourceIPsAny) isAllowedSourceIPsVariant() {}
 
+// AllowedSourceIPsList is a variant of [AllowedSourceIPs].
 // Restrict access to a specific set of source IP addresses or subnets.
 //
 // All others are prevented from reaching rack services.
@@ -473,24 +573,22 @@ type AllowedSourceIPsList struct {
 	IPs []netip.Prefix `json:"ips"`
 }
 
-func (AllowedSourceIPsList) allowedSourceIPsVariant() {}
+func (AllowedSourceIPsList) isAllowedSourceIPsVariant() {}
 
-// AllowedSourceIPsUnrecognized represents a AllowedSourceIPs variant not known
-// to this SDK version.
+// AllowedSourceIPsUnrecognized preserves the raw JSON of an unknown
+// [AllowedSourceIPs] variant.
 type AllowedSourceIPsUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (AllowedSourceIPsUnrecognized) allowedSourceIPsVariant() {}
+func (AllowedSourceIPsUnrecognized) isAllowedSourceIPsVariant() {}
 
-// MarshalJSONTo encodes AllowedSourceIPs into JSON using its "allow"
-// discriminator.
+// MarshalJSONTo encodes [AllowedSourceIPs] as JSON.
 func (u AllowedSourceIPs) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value AllowedSourceIPs")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value AllowedSourceIPs")
 	case AllowedSourceIPsAny:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"allow"`
@@ -510,8 +608,7 @@ func (u AllowedSourceIPs) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AllowedSourceIPs from JSON using its "allow"
-// discriminator.
+// UnmarshalJSONFrom decodes [AllowedSourceIPs] from JSON.
 func (u *AllowedSourceIPs) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -542,6 +639,8 @@ func (u *AllowedSourceIPs) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// AntiAffinityGroupMember holds one [AntiAffinityGroupMemberVariant]. Use
+// [NewAntiAffinityGroupMember] to construct it.
 // A member of an Anti-Affinity Group
 //
 // Membership in a group is not exclusive - members may belong to multiple
@@ -549,30 +648,48 @@ func (u *AllowedSourceIPs) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 //
 // Anti-Affinity Groups can contain up to 32 members.
 type AntiAffinityGroupMember struct {
-	value antiAffinityGroupMemberVariant
+	value AntiAffinityGroupMemberVariant
 }
 
-type antiAffinityGroupMemberVariant interface {
-	antiAffinityGroupMemberVariant()
+// AntiAffinityGroupMemberVariant is the sealed set of variants for
+// [AntiAffinityGroupMember]:
+//
+//   - [AntiAffinityGroupMemberInstance]
+//   - [AntiAffinityGroupMemberUnrecognized]
+type AntiAffinityGroupMemberVariant interface {
+	isAntiAffinityGroupMemberVariant()
 }
 
-// NewAntiAffinityGroupMember constructs a AntiAffinityGroupMember wrapping a
-// concrete variant value.
-func NewAntiAffinityGroupMember(v antiAffinityGroupMemberVariant) AntiAffinityGroupMember {
+// NewAntiAffinityGroupMember stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewAntiAffinityGroupMember(v AntiAffinityGroupMemberVariant) AntiAffinityGroupMember {
+	switch p := v.(type) {
+	case *AntiAffinityGroupMemberInstance:
+		if p == nil {
+			return AntiAffinityGroupMember{}
+		}
+		v = *p
+	case *AntiAffinityGroupMemberUnrecognized:
+		if p == nil {
+			return AntiAffinityGroupMember{}
+		}
+		v = *p
+	}
 	return AntiAffinityGroupMember{value: v}
 }
 
-// Value returns the concrete variant stored inside AntiAffinityGroupMember for
-// use in a type switch.
-func (u AntiAffinityGroupMember) Value() antiAffinityGroupMemberVariant {
+// Value returns the concrete [AntiAffinityGroupMemberVariant] value, never a
+// pointer, or nil if unset.
+func (u AntiAffinityGroupMember) Value() AntiAffinityGroupMemberVariant {
 	return u.value
 }
 
-// IsZero reports whether AntiAffinityGroupMember holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u AntiAffinityGroupMember) IsZero() bool {
 	return u.value == nil
 }
 
+// AntiAffinityGroupMemberInstance is a variant of [AntiAffinityGroupMember].
 // An instance belonging to this group
 //
 // Instances can belong to up to 16 anti-affinity groups.
@@ -582,24 +699,22 @@ type AntiAffinityGroupMemberInstance struct {
 	RunState InstanceState `json:"run_state"`
 }
 
-func (AntiAffinityGroupMemberInstance) antiAffinityGroupMemberVariant() {}
+func (AntiAffinityGroupMemberInstance) isAntiAffinityGroupMemberVariant() {}
 
-// AntiAffinityGroupMemberUnrecognized represents a AntiAffinityGroupMember
-// variant not known to this SDK version.
+// AntiAffinityGroupMemberUnrecognized preserves the raw JSON of an unknown
+// [AntiAffinityGroupMember] variant.
 type AntiAffinityGroupMemberUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (AntiAffinityGroupMemberUnrecognized) antiAffinityGroupMemberVariant() {}
+func (AntiAffinityGroupMemberUnrecognized) isAntiAffinityGroupMemberVariant() {}
 
-// MarshalJSONTo encodes AntiAffinityGroupMember into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [AntiAffinityGroupMember] as JSON.
 func (u AntiAffinityGroupMember) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value AntiAffinityGroupMember")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value AntiAffinityGroupMember")
 	case AntiAffinityGroupMemberInstance:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string                          `json:"type"`
@@ -615,8 +730,7 @@ func (u AntiAffinityGroupMember) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AntiAffinityGroupMember from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [AntiAffinityGroupMember] from JSON.
 func (u *AntiAffinityGroupMember) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -634,83 +748,122 @@ func (u *AntiAffinityGroupMember) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	}
 	switch header.Tag {
 	case "instance":
-		var wrap struct {
+		var val struct {
 			Value AntiAffinityGroupMemberInstance `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = wrap.Value
+		u.value = val.Value
 	default:
 		u.value = AntiAffinityGroupMemberUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// AuditLogEntryActor holds one [AuditLogEntryActorVariant]. Use
+// [NewAuditLogEntryActor] to construct it.
 type AuditLogEntryActor struct {
-	value auditLogEntryActorVariant
+	value AuditLogEntryActorVariant
 }
 
-type auditLogEntryActorVariant interface {
-	auditLogEntryActorVariant()
+// AuditLogEntryActorVariant is the sealed set of variants for
+// [AuditLogEntryActor]:
+//
+//   - [AuditLogEntryActorUserBuiltin]
+//   - [AuditLogEntryActorSiloUser]
+//   - [AuditLogEntryActorSCIM]
+//   - [AuditLogEntryActorUnauthenticated]
+//   - [AuditLogEntryActorUnrecognized]
+type AuditLogEntryActorVariant interface {
+	isAuditLogEntryActorVariant()
 }
 
-// NewAuditLogEntryActor constructs a AuditLogEntryActor wrapping a concrete
-// variant value.
-func NewAuditLogEntryActor(v auditLogEntryActorVariant) AuditLogEntryActor {
+// NewAuditLogEntryActor stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewAuditLogEntryActor(v AuditLogEntryActorVariant) AuditLogEntryActor {
+	switch p := v.(type) {
+	case *AuditLogEntryActorUserBuiltin:
+		if p == nil {
+			return AuditLogEntryActor{}
+		}
+		v = *p
+	case *AuditLogEntryActorSiloUser:
+		if p == nil {
+			return AuditLogEntryActor{}
+		}
+		v = *p
+	case *AuditLogEntryActorSCIM:
+		if p == nil {
+			return AuditLogEntryActor{}
+		}
+		v = *p
+	case *AuditLogEntryActorUnauthenticated:
+		if p == nil {
+			return AuditLogEntryActor{}
+		}
+		v = *p
+	case *AuditLogEntryActorUnrecognized:
+		if p == nil {
+			return AuditLogEntryActor{}
+		}
+		v = *p
+	}
 	return AuditLogEntryActor{value: v}
 }
 
-// Value returns the concrete variant stored inside AuditLogEntryActor for use
-// in a type switch.
-func (u AuditLogEntryActor) Value() auditLogEntryActorVariant {
+// Value returns the concrete [AuditLogEntryActorVariant] value, never a
+// pointer, or nil if unset.
+func (u AuditLogEntryActor) Value() AuditLogEntryActorVariant {
 	return u.value
 }
 
-// IsZero reports whether AuditLogEntryActor holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u AuditLogEntryActor) IsZero() bool {
 	return u.value == nil
 }
 
+// AuditLogEntryActorUserBuiltin is a variant of [AuditLogEntryActor].
 type AuditLogEntryActorUserBuiltin struct {
 	UserBuiltinID uuid.UUID `json:"user_builtin_id"`
 }
 
-func (AuditLogEntryActorUserBuiltin) auditLogEntryActorVariant() {}
+func (AuditLogEntryActorUserBuiltin) isAuditLogEntryActorVariant() {}
 
+// AuditLogEntryActorSiloUser is a variant of [AuditLogEntryActor].
 type AuditLogEntryActorSiloUser struct {
 	SiloID     uuid.UUID `json:"silo_id"`
 	SiloUserID uuid.UUID `json:"silo_user_id"`
 }
 
-func (AuditLogEntryActorSiloUser) auditLogEntryActorVariant() {}
+func (AuditLogEntryActorSiloUser) isAuditLogEntryActorVariant() {}
 
+// AuditLogEntryActorSCIM is a variant of [AuditLogEntryActor].
 type AuditLogEntryActorSCIM struct {
 	SiloID uuid.UUID `json:"silo_id"`
 }
 
-func (AuditLogEntryActorSCIM) auditLogEntryActorVariant() {}
+func (AuditLogEntryActorSCIM) isAuditLogEntryActorVariant() {}
 
+// AuditLogEntryActorUnauthenticated is a variant of [AuditLogEntryActor].
 type AuditLogEntryActorUnauthenticated struct{}
 
-func (AuditLogEntryActorUnauthenticated) auditLogEntryActorVariant() {}
+func (AuditLogEntryActorUnauthenticated) isAuditLogEntryActorVariant() {}
 
-// AuditLogEntryActorUnrecognized represents a AuditLogEntryActor variant not
-// known to this SDK version.
+// AuditLogEntryActorUnrecognized preserves the raw JSON of an unknown
+// [AuditLogEntryActor] variant.
 type AuditLogEntryActorUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (AuditLogEntryActorUnrecognized) auditLogEntryActorVariant() {}
+func (AuditLogEntryActorUnrecognized) isAuditLogEntryActorVariant() {}
 
-// MarshalJSONTo encodes AuditLogEntryActor into JSON using its "kind"
-// discriminator.
+// MarshalJSONTo encodes [AuditLogEntryActor] as JSON.
 func (u AuditLogEntryActor) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value AuditLogEntryActor")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value AuditLogEntryActor")
 	case AuditLogEntryActorUserBuiltin:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"kind"`
@@ -740,8 +893,7 @@ func (u AuditLogEntryActor) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AuditLogEntryActor from JSON using its "kind"
-// discriminator.
+// UnmarshalJSONFrom decodes [AuditLogEntryActor] from JSON.
 func (u *AuditLogEntryActor) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -784,40 +936,73 @@ func (u *AuditLogEntryActor) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// AuditLogEntryResult holds one [AuditLogEntryResultVariant]. Use
+// [NewAuditLogEntryResult] to construct it.
 // Result of an audit log entry
 type AuditLogEntryResult struct {
-	value auditLogEntryResultVariant
+	value AuditLogEntryResultVariant
 }
 
-type auditLogEntryResultVariant interface {
-	auditLogEntryResultVariant()
+// AuditLogEntryResultVariant is the sealed set of variants for
+// [AuditLogEntryResult]:
+//
+//   - [AuditLogEntryResultSuccess]
+//   - [AuditLogEntryResultError]
+//   - [AuditLogEntryResultUnknown]
+//   - [AuditLogEntryResultUnrecognized]
+type AuditLogEntryResultVariant interface {
+	isAuditLogEntryResultVariant()
 }
 
-// NewAuditLogEntryResult constructs a AuditLogEntryResult wrapping a concrete
-// variant value.
-func NewAuditLogEntryResult(v auditLogEntryResultVariant) AuditLogEntryResult {
+// NewAuditLogEntryResult stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewAuditLogEntryResult(v AuditLogEntryResultVariant) AuditLogEntryResult {
+	switch p := v.(type) {
+	case *AuditLogEntryResultSuccess:
+		if p == nil {
+			return AuditLogEntryResult{}
+		}
+		v = *p
+	case *AuditLogEntryResultError:
+		if p == nil {
+			return AuditLogEntryResult{}
+		}
+		v = *p
+	case *AuditLogEntryResultUnknown:
+		if p == nil {
+			return AuditLogEntryResult{}
+		}
+		v = *p
+	case *AuditLogEntryResultUnrecognized:
+		if p == nil {
+			return AuditLogEntryResult{}
+		}
+		v = *p
+	}
 	return AuditLogEntryResult{value: v}
 }
 
-// Value returns the concrete variant stored inside AuditLogEntryResult for use
-// in a type switch.
-func (u AuditLogEntryResult) Value() auditLogEntryResultVariant {
+// Value returns the concrete [AuditLogEntryResultVariant] value, never a
+// pointer, or nil if unset.
+func (u AuditLogEntryResult) Value() AuditLogEntryResultVariant {
 	return u.value
 }
 
-// IsZero reports whether AuditLogEntryResult holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u AuditLogEntryResult) IsZero() bool {
 	return u.value == nil
 }
 
+// AuditLogEntryResultSuccess is a variant of [AuditLogEntryResult].
 // The operation completed successfully
 type AuditLogEntryResultSuccess struct {
 	// HTTP status code
 	HTTPStatusCode uint16 `json:"http_status_code"`
 }
 
-func (AuditLogEntryResultSuccess) auditLogEntryResultVariant() {}
+func (AuditLogEntryResultSuccess) isAuditLogEntryResultVariant() {}
 
+// AuditLogEntryResultError is a variant of [AuditLogEntryResult].
 // The operation failed
 type AuditLogEntryResultError struct {
 	ErrorCode    *string `json:"error_code,omitzero"`
@@ -826,32 +1011,31 @@ type AuditLogEntryResultError struct {
 	HTTPStatusCode uint16 `json:"http_status_code"`
 }
 
-func (AuditLogEntryResultError) auditLogEntryResultVariant() {}
+func (AuditLogEntryResultError) isAuditLogEntryResultVariant() {}
 
+// AuditLogEntryResultUnknown is a variant of [AuditLogEntryResult].
 // After the logged operation completed, our attempt to write the result to the
 // audit log failed, so it was automatically marked completed later by a
 // background job. This does not imply that the operation itself timed out or
 // failed, only our attempts to log its result.
 type AuditLogEntryResultUnknown struct{}
 
-func (AuditLogEntryResultUnknown) auditLogEntryResultVariant() {}
+func (AuditLogEntryResultUnknown) isAuditLogEntryResultVariant() {}
 
-// AuditLogEntryResultUnrecognized represents a AuditLogEntryResult variant not
-// known to this SDK version.
+// AuditLogEntryResultUnrecognized preserves the raw JSON of an unknown
+// [AuditLogEntryResult] variant.
 type AuditLogEntryResultUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (AuditLogEntryResultUnrecognized) auditLogEntryResultVariant() {}
+func (AuditLogEntryResultUnrecognized) isAuditLogEntryResultVariant() {}
 
-// MarshalJSONTo encodes AuditLogEntryResult into JSON using its "kind"
-// discriminator.
+// MarshalJSONTo encodes [AuditLogEntryResult] as JSON.
 func (u AuditLogEntryResult) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value AuditLogEntryResult")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value AuditLogEntryResult")
 	case AuditLogEntryResultSuccess:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"kind"`
@@ -876,8 +1060,7 @@ func (u AuditLogEntryResult) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AuditLogEntryResult from JSON using its "kind"
-// discriminator.
+// UnmarshalJSONFrom decodes [AuditLogEntryResult] from JSON.
 func (u *AuditLogEntryResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -914,74 +1097,105 @@ func (u *AuditLogEntryResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeDouble holds one [BinRangeDoubleVariant]. Use [NewBinRangeDouble] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeDouble struct {
-	value binRangeDoubleVariant
+	value BinRangeDoubleVariant
 }
 
-type binRangeDoubleVariant interface {
-	binRangeDoubleVariant()
+// BinRangeDoubleVariant is the sealed set of variants for [BinRangeDouble]:
+//
+//   - [BinRangeDoubleRangeTo]
+//   - [BinRangeDoubleRange]
+//   - [BinRangeDoubleRangeFrom]
+//   - [BinRangeDoubleUnrecognized]
+type BinRangeDoubleVariant interface {
+	isBinRangeDoubleVariant()
 }
 
-// NewBinRangeDouble constructs a BinRangeDouble wrapping a concrete variant
-// value.
-func NewBinRangeDouble(v binRangeDoubleVariant) BinRangeDouble {
+// NewBinRangeDouble stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeDouble(v BinRangeDoubleVariant) BinRangeDouble {
+	switch p := v.(type) {
+	case *BinRangeDoubleRangeTo:
+		if p == nil {
+			return BinRangeDouble{}
+		}
+		v = *p
+	case *BinRangeDoubleRange:
+		if p == nil {
+			return BinRangeDouble{}
+		}
+		v = *p
+	case *BinRangeDoubleRangeFrom:
+		if p == nil {
+			return BinRangeDouble{}
+		}
+		v = *p
+	case *BinRangeDoubleUnrecognized:
+		if p == nil {
+			return BinRangeDouble{}
+		}
+		v = *p
+	}
 	return BinRangeDouble{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeDouble for use in a
-// type switch.
-func (u BinRangeDouble) Value() binRangeDoubleVariant {
+// Value returns the concrete [BinRangeDoubleVariant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeDouble) Value() BinRangeDoubleVariant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeDouble holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeDouble) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeDoubleRangeTo is a variant of [BinRangeDouble].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeDoubleRangeTo struct {
 	End float64 `json:"end"`
 }
 
-func (BinRangeDoubleRangeTo) binRangeDoubleVariant() {}
+func (BinRangeDoubleRangeTo) isBinRangeDoubleVariant() {}
 
+// BinRangeDoubleRange is a variant of [BinRangeDouble].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeDoubleRange struct {
 	End   float64 `json:"end"`
 	Start float64 `json:"start"`
 }
 
-func (BinRangeDoubleRange) binRangeDoubleVariant() {}
+func (BinRangeDoubleRange) isBinRangeDoubleVariant() {}
 
+// BinRangeDoubleRangeFrom is a variant of [BinRangeDouble].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeDoubleRangeFrom struct {
 	Start float64 `json:"start"`
 }
 
-func (BinRangeDoubleRangeFrom) binRangeDoubleVariant() {}
+func (BinRangeDoubleRangeFrom) isBinRangeDoubleVariant() {}
 
-// BinRangeDoubleUnrecognized represents a BinRangeDouble variant not known to
-// this SDK version.
+// BinRangeDoubleUnrecognized preserves the raw JSON of an unknown
+// [BinRangeDouble] variant.
 type BinRangeDoubleUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeDoubleUnrecognized) binRangeDoubleVariant() {}
+func (BinRangeDoubleUnrecognized) isBinRangeDoubleVariant() {}
 
-// MarshalJSONTo encodes BinRangeDouble into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [BinRangeDouble] as JSON.
 func (u BinRangeDouble) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeDouble")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeDouble")
 	case BinRangeDoubleRangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -1007,8 +1221,7 @@ func (u BinRangeDouble) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeDouble from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeDouble] from JSON.
 func (u *BinRangeDouble) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1049,73 +1262,105 @@ func (u *BinRangeDouble) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeFloat holds one [BinRangeFloatVariant]. Use [NewBinRangeFloat] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeFloat struct {
-	value binRangeFloatVariant
+	value BinRangeFloatVariant
 }
 
-type binRangeFloatVariant interface {
-	binRangeFloatVariant()
+// BinRangeFloatVariant is the sealed set of variants for [BinRangeFloat]:
+//
+//   - [BinRangeFloatRangeTo]
+//   - [BinRangeFloatRange]
+//   - [BinRangeFloatRangeFrom]
+//   - [BinRangeFloatUnrecognized]
+type BinRangeFloatVariant interface {
+	isBinRangeFloatVariant()
 }
 
-// NewBinRangeFloat constructs a BinRangeFloat wrapping a concrete variant
-// value.
-func NewBinRangeFloat(v binRangeFloatVariant) BinRangeFloat {
+// NewBinRangeFloat stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeFloat(v BinRangeFloatVariant) BinRangeFloat {
+	switch p := v.(type) {
+	case *BinRangeFloatRangeTo:
+		if p == nil {
+			return BinRangeFloat{}
+		}
+		v = *p
+	case *BinRangeFloatRange:
+		if p == nil {
+			return BinRangeFloat{}
+		}
+		v = *p
+	case *BinRangeFloatRangeFrom:
+		if p == nil {
+			return BinRangeFloat{}
+		}
+		v = *p
+	case *BinRangeFloatUnrecognized:
+		if p == nil {
+			return BinRangeFloat{}
+		}
+		v = *p
+	}
 	return BinRangeFloat{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeFloat for use in a
-// type switch.
-func (u BinRangeFloat) Value() binRangeFloatVariant {
+// Value returns the concrete [BinRangeFloatVariant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeFloat) Value() BinRangeFloatVariant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeFloat holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeFloat) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeFloatRangeTo is a variant of [BinRangeFloat].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeFloatRangeTo struct {
 	End float32 `json:"end"`
 }
 
-func (BinRangeFloatRangeTo) binRangeFloatVariant() {}
+func (BinRangeFloatRangeTo) isBinRangeFloatVariant() {}
 
+// BinRangeFloatRange is a variant of [BinRangeFloat].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeFloatRange struct {
 	End   float32 `json:"end"`
 	Start float32 `json:"start"`
 }
 
-func (BinRangeFloatRange) binRangeFloatVariant() {}
+func (BinRangeFloatRange) isBinRangeFloatVariant() {}
 
+// BinRangeFloatRangeFrom is a variant of [BinRangeFloat].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeFloatRangeFrom struct {
 	Start float32 `json:"start"`
 }
 
-func (BinRangeFloatRangeFrom) binRangeFloatVariant() {}
+func (BinRangeFloatRangeFrom) isBinRangeFloatVariant() {}
 
-// BinRangeFloatUnrecognized represents a BinRangeFloat variant not known to
-// this SDK version.
+// BinRangeFloatUnrecognized preserves the raw JSON of an unknown
+// [BinRangeFloat] variant.
 type BinRangeFloatUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeFloatUnrecognized) binRangeFloatVariant() {}
+func (BinRangeFloatUnrecognized) isBinRangeFloatVariant() {}
 
-// MarshalJSONTo encodes BinRangeFloat into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [BinRangeFloat] as JSON.
 func (u BinRangeFloat) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeFloat")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeFloat")
 	case BinRangeFloatRangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -1141,8 +1386,7 @@ func (u BinRangeFloat) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeFloat from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeFloat] from JSON.
 func (u *BinRangeFloat) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1183,73 +1427,105 @@ func (u *BinRangeFloat) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeInt16 holds one [BinRangeInt16Variant]. Use [NewBinRangeInt16] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeInt16 struct {
-	value binRangeInt16Variant
+	value BinRangeInt16Variant
 }
 
-type binRangeInt16Variant interface {
-	binRangeInt16Variant()
+// BinRangeInt16Variant is the sealed set of variants for [BinRangeInt16]:
+//
+//   - [BinRangeInt16RangeTo]
+//   - [BinRangeInt16Range]
+//   - [BinRangeInt16RangeFrom]
+//   - [BinRangeInt16Unrecognized]
+type BinRangeInt16Variant interface {
+	isBinRangeInt16Variant()
 }
 
-// NewBinRangeInt16 constructs a BinRangeInt16 wrapping a concrete variant
-// value.
-func NewBinRangeInt16(v binRangeInt16Variant) BinRangeInt16 {
+// NewBinRangeInt16 stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeInt16(v BinRangeInt16Variant) BinRangeInt16 {
+	switch p := v.(type) {
+	case *BinRangeInt16RangeTo:
+		if p == nil {
+			return BinRangeInt16{}
+		}
+		v = *p
+	case *BinRangeInt16Range:
+		if p == nil {
+			return BinRangeInt16{}
+		}
+		v = *p
+	case *BinRangeInt16RangeFrom:
+		if p == nil {
+			return BinRangeInt16{}
+		}
+		v = *p
+	case *BinRangeInt16Unrecognized:
+		if p == nil {
+			return BinRangeInt16{}
+		}
+		v = *p
+	}
 	return BinRangeInt16{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeInt16 for use in a
-// type switch.
-func (u BinRangeInt16) Value() binRangeInt16Variant {
+// Value returns the concrete [BinRangeInt16Variant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeInt16) Value() BinRangeInt16Variant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeInt16 holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeInt16) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeInt16RangeTo is a variant of [BinRangeInt16].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeInt16RangeTo struct {
 	End int16 `json:"end"`
 }
 
-func (BinRangeInt16RangeTo) binRangeInt16Variant() {}
+func (BinRangeInt16RangeTo) isBinRangeInt16Variant() {}
 
+// BinRangeInt16Range is a variant of [BinRangeInt16].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeInt16Range struct {
 	End   int16 `json:"end"`
 	Start int16 `json:"start"`
 }
 
-func (BinRangeInt16Range) binRangeInt16Variant() {}
+func (BinRangeInt16Range) isBinRangeInt16Variant() {}
 
+// BinRangeInt16RangeFrom is a variant of [BinRangeInt16].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeInt16RangeFrom struct {
 	Start int16 `json:"start"`
 }
 
-func (BinRangeInt16RangeFrom) binRangeInt16Variant() {}
+func (BinRangeInt16RangeFrom) isBinRangeInt16Variant() {}
 
-// BinRangeInt16Unrecognized represents a BinRangeInt16 variant not known to
-// this SDK version.
+// BinRangeInt16Unrecognized preserves the raw JSON of an unknown
+// [BinRangeInt16] variant.
 type BinRangeInt16Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeInt16Unrecognized) binRangeInt16Variant() {}
+func (BinRangeInt16Unrecognized) isBinRangeInt16Variant() {}
 
-// MarshalJSONTo encodes BinRangeInt16 into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [BinRangeInt16] as JSON.
 func (u BinRangeInt16) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeInt16")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeInt16")
 	case BinRangeInt16RangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -1275,8 +1551,7 @@ func (u BinRangeInt16) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeInt16 from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeInt16] from JSON.
 func (u *BinRangeInt16) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1317,73 +1592,105 @@ func (u *BinRangeInt16) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeInt32 holds one [BinRangeInt32Variant]. Use [NewBinRangeInt32] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeInt32 struct {
-	value binRangeInt32Variant
+	value BinRangeInt32Variant
 }
 
-type binRangeInt32Variant interface {
-	binRangeInt32Variant()
+// BinRangeInt32Variant is the sealed set of variants for [BinRangeInt32]:
+//
+//   - [BinRangeInt32RangeTo]
+//   - [BinRangeInt32Range]
+//   - [BinRangeInt32RangeFrom]
+//   - [BinRangeInt32Unrecognized]
+type BinRangeInt32Variant interface {
+	isBinRangeInt32Variant()
 }
 
-// NewBinRangeInt32 constructs a BinRangeInt32 wrapping a concrete variant
-// value.
-func NewBinRangeInt32(v binRangeInt32Variant) BinRangeInt32 {
+// NewBinRangeInt32 stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeInt32(v BinRangeInt32Variant) BinRangeInt32 {
+	switch p := v.(type) {
+	case *BinRangeInt32RangeTo:
+		if p == nil {
+			return BinRangeInt32{}
+		}
+		v = *p
+	case *BinRangeInt32Range:
+		if p == nil {
+			return BinRangeInt32{}
+		}
+		v = *p
+	case *BinRangeInt32RangeFrom:
+		if p == nil {
+			return BinRangeInt32{}
+		}
+		v = *p
+	case *BinRangeInt32Unrecognized:
+		if p == nil {
+			return BinRangeInt32{}
+		}
+		v = *p
+	}
 	return BinRangeInt32{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeInt32 for use in a
-// type switch.
-func (u BinRangeInt32) Value() binRangeInt32Variant {
+// Value returns the concrete [BinRangeInt32Variant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeInt32) Value() BinRangeInt32Variant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeInt32 holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeInt32) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeInt32RangeTo is a variant of [BinRangeInt32].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeInt32RangeTo struct {
 	End int32 `json:"end"`
 }
 
-func (BinRangeInt32RangeTo) binRangeInt32Variant() {}
+func (BinRangeInt32RangeTo) isBinRangeInt32Variant() {}
 
+// BinRangeInt32Range is a variant of [BinRangeInt32].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeInt32Range struct {
 	End   int32 `json:"end"`
 	Start int32 `json:"start"`
 }
 
-func (BinRangeInt32Range) binRangeInt32Variant() {}
+func (BinRangeInt32Range) isBinRangeInt32Variant() {}
 
+// BinRangeInt32RangeFrom is a variant of [BinRangeInt32].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeInt32RangeFrom struct {
 	Start int32 `json:"start"`
 }
 
-func (BinRangeInt32RangeFrom) binRangeInt32Variant() {}
+func (BinRangeInt32RangeFrom) isBinRangeInt32Variant() {}
 
-// BinRangeInt32Unrecognized represents a BinRangeInt32 variant not known to
-// this SDK version.
+// BinRangeInt32Unrecognized preserves the raw JSON of an unknown
+// [BinRangeInt32] variant.
 type BinRangeInt32Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeInt32Unrecognized) binRangeInt32Variant() {}
+func (BinRangeInt32Unrecognized) isBinRangeInt32Variant() {}
 
-// MarshalJSONTo encodes BinRangeInt32 into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [BinRangeInt32] as JSON.
 func (u BinRangeInt32) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeInt32")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeInt32")
 	case BinRangeInt32RangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -1409,8 +1716,7 @@ func (u BinRangeInt32) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeInt32 from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeInt32] from JSON.
 func (u *BinRangeInt32) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1451,73 +1757,105 @@ func (u *BinRangeInt32) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeInt64 holds one [BinRangeInt64Variant]. Use [NewBinRangeInt64] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeInt64 struct {
-	value binRangeInt64Variant
+	value BinRangeInt64Variant
 }
 
-type binRangeInt64Variant interface {
-	binRangeInt64Variant()
+// BinRangeInt64Variant is the sealed set of variants for [BinRangeInt64]:
+//
+//   - [BinRangeInt64RangeTo]
+//   - [BinRangeInt64Range]
+//   - [BinRangeInt64RangeFrom]
+//   - [BinRangeInt64Unrecognized]
+type BinRangeInt64Variant interface {
+	isBinRangeInt64Variant()
 }
 
-// NewBinRangeInt64 constructs a BinRangeInt64 wrapping a concrete variant
-// value.
-func NewBinRangeInt64(v binRangeInt64Variant) BinRangeInt64 {
+// NewBinRangeInt64 stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeInt64(v BinRangeInt64Variant) BinRangeInt64 {
+	switch p := v.(type) {
+	case *BinRangeInt64RangeTo:
+		if p == nil {
+			return BinRangeInt64{}
+		}
+		v = *p
+	case *BinRangeInt64Range:
+		if p == nil {
+			return BinRangeInt64{}
+		}
+		v = *p
+	case *BinRangeInt64RangeFrom:
+		if p == nil {
+			return BinRangeInt64{}
+		}
+		v = *p
+	case *BinRangeInt64Unrecognized:
+		if p == nil {
+			return BinRangeInt64{}
+		}
+		v = *p
+	}
 	return BinRangeInt64{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeInt64 for use in a
-// type switch.
-func (u BinRangeInt64) Value() binRangeInt64Variant {
+// Value returns the concrete [BinRangeInt64Variant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeInt64) Value() BinRangeInt64Variant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeInt64 holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeInt64) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeInt64RangeTo is a variant of [BinRangeInt64].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeInt64RangeTo struct {
 	End int64 `json:"end"`
 }
 
-func (BinRangeInt64RangeTo) binRangeInt64Variant() {}
+func (BinRangeInt64RangeTo) isBinRangeInt64Variant() {}
 
+// BinRangeInt64Range is a variant of [BinRangeInt64].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeInt64Range struct {
 	End   int64 `json:"end"`
 	Start int64 `json:"start"`
 }
 
-func (BinRangeInt64Range) binRangeInt64Variant() {}
+func (BinRangeInt64Range) isBinRangeInt64Variant() {}
 
+// BinRangeInt64RangeFrom is a variant of [BinRangeInt64].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeInt64RangeFrom struct {
 	Start int64 `json:"start"`
 }
 
-func (BinRangeInt64RangeFrom) binRangeInt64Variant() {}
+func (BinRangeInt64RangeFrom) isBinRangeInt64Variant() {}
 
-// BinRangeInt64Unrecognized represents a BinRangeInt64 variant not known to
-// this SDK version.
+// BinRangeInt64Unrecognized preserves the raw JSON of an unknown
+// [BinRangeInt64] variant.
 type BinRangeInt64Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeInt64Unrecognized) binRangeInt64Variant() {}
+func (BinRangeInt64Unrecognized) isBinRangeInt64Variant() {}
 
-// MarshalJSONTo encodes BinRangeInt64 into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [BinRangeInt64] as JSON.
 func (u BinRangeInt64) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeInt64")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeInt64")
 	case BinRangeInt64RangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -1543,8 +1881,7 @@ func (u BinRangeInt64) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeInt64 from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeInt64] from JSON.
 func (u *BinRangeInt64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1585,72 +1922,105 @@ func (u *BinRangeInt64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeInt8 holds one [BinRangeInt8Variant]. Use [NewBinRangeInt8] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeInt8 struct {
-	value binRangeInt8Variant
+	value BinRangeInt8Variant
 }
 
-type binRangeInt8Variant interface {
-	binRangeInt8Variant()
+// BinRangeInt8Variant is the sealed set of variants for [BinRangeInt8]:
+//
+//   - [BinRangeInt8RangeTo]
+//   - [BinRangeInt8Range]
+//   - [BinRangeInt8RangeFrom]
+//   - [BinRangeInt8Unrecognized]
+type BinRangeInt8Variant interface {
+	isBinRangeInt8Variant()
 }
 
-// NewBinRangeInt8 constructs a BinRangeInt8 wrapping a concrete variant value.
-func NewBinRangeInt8(v binRangeInt8Variant) BinRangeInt8 {
+// NewBinRangeInt8 stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeInt8(v BinRangeInt8Variant) BinRangeInt8 {
+	switch p := v.(type) {
+	case *BinRangeInt8RangeTo:
+		if p == nil {
+			return BinRangeInt8{}
+		}
+		v = *p
+	case *BinRangeInt8Range:
+		if p == nil {
+			return BinRangeInt8{}
+		}
+		v = *p
+	case *BinRangeInt8RangeFrom:
+		if p == nil {
+			return BinRangeInt8{}
+		}
+		v = *p
+	case *BinRangeInt8Unrecognized:
+		if p == nil {
+			return BinRangeInt8{}
+		}
+		v = *p
+	}
 	return BinRangeInt8{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeInt8 for use in a
-// type switch.
-func (u BinRangeInt8) Value() binRangeInt8Variant {
+// Value returns the concrete [BinRangeInt8Variant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeInt8) Value() BinRangeInt8Variant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeInt8 holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeInt8) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeInt8RangeTo is a variant of [BinRangeInt8].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeInt8RangeTo struct {
 	End int8 `json:"end"`
 }
 
-func (BinRangeInt8RangeTo) binRangeInt8Variant() {}
+func (BinRangeInt8RangeTo) isBinRangeInt8Variant() {}
 
+// BinRangeInt8Range is a variant of [BinRangeInt8].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeInt8Range struct {
 	End   int8 `json:"end"`
 	Start int8 `json:"start"`
 }
 
-func (BinRangeInt8Range) binRangeInt8Variant() {}
+func (BinRangeInt8Range) isBinRangeInt8Variant() {}
 
+// BinRangeInt8RangeFrom is a variant of [BinRangeInt8].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeInt8RangeFrom struct {
 	Start int8 `json:"start"`
 }
 
-func (BinRangeInt8RangeFrom) binRangeInt8Variant() {}
+func (BinRangeInt8RangeFrom) isBinRangeInt8Variant() {}
 
-// BinRangeInt8Unrecognized represents a BinRangeInt8 variant not known to this
-// SDK version.
+// BinRangeInt8Unrecognized preserves the raw JSON of an unknown [BinRangeInt8]
+// variant.
 type BinRangeInt8Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeInt8Unrecognized) binRangeInt8Variant() {}
+func (BinRangeInt8Unrecognized) isBinRangeInt8Variant() {}
 
-// MarshalJSONTo encodes BinRangeInt8 into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [BinRangeInt8] as JSON.
 func (u BinRangeInt8) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeInt8")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeInt8")
 	case BinRangeInt8RangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -1676,8 +2046,7 @@ func (u BinRangeInt8) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeInt8 from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeInt8] from JSON.
 func (u *BinRangeInt8) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1718,74 +2087,105 @@ func (u *BinRangeInt8) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeUint16 holds one [BinRangeUint16Variant]. Use [NewBinRangeUint16] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeUint16 struct {
-	value binRangeUint16Variant
+	value BinRangeUint16Variant
 }
 
-type binRangeUint16Variant interface {
-	binRangeUint16Variant()
+// BinRangeUint16Variant is the sealed set of variants for [BinRangeUint16]:
+//
+//   - [BinRangeUint16RangeTo]
+//   - [BinRangeUint16Range]
+//   - [BinRangeUint16RangeFrom]
+//   - [BinRangeUint16Unrecognized]
+type BinRangeUint16Variant interface {
+	isBinRangeUint16Variant()
 }
 
-// NewBinRangeUint16 constructs a BinRangeUint16 wrapping a concrete variant
-// value.
-func NewBinRangeUint16(v binRangeUint16Variant) BinRangeUint16 {
+// NewBinRangeUint16 stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeUint16(v BinRangeUint16Variant) BinRangeUint16 {
+	switch p := v.(type) {
+	case *BinRangeUint16RangeTo:
+		if p == nil {
+			return BinRangeUint16{}
+		}
+		v = *p
+	case *BinRangeUint16Range:
+		if p == nil {
+			return BinRangeUint16{}
+		}
+		v = *p
+	case *BinRangeUint16RangeFrom:
+		if p == nil {
+			return BinRangeUint16{}
+		}
+		v = *p
+	case *BinRangeUint16Unrecognized:
+		if p == nil {
+			return BinRangeUint16{}
+		}
+		v = *p
+	}
 	return BinRangeUint16{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeUint16 for use in a
-// type switch.
-func (u BinRangeUint16) Value() binRangeUint16Variant {
+// Value returns the concrete [BinRangeUint16Variant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeUint16) Value() BinRangeUint16Variant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeUint16 holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeUint16) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeUint16RangeTo is a variant of [BinRangeUint16].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeUint16RangeTo struct {
 	End uint16 `json:"end"`
 }
 
-func (BinRangeUint16RangeTo) binRangeUint16Variant() {}
+func (BinRangeUint16RangeTo) isBinRangeUint16Variant() {}
 
+// BinRangeUint16Range is a variant of [BinRangeUint16].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeUint16Range struct {
 	End   uint16 `json:"end"`
 	Start uint16 `json:"start"`
 }
 
-func (BinRangeUint16Range) binRangeUint16Variant() {}
+func (BinRangeUint16Range) isBinRangeUint16Variant() {}
 
+// BinRangeUint16RangeFrom is a variant of [BinRangeUint16].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeUint16RangeFrom struct {
 	Start uint16 `json:"start"`
 }
 
-func (BinRangeUint16RangeFrom) binRangeUint16Variant() {}
+func (BinRangeUint16RangeFrom) isBinRangeUint16Variant() {}
 
-// BinRangeUint16Unrecognized represents a BinRangeUint16 variant not known to
-// this SDK version.
+// BinRangeUint16Unrecognized preserves the raw JSON of an unknown
+// [BinRangeUint16] variant.
 type BinRangeUint16Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeUint16Unrecognized) binRangeUint16Variant() {}
+func (BinRangeUint16Unrecognized) isBinRangeUint16Variant() {}
 
-// MarshalJSONTo encodes BinRangeUint16 into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [BinRangeUint16] as JSON.
 func (u BinRangeUint16) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint16")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint16")
 	case BinRangeUint16RangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -1811,8 +2211,7 @@ func (u BinRangeUint16) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeUint16 from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeUint16] from JSON.
 func (u *BinRangeUint16) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1853,74 +2252,105 @@ func (u *BinRangeUint16) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeUint32 holds one [BinRangeUint32Variant]. Use [NewBinRangeUint32] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeUint32 struct {
-	value binRangeUint32Variant
+	value BinRangeUint32Variant
 }
 
-type binRangeUint32Variant interface {
-	binRangeUint32Variant()
+// BinRangeUint32Variant is the sealed set of variants for [BinRangeUint32]:
+//
+//   - [BinRangeUint32RangeTo]
+//   - [BinRangeUint32Range]
+//   - [BinRangeUint32RangeFrom]
+//   - [BinRangeUint32Unrecognized]
+type BinRangeUint32Variant interface {
+	isBinRangeUint32Variant()
 }
 
-// NewBinRangeUint32 constructs a BinRangeUint32 wrapping a concrete variant
-// value.
-func NewBinRangeUint32(v binRangeUint32Variant) BinRangeUint32 {
+// NewBinRangeUint32 stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeUint32(v BinRangeUint32Variant) BinRangeUint32 {
+	switch p := v.(type) {
+	case *BinRangeUint32RangeTo:
+		if p == nil {
+			return BinRangeUint32{}
+		}
+		v = *p
+	case *BinRangeUint32Range:
+		if p == nil {
+			return BinRangeUint32{}
+		}
+		v = *p
+	case *BinRangeUint32RangeFrom:
+		if p == nil {
+			return BinRangeUint32{}
+		}
+		v = *p
+	case *BinRangeUint32Unrecognized:
+		if p == nil {
+			return BinRangeUint32{}
+		}
+		v = *p
+	}
 	return BinRangeUint32{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeUint32 for use in a
-// type switch.
-func (u BinRangeUint32) Value() binRangeUint32Variant {
+// Value returns the concrete [BinRangeUint32Variant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeUint32) Value() BinRangeUint32Variant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeUint32 holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeUint32) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeUint32RangeTo is a variant of [BinRangeUint32].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeUint32RangeTo struct {
 	End uint32 `json:"end"`
 }
 
-func (BinRangeUint32RangeTo) binRangeUint32Variant() {}
+func (BinRangeUint32RangeTo) isBinRangeUint32Variant() {}
 
+// BinRangeUint32Range is a variant of [BinRangeUint32].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeUint32Range struct {
 	End   uint32 `json:"end"`
 	Start uint32 `json:"start"`
 }
 
-func (BinRangeUint32Range) binRangeUint32Variant() {}
+func (BinRangeUint32Range) isBinRangeUint32Variant() {}
 
+// BinRangeUint32RangeFrom is a variant of [BinRangeUint32].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeUint32RangeFrom struct {
 	Start uint32 `json:"start"`
 }
 
-func (BinRangeUint32RangeFrom) binRangeUint32Variant() {}
+func (BinRangeUint32RangeFrom) isBinRangeUint32Variant() {}
 
-// BinRangeUint32Unrecognized represents a BinRangeUint32 variant not known to
-// this SDK version.
+// BinRangeUint32Unrecognized preserves the raw JSON of an unknown
+// [BinRangeUint32] variant.
 type BinRangeUint32Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeUint32Unrecognized) binRangeUint32Variant() {}
+func (BinRangeUint32Unrecognized) isBinRangeUint32Variant() {}
 
-// MarshalJSONTo encodes BinRangeUint32 into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [BinRangeUint32] as JSON.
 func (u BinRangeUint32) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint32")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint32")
 	case BinRangeUint32RangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -1946,8 +2376,7 @@ func (u BinRangeUint32) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeUint32 from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeUint32] from JSON.
 func (u *BinRangeUint32) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1988,74 +2417,105 @@ func (u *BinRangeUint32) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeUint64 holds one [BinRangeUint64Variant]. Use [NewBinRangeUint64] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeUint64 struct {
-	value binRangeUint64Variant
+	value BinRangeUint64Variant
 }
 
-type binRangeUint64Variant interface {
-	binRangeUint64Variant()
+// BinRangeUint64Variant is the sealed set of variants for [BinRangeUint64]:
+//
+//   - [BinRangeUint64RangeTo]
+//   - [BinRangeUint64Range]
+//   - [BinRangeUint64RangeFrom]
+//   - [BinRangeUint64Unrecognized]
+type BinRangeUint64Variant interface {
+	isBinRangeUint64Variant()
 }
 
-// NewBinRangeUint64 constructs a BinRangeUint64 wrapping a concrete variant
-// value.
-func NewBinRangeUint64(v binRangeUint64Variant) BinRangeUint64 {
+// NewBinRangeUint64 stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeUint64(v BinRangeUint64Variant) BinRangeUint64 {
+	switch p := v.(type) {
+	case *BinRangeUint64RangeTo:
+		if p == nil {
+			return BinRangeUint64{}
+		}
+		v = *p
+	case *BinRangeUint64Range:
+		if p == nil {
+			return BinRangeUint64{}
+		}
+		v = *p
+	case *BinRangeUint64RangeFrom:
+		if p == nil {
+			return BinRangeUint64{}
+		}
+		v = *p
+	case *BinRangeUint64Unrecognized:
+		if p == nil {
+			return BinRangeUint64{}
+		}
+		v = *p
+	}
 	return BinRangeUint64{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeUint64 for use in a
-// type switch.
-func (u BinRangeUint64) Value() binRangeUint64Variant {
+// Value returns the concrete [BinRangeUint64Variant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeUint64) Value() BinRangeUint64Variant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeUint64 holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeUint64) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeUint64RangeTo is a variant of [BinRangeUint64].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeUint64RangeTo struct {
 	End uint64 `json:"end"`
 }
 
-func (BinRangeUint64RangeTo) binRangeUint64Variant() {}
+func (BinRangeUint64RangeTo) isBinRangeUint64Variant() {}
 
+// BinRangeUint64Range is a variant of [BinRangeUint64].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeUint64Range struct {
 	End   uint64 `json:"end"`
 	Start uint64 `json:"start"`
 }
 
-func (BinRangeUint64Range) binRangeUint64Variant() {}
+func (BinRangeUint64Range) isBinRangeUint64Variant() {}
 
+// BinRangeUint64RangeFrom is a variant of [BinRangeUint64].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeUint64RangeFrom struct {
 	Start uint64 `json:"start"`
 }
 
-func (BinRangeUint64RangeFrom) binRangeUint64Variant() {}
+func (BinRangeUint64RangeFrom) isBinRangeUint64Variant() {}
 
-// BinRangeUint64Unrecognized represents a BinRangeUint64 variant not known to
-// this SDK version.
+// BinRangeUint64Unrecognized preserves the raw JSON of an unknown
+// [BinRangeUint64] variant.
 type BinRangeUint64Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeUint64Unrecognized) binRangeUint64Variant() {}
+func (BinRangeUint64Unrecognized) isBinRangeUint64Variant() {}
 
-// MarshalJSONTo encodes BinRangeUint64 into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [BinRangeUint64] as JSON.
 func (u BinRangeUint64) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint64")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint64")
 	case BinRangeUint64RangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -2081,8 +2541,7 @@ func (u BinRangeUint64) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeUint64 from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeUint64] from JSON.
 func (u *BinRangeUint64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -2123,73 +2582,105 @@ func (u *BinRangeUint64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// BinRangeUint8 holds one [BinRangeUint8Variant]. Use [NewBinRangeUint8] to
+// construct it.
 // A type storing a range over `T`.
 //
 // This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
 // types in the standard library. Those cover `(..end)`, `(start..end)`, and
 // `(start..)` respectively.
 type BinRangeUint8 struct {
-	value binRangeUint8Variant
+	value BinRangeUint8Variant
 }
 
-type binRangeUint8Variant interface {
-	binRangeUint8Variant()
+// BinRangeUint8Variant is the sealed set of variants for [BinRangeUint8]:
+//
+//   - [BinRangeUint8RangeTo]
+//   - [BinRangeUint8Range]
+//   - [BinRangeUint8RangeFrom]
+//   - [BinRangeUint8Unrecognized]
+type BinRangeUint8Variant interface {
+	isBinRangeUint8Variant()
 }
 
-// NewBinRangeUint8 constructs a BinRangeUint8 wrapping a concrete variant
-// value.
-func NewBinRangeUint8(v binRangeUint8Variant) BinRangeUint8 {
+// NewBinRangeUint8 stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewBinRangeUint8(v BinRangeUint8Variant) BinRangeUint8 {
+	switch p := v.(type) {
+	case *BinRangeUint8RangeTo:
+		if p == nil {
+			return BinRangeUint8{}
+		}
+		v = *p
+	case *BinRangeUint8Range:
+		if p == nil {
+			return BinRangeUint8{}
+		}
+		v = *p
+	case *BinRangeUint8RangeFrom:
+		if p == nil {
+			return BinRangeUint8{}
+		}
+		v = *p
+	case *BinRangeUint8Unrecognized:
+		if p == nil {
+			return BinRangeUint8{}
+		}
+		v = *p
+	}
 	return BinRangeUint8{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeUint8 for use in a
-// type switch.
-func (u BinRangeUint8) Value() binRangeUint8Variant {
+// Value returns the concrete [BinRangeUint8Variant] value, never a pointer, or
+// nil if unset.
+func (u BinRangeUint8) Value() BinRangeUint8Variant {
 	return u.value
 }
 
-// IsZero reports whether BinRangeUint8 holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u BinRangeUint8) IsZero() bool {
 	return u.value == nil
 }
 
+// BinRangeUint8RangeTo is a variant of [BinRangeUint8].
 // A range unbounded below and exclusively above, `..end`.
 type BinRangeUint8RangeTo struct {
 	End uint8 `json:"end"`
 }
 
-func (BinRangeUint8RangeTo) binRangeUint8Variant() {}
+func (BinRangeUint8RangeTo) isBinRangeUint8Variant() {}
 
+// BinRangeUint8Range is a variant of [BinRangeUint8].
 // A range bounded inclusively below and exclusively above, `start..end`.
 type BinRangeUint8Range struct {
 	End   uint8 `json:"end"`
 	Start uint8 `json:"start"`
 }
 
-func (BinRangeUint8Range) binRangeUint8Variant() {}
+func (BinRangeUint8Range) isBinRangeUint8Variant() {}
 
+// BinRangeUint8RangeFrom is a variant of [BinRangeUint8].
 // A range bounded inclusively below and unbounded above, `start..`.
 type BinRangeUint8RangeFrom struct {
 	Start uint8 `json:"start"`
 }
 
-func (BinRangeUint8RangeFrom) binRangeUint8Variant() {}
+func (BinRangeUint8RangeFrom) isBinRangeUint8Variant() {}
 
-// BinRangeUint8Unrecognized represents a BinRangeUint8 variant not known to
-// this SDK version.
+// BinRangeUint8Unrecognized preserves the raw JSON of an unknown
+// [BinRangeUint8] variant.
 type BinRangeUint8Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (BinRangeUint8Unrecognized) binRangeUint8Variant() {}
+func (BinRangeUint8Unrecognized) isBinRangeUint8Variant() {}
 
-// MarshalJSONTo encodes BinRangeUint8 into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [BinRangeUint8] as JSON.
 func (u BinRangeUint8) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint8")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint8")
 	case BinRangeUint8RangeTo:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -2215,8 +2706,7 @@ func (u BinRangeUint8) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeUint8 from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [BinRangeUint8] from JSON.
 func (u *BinRangeUint8) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -2257,213 +2747,420 @@ func (u *BinRangeUint8) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// Datum holds one [DatumVariant]. Use [NewDatum] to construct it.
 // A `Datum` is a single sampled data point from a metric.
 type Datum struct {
-	value datumVariant
+	value DatumVariant
 }
 
-type datumVariant interface {
-	datumVariant()
+// DatumVariant is the sealed set of variants for [Datum]:
+//
+//   - [DatumBool]
+//   - [DatumI8]
+//   - [DatumU8]
+//   - [DatumI16]
+//   - [DatumU16]
+//   - [DatumI32]
+//   - [DatumU32]
+//   - [DatumI64]
+//   - [DatumU64]
+//   - [DatumF32]
+//   - [DatumF64]
+//   - [DatumString]
+//   - [DatumBytes]
+//   - [DatumCumulativeI64]
+//   - [DatumCumulativeU64]
+//   - [DatumCumulativeF32]
+//   - [DatumCumulativeF64]
+//   - [DatumHistogramI8]
+//   - [DatumHistogramU8]
+//   - [DatumHistogramI16]
+//   - [DatumHistogramU16]
+//   - [DatumHistogramI32]
+//   - [DatumHistogramU32]
+//   - [DatumHistogramI64]
+//   - [DatumHistogramU64]
+//   - [DatumHistogramF32]
+//   - [DatumHistogramF64]
+//   - [DatumMissing]
+//   - [DatumUnrecognized]
+type DatumVariant interface {
+	isDatumVariant()
 }
 
-// NewDatum constructs a Datum wrapping a concrete variant value.
-func NewDatum(v datumVariant) Datum {
+// NewDatum stores v by value. A nil argument or nil variant pointer produces
+// the zero value.
+func NewDatum(v DatumVariant) Datum {
+	switch p := v.(type) {
+	case *DatumBool:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumI8:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumU8:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumI16:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumU16:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumI32:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumU32:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumI64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumU64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumF32:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumF64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumString:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumBytes:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumCumulativeI64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumCumulativeU64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumCumulativeF32:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumCumulativeF64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramI8:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramU8:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramI16:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramU16:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramI32:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramU32:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramI64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramU64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramF32:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumHistogramF64:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumMissing:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	case *DatumUnrecognized:
+		if p == nil {
+			return Datum{}
+		}
+		v = *p
+	}
 	return Datum{value: v}
 }
 
-// Value returns the concrete variant stored inside Datum for use in a type
-// switch.
-func (u Datum) Value() datumVariant {
+// Value returns the concrete [DatumVariant] value, never a pointer, or nil if
+// unset.
+func (u Datum) Value() DatumVariant {
 	return u.value
 }
 
-// IsZero reports whether Datum holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u Datum) IsZero() bool {
 	return u.value == nil
 }
 
+// DatumBool is a variant of [Datum].
 type DatumBool struct {
 	Datum bool `json:"datum"`
 }
 
-func (DatumBool) datumVariant() {}
+func (DatumBool) isDatumVariant() {}
 
+// DatumI8 is a variant of [Datum].
 type DatumI8 struct {
 	Datum int8 `json:"datum"`
 }
 
-func (DatumI8) datumVariant() {}
+func (DatumI8) isDatumVariant() {}
 
+// DatumU8 is a variant of [Datum].
 type DatumU8 struct {
 	Datum uint8 `json:"datum"`
 }
 
-func (DatumU8) datumVariant() {}
+func (DatumU8) isDatumVariant() {}
 
+// DatumI16 is a variant of [Datum].
 type DatumI16 struct {
 	Datum int16 `json:"datum"`
 }
 
-func (DatumI16) datumVariant() {}
+func (DatumI16) isDatumVariant() {}
 
+// DatumU16 is a variant of [Datum].
 type DatumU16 struct {
 	Datum uint16 `json:"datum"`
 }
 
-func (DatumU16) datumVariant() {}
+func (DatumU16) isDatumVariant() {}
 
+// DatumI32 is a variant of [Datum].
 type DatumI32 struct {
 	Datum int32 `json:"datum"`
 }
 
-func (DatumI32) datumVariant() {}
+func (DatumI32) isDatumVariant() {}
 
+// DatumU32 is a variant of [Datum].
 type DatumU32 struct {
 	Datum uint32 `json:"datum"`
 }
 
-func (DatumU32) datumVariant() {}
+func (DatumU32) isDatumVariant() {}
 
+// DatumI64 is a variant of [Datum].
 type DatumI64 struct {
 	Datum int64 `json:"datum"`
 }
 
-func (DatumI64) datumVariant() {}
+func (DatumI64) isDatumVariant() {}
 
+// DatumU64 is a variant of [Datum].
 type DatumU64 struct {
 	Datum uint64 `json:"datum"`
 }
 
-func (DatumU64) datumVariant() {}
+func (DatumU64) isDatumVariant() {}
 
+// DatumF32 is a variant of [Datum].
 type DatumF32 struct {
 	Datum float32 `json:"datum"`
 }
 
-func (DatumF32) datumVariant() {}
+func (DatumF32) isDatumVariant() {}
 
+// DatumF64 is a variant of [Datum].
 type DatumF64 struct {
 	Datum float64 `json:"datum"`
 }
 
-func (DatumF64) datumVariant() {}
+func (DatumF64) isDatumVariant() {}
 
+// DatumString is a variant of [Datum].
 type DatumString struct {
 	Datum string `json:"datum"`
 }
 
-func (DatumString) datumVariant() {}
+func (DatumString) isDatumVariant() {}
 
+// DatumBytes is a variant of [Datum].
 type DatumBytes struct {
 	Datum ByteArray `json:"datum"`
 }
 
-func (DatumBytes) datumVariant() {}
+func (DatumBytes) isDatumVariant() {}
 
+// DatumCumulativeI64 is a variant of [Datum].
 type DatumCumulativeI64 struct {
 	Datum CumulativeInt64 `json:"datum"`
 }
 
-func (DatumCumulativeI64) datumVariant() {}
+func (DatumCumulativeI64) isDatumVariant() {}
 
+// DatumCumulativeU64 is a variant of [Datum].
 type DatumCumulativeU64 struct {
 	Datum CumulativeUint64 `json:"datum"`
 }
 
-func (DatumCumulativeU64) datumVariant() {}
+func (DatumCumulativeU64) isDatumVariant() {}
 
+// DatumCumulativeF32 is a variant of [Datum].
 type DatumCumulativeF32 struct {
 	Datum CumulativeFloat `json:"datum"`
 }
 
-func (DatumCumulativeF32) datumVariant() {}
+func (DatumCumulativeF32) isDatumVariant() {}
 
+// DatumCumulativeF64 is a variant of [Datum].
 type DatumCumulativeF64 struct {
 	Datum CumulativeDouble `json:"datum"`
 }
 
-func (DatumCumulativeF64) datumVariant() {}
+func (DatumCumulativeF64) isDatumVariant() {}
 
+// DatumHistogramI8 is a variant of [Datum].
 type DatumHistogramI8 struct {
 	Datum HistogramInt8 `json:"datum"`
 }
 
-func (DatumHistogramI8) datumVariant() {}
+func (DatumHistogramI8) isDatumVariant() {}
 
+// DatumHistogramU8 is a variant of [Datum].
 type DatumHistogramU8 struct {
 	Datum HistogramUint8 `json:"datum"`
 }
 
-func (DatumHistogramU8) datumVariant() {}
+func (DatumHistogramU8) isDatumVariant() {}
 
+// DatumHistogramI16 is a variant of [Datum].
 type DatumHistogramI16 struct {
 	Datum HistogramInt16 `json:"datum"`
 }
 
-func (DatumHistogramI16) datumVariant() {}
+func (DatumHistogramI16) isDatumVariant() {}
 
+// DatumHistogramU16 is a variant of [Datum].
 type DatumHistogramU16 struct {
 	Datum HistogramUint16 `json:"datum"`
 }
 
-func (DatumHistogramU16) datumVariant() {}
+func (DatumHistogramU16) isDatumVariant() {}
 
+// DatumHistogramI32 is a variant of [Datum].
 type DatumHistogramI32 struct {
 	Datum HistogramInt32 `json:"datum"`
 }
 
-func (DatumHistogramI32) datumVariant() {}
+func (DatumHistogramI32) isDatumVariant() {}
 
+// DatumHistogramU32 is a variant of [Datum].
 type DatumHistogramU32 struct {
 	Datum HistogramUint32 `json:"datum"`
 }
 
-func (DatumHistogramU32) datumVariant() {}
+func (DatumHistogramU32) isDatumVariant() {}
 
+// DatumHistogramI64 is a variant of [Datum].
 type DatumHistogramI64 struct {
 	Datum HistogramInt64 `json:"datum"`
 }
 
-func (DatumHistogramI64) datumVariant() {}
+func (DatumHistogramI64) isDatumVariant() {}
 
+// DatumHistogramU64 is a variant of [Datum].
 type DatumHistogramU64 struct {
 	Datum HistogramUint64 `json:"datum"`
 }
 
-func (DatumHistogramU64) datumVariant() {}
+func (DatumHistogramU64) isDatumVariant() {}
 
+// DatumHistogramF32 is a variant of [Datum].
 type DatumHistogramF32 struct {
 	Datum HistogramFloat `json:"datum"`
 }
 
-func (DatumHistogramF32) datumVariant() {}
+func (DatumHistogramF32) isDatumVariant() {}
 
+// DatumHistogramF64 is a variant of [Datum].
 type DatumHistogramF64 struct {
 	Datum HistogramDouble `json:"datum"`
 }
 
-func (DatumHistogramF64) datumVariant() {}
+func (DatumHistogramF64) isDatumVariant() {}
 
+// DatumMissing is a variant of [Datum].
 type DatumMissing struct {
 	Datum MissingDatum `json:"datum"`
 }
 
-func (DatumMissing) datumVariant() {}
+func (DatumMissing) isDatumVariant() {}
 
-// DatumUnrecognized represents a Datum variant not known to this SDK version.
+// DatumUnrecognized preserves the raw JSON of an unknown [Datum] variant.
 type DatumUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (DatumUnrecognized) datumVariant() {}
+func (DatumUnrecognized) isDatumVariant() {}
 
-// MarshalJSONTo encodes Datum into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [Datum] as JSON.
 func (u Datum) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value Datum")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value Datum")
 	case DatumBool:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -2614,7 +3311,7 @@ func (u Datum) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes Datum from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes [Datum] from JSON.
 func (u *Datum) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -2805,50 +3502,68 @@ func (u *Datum) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// Digest holds one [DigestVariant]. Use [NewDigest] to construct it.
 type Digest struct {
-	value digestVariant
+	value DigestVariant
 }
 
-type digestVariant interface {
-	digestVariant()
+// DigestVariant is the sealed set of variants for [Digest]:
+//
+//   - [DigestSha256]
+//   - [DigestUnrecognized]
+type DigestVariant interface {
+	isDigestVariant()
 }
 
-// NewDigest constructs a Digest wrapping a concrete variant value.
-func NewDigest(v digestVariant) Digest {
+// NewDigest stores v by value. A nil argument or nil variant pointer produces
+// the zero value.
+func NewDigest(v DigestVariant) Digest {
+	switch p := v.(type) {
+	case *DigestSha256:
+		if p == nil {
+			return Digest{}
+		}
+		v = *p
+	case *DigestUnrecognized:
+		if p == nil {
+			return Digest{}
+		}
+		v = *p
+	}
 	return Digest{value: v}
 }
 
-// Value returns the concrete variant stored inside Digest for use in a type
-// switch.
-func (u Digest) Value() digestVariant {
+// Value returns the concrete [DigestVariant] value, never a pointer, or nil if
+// unset.
+func (u Digest) Value() DigestVariant {
 	return u.value
 }
 
-// IsZero reports whether Digest holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u Digest) IsZero() bool {
 	return u.value == nil
 }
 
+// DigestSha256 is a variant of [Digest].
 type DigestSha256 struct {
 	Value string
 }
 
-func (DigestSha256) digestVariant() {}
+func (DigestSha256) isDigestVariant() {}
 
-// DigestUnrecognized represents a Digest variant not known to this SDK version.
+// DigestUnrecognized preserves the raw JSON of an unknown [Digest] variant.
 type DigestUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (DigestUnrecognized) digestVariant() {}
+func (DigestUnrecognized) isDigestVariant() {}
 
-// MarshalJSONTo encodes Digest into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [Digest] as JSON.
 func (u Digest) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value Digest")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value Digest")
 	case DigestSha256:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -2864,7 +3579,7 @@ func (u Digest) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes Digest from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes [Digest] from JSON.
 func (u *Digest) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -2882,70 +3597,96 @@ func (u *Digest) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "sha256":
-		var wrap struct {
+		var val struct {
 			Value string `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = DigestSha256{Value: wrap.Value}
+		u.value = DigestSha256{Value: val.Value}
 	default:
 		u.value = DigestUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// DiskBackend holds one [DiskBackendVariant]. Use [NewDiskBackend] to construct
+// it.
 // The source of a `Disk`'s blocks
 type DiskBackend struct {
-	value diskBackendVariant
+	value DiskBackendVariant
 }
 
-type diskBackendVariant interface {
-	diskBackendVariant()
+// DiskBackendVariant is the sealed set of variants for [DiskBackend]:
+//
+//   - [DiskBackendLocal]
+//   - [DiskBackendDistributed]
+//   - [DiskBackendUnrecognized]
+type DiskBackendVariant interface {
+	isDiskBackendVariant()
 }
 
-// NewDiskBackend constructs a DiskBackend wrapping a concrete variant value.
-func NewDiskBackend(v diskBackendVariant) DiskBackend {
+// NewDiskBackend stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewDiskBackend(v DiskBackendVariant) DiskBackend {
+	switch p := v.(type) {
+	case *DiskBackendLocal:
+		if p == nil {
+			return DiskBackend{}
+		}
+		v = *p
+	case *DiskBackendDistributed:
+		if p == nil {
+			return DiskBackend{}
+		}
+		v = *p
+	case *DiskBackendUnrecognized:
+		if p == nil {
+			return DiskBackend{}
+		}
+		v = *p
+	}
 	return DiskBackend{value: v}
 }
 
-// Value returns the concrete variant stored inside DiskBackend for use in a
-// type switch.
-func (u DiskBackend) Value() diskBackendVariant {
+// Value returns the concrete [DiskBackendVariant] value, never a pointer, or
+// nil if unset.
+func (u DiskBackend) Value() DiskBackendVariant {
 	return u.value
 }
 
-// IsZero reports whether DiskBackend holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u DiskBackend) IsZero() bool {
 	return u.value == nil
 }
 
+// DiskBackendLocal is a variant of [DiskBackend].
 type DiskBackendLocal struct{}
 
-func (DiskBackendLocal) diskBackendVariant() {}
+func (DiskBackendLocal) isDiskBackendVariant() {}
 
+// DiskBackendDistributed is a variant of [DiskBackend].
 type DiskBackendDistributed struct {
 	// The initial source for this disk
 	DiskSource DiskSource `json:"disk_source"`
 }
 
-func (DiskBackendDistributed) diskBackendVariant() {}
+func (DiskBackendDistributed) isDiskBackendVariant() {}
 
-// DiskBackendUnrecognized represents a DiskBackend variant not known to this
-// SDK version.
+// DiskBackendUnrecognized preserves the raw JSON of an unknown [DiskBackend]
+// variant.
 type DiskBackendUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (DiskBackendUnrecognized) diskBackendVariant() {}
+func (DiskBackendUnrecognized) isDiskBackendVariant() {}
 
-// MarshalJSONTo encodes DiskBackend into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [DiskBackend] as JSON.
 func (u DiskBackend) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value DiskBackend")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value DiskBackend")
 	case DiskBackendLocal:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -2965,8 +3706,7 @@ func (u DiskBackend) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes DiskBackend from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [DiskBackend] from JSON.
 func (u *DiskBackend) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -2997,39 +3737,78 @@ func (u *DiskBackend) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// DiskSource holds one [DiskSourceVariant]. Use [NewDiskSource] to construct
+// it.
 // Different sources for a Distributed Disk
 type DiskSource struct {
-	value diskSourceVariant
+	value DiskSourceVariant
 }
 
-type diskSourceVariant interface {
-	diskSourceVariant()
+// DiskSourceVariant is the sealed set of variants for [DiskSource]:
+//
+//   - [DiskSourceBlank]
+//   - [DiskSourceSnapshot]
+//   - [DiskSourceImage]
+//   - [DiskSourceImportingBlocks]
+//   - [DiskSourceUnrecognized]
+type DiskSourceVariant interface {
+	isDiskSourceVariant()
 }
 
-// NewDiskSource constructs a DiskSource wrapping a concrete variant value.
-func NewDiskSource(v diskSourceVariant) DiskSource {
+// NewDiskSource stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewDiskSource(v DiskSourceVariant) DiskSource {
+	switch p := v.(type) {
+	case *DiskSourceBlank:
+		if p == nil {
+			return DiskSource{}
+		}
+		v = *p
+	case *DiskSourceSnapshot:
+		if p == nil {
+			return DiskSource{}
+		}
+		v = *p
+	case *DiskSourceImage:
+		if p == nil {
+			return DiskSource{}
+		}
+		v = *p
+	case *DiskSourceImportingBlocks:
+		if p == nil {
+			return DiskSource{}
+		}
+		v = *p
+	case *DiskSourceUnrecognized:
+		if p == nil {
+			return DiskSource{}
+		}
+		v = *p
+	}
 	return DiskSource{value: v}
 }
 
-// Value returns the concrete variant stored inside DiskSource for use in a type
-// switch.
-func (u DiskSource) Value() diskSourceVariant {
+// Value returns the concrete [DiskSourceVariant] value, never a pointer, or nil
+// if unset.
+func (u DiskSource) Value() DiskSourceVariant {
 	return u.value
 }
 
-// IsZero reports whether DiskSource holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u DiskSource) IsZero() bool {
 	return u.value == nil
 }
 
+// DiskSourceBlank is a variant of [DiskSource].
 // Create a blank disk
 type DiskSourceBlank struct {
 	// Size of blocks for this disk. Valid values are: 512, 2048, or 4096.
 	BlockSize BlockSize `json:"block_size"`
 }
 
-func (DiskSourceBlank) diskSourceVariant() {}
+func (DiskSourceBlank) isDiskSourceVariant() {}
 
+// DiskSourceSnapshot is a variant of [DiskSource].
 // Create a disk from a disk snapshot
 type DiskSourceSnapshot struct {
 	// If `true`, the disk created from this snapshot will be read-only.
@@ -3037,8 +3816,9 @@ type DiskSourceSnapshot struct {
 	SnapshotID uuid.UUID `json:"snapshot_id"`
 }
 
-func (DiskSourceSnapshot) diskSourceVariant() {}
+func (DiskSourceSnapshot) isDiskSourceVariant() {}
 
+// DiskSourceImage is a variant of [DiskSource].
 // Create a disk from an image
 type DiskSourceImage struct {
 	ImageID uuid.UUID `json:"image_id"`
@@ -3046,31 +3826,31 @@ type DiskSourceImage struct {
 	ReadOnly *bool `json:"read_only,omitzero"`
 }
 
-func (DiskSourceImage) diskSourceVariant() {}
+func (DiskSourceImage) isDiskSourceVariant() {}
 
+// DiskSourceImportingBlocks is a variant of [DiskSource].
 // Create a blank disk that will accept bulk writes or pull blocks from an
 // external source.
 type DiskSourceImportingBlocks struct {
 	BlockSize BlockSize `json:"block_size"`
 }
 
-func (DiskSourceImportingBlocks) diskSourceVariant() {}
+func (DiskSourceImportingBlocks) isDiskSourceVariant() {}
 
-// DiskSourceUnrecognized represents a DiskSource variant not known to this SDK
-// version.
+// DiskSourceUnrecognized preserves the raw JSON of an unknown [DiskSource]
+// variant.
 type DiskSourceUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (DiskSourceUnrecognized) diskSourceVariant() {}
+func (DiskSourceUnrecognized) isDiskSourceVariant() {}
 
-// MarshalJSONTo encodes DiskSource into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [DiskSource] as JSON.
 func (u DiskSource) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value DiskSource")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value DiskSource")
 	case DiskSourceBlank:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -3101,8 +3881,7 @@ func (u DiskSource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes DiskSource from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [DiskSource] from JSON.
 func (u *DiskSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3149,112 +3928,207 @@ func (u *DiskSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// DiskState holds one [DiskStateVariant]. Use [NewDiskState] to construct it.
 // State of a Disk
 type DiskState struct {
-	value diskStateVariant
+	value DiskStateVariant
 }
 
-type diskStateVariant interface {
-	diskStateVariant()
+// DiskStateVariant is the sealed set of variants for [DiskState]:
+//
+//   - [DiskStateCreating]
+//   - [DiskStateDetached]
+//   - [DiskStateImportReady]
+//   - [DiskStateImportingFromURL]
+//   - [DiskStateImportingFromBulkWrites]
+//   - [DiskStateFinalizing]
+//   - [DiskStateMaintenance]
+//   - [DiskStateAttaching]
+//   - [DiskStateAttached]
+//   - [DiskStateDetaching]
+//   - [DiskStateDestroyed]
+//   - [DiskStateFaulted]
+//   - [DiskStateUnrecognized]
+type DiskStateVariant interface {
+	isDiskStateVariant()
 }
 
-// NewDiskState constructs a DiskState wrapping a concrete variant value.
-func NewDiskState(v diskStateVariant) DiskState {
+// NewDiskState stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewDiskState(v DiskStateVariant) DiskState {
+	switch p := v.(type) {
+	case *DiskStateCreating:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateDetached:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateImportReady:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateImportingFromURL:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateImportingFromBulkWrites:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateFinalizing:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateMaintenance:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateAttaching:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateAttached:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateDetaching:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateDestroyed:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateFaulted:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	case *DiskStateUnrecognized:
+		if p == nil {
+			return DiskState{}
+		}
+		v = *p
+	}
 	return DiskState{value: v}
 }
 
-// Value returns the concrete variant stored inside DiskState for use in a type
-// switch.
-func (u DiskState) Value() diskStateVariant {
+// Value returns the concrete [DiskStateVariant] value, never a pointer, or nil
+// if unset.
+func (u DiskState) Value() DiskStateVariant {
 	return u.value
 }
 
-// IsZero reports whether DiskState holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u DiskState) IsZero() bool {
 	return u.value == nil
 }
 
+// DiskStateCreating is a variant of [DiskState].
 // Disk is being initialized
 type DiskStateCreating struct{}
 
-func (DiskStateCreating) diskStateVariant() {}
+func (DiskStateCreating) isDiskStateVariant() {}
 
+// DiskStateDetached is a variant of [DiskState].
 // Disk is ready but detached from any Instance
 type DiskStateDetached struct{}
 
-func (DiskStateDetached) diskStateVariant() {}
+func (DiskStateDetached) isDiskStateVariant() {}
 
+// DiskStateImportReady is a variant of [DiskState].
 // Disk is ready to receive blocks from an external source
 type DiskStateImportReady struct{}
 
-func (DiskStateImportReady) diskStateVariant() {}
+func (DiskStateImportReady) isDiskStateVariant() {}
 
+// DiskStateImportingFromURL is a variant of [DiskState].
 // Disk is importing blocks from a URL
 type DiskStateImportingFromURL struct{}
 
-func (DiskStateImportingFromURL) diskStateVariant() {}
+func (DiskStateImportingFromURL) isDiskStateVariant() {}
 
+// DiskStateImportingFromBulkWrites is a variant of [DiskState].
 // Disk is importing blocks from bulk writes
 type DiskStateImportingFromBulkWrites struct{}
 
-func (DiskStateImportingFromBulkWrites) diskStateVariant() {}
+func (DiskStateImportingFromBulkWrites) isDiskStateVariant() {}
 
+// DiskStateFinalizing is a variant of [DiskState].
 // Disk is being finalized to state Detached
 type DiskStateFinalizing struct{}
 
-func (DiskStateFinalizing) diskStateVariant() {}
+func (DiskStateFinalizing) isDiskStateVariant() {}
 
+// DiskStateMaintenance is a variant of [DiskState].
 // Disk is undergoing maintenance
 type DiskStateMaintenance struct{}
 
-func (DiskStateMaintenance) diskStateVariant() {}
+func (DiskStateMaintenance) isDiskStateVariant() {}
 
+// DiskStateAttaching is a variant of [DiskState].
 // Disk is being attached to the given Instance
 type DiskStateAttaching struct {
 	Instance uuid.UUID `json:"instance"`
 }
 
-func (DiskStateAttaching) diskStateVariant() {}
+func (DiskStateAttaching) isDiskStateVariant() {}
 
+// DiskStateAttached is a variant of [DiskState].
 // Disk is attached to the given Instance
 type DiskStateAttached struct {
 	Instance uuid.UUID `json:"instance"`
 }
 
-func (DiskStateAttached) diskStateVariant() {}
+func (DiskStateAttached) isDiskStateVariant() {}
 
+// DiskStateDetaching is a variant of [DiskState].
 // Disk is being detached from the given Instance
 type DiskStateDetaching struct {
 	Instance uuid.UUID `json:"instance"`
 }
 
-func (DiskStateDetaching) diskStateVariant() {}
+func (DiskStateDetaching) isDiskStateVariant() {}
 
+// DiskStateDestroyed is a variant of [DiskState].
 // Disk has been destroyed
 type DiskStateDestroyed struct{}
 
-func (DiskStateDestroyed) diskStateVariant() {}
+func (DiskStateDestroyed) isDiskStateVariant() {}
 
+// DiskStateFaulted is a variant of [DiskState].
 // Disk is unavailable
 type DiskStateFaulted struct{}
 
-func (DiskStateFaulted) diskStateVariant() {}
+func (DiskStateFaulted) isDiskStateVariant() {}
 
-// DiskStateUnrecognized represents a DiskState variant not known to this SDK
-// version.
+// DiskStateUnrecognized preserves the raw JSON of an unknown [DiskState]
+// variant.
 type DiskStateUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (DiskStateUnrecognized) diskStateVariant() {}
+func (DiskStateUnrecognized) isDiskStateVariant() {}
 
-// MarshalJSONTo encodes DiskState into JSON using its "state" discriminator.
+// MarshalJSONTo encodes [DiskState] as JSON.
 func (u DiskState) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value DiskState")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value DiskState")
 	case DiskStateCreating:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"state"`
@@ -3316,8 +4190,7 @@ func (u DiskState) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes DiskState from JSON using its "state"
-// discriminator.
+// UnmarshalJSONFrom decodes [DiskState] from JSON.
 func (u *DiskState) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3376,30 +4249,62 @@ func (u *DiskState) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// ExternalIP holds one [ExternalIPVariant]. Use [NewExternalIP] to construct
+// it.
 type ExternalIP struct {
-	value externalIPVariant
+	value ExternalIPVariant
 }
 
-type externalIPVariant interface {
-	externalIPVariant()
+// ExternalIPVariant is the sealed set of variants for [ExternalIP]:
+//
+//   - [ExternalIPSNAT]
+//   - [ExternalIPEphemeral]
+//   - [ExternalIPFloating]
+//   - [ExternalIPUnrecognized]
+type ExternalIPVariant interface {
+	isExternalIPVariant()
 }
 
-// NewExternalIP constructs a ExternalIP wrapping a concrete variant value.
-func NewExternalIP(v externalIPVariant) ExternalIP {
+// NewExternalIP stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewExternalIP(v ExternalIPVariant) ExternalIP {
+	switch p := v.(type) {
+	case *ExternalIPSNAT:
+		if p == nil {
+			return ExternalIP{}
+		}
+		v = *p
+	case *ExternalIPEphemeral:
+		if p == nil {
+			return ExternalIP{}
+		}
+		v = *p
+	case *ExternalIPFloating:
+		if p == nil {
+			return ExternalIP{}
+		}
+		v = *p
+	case *ExternalIPUnrecognized:
+		if p == nil {
+			return ExternalIP{}
+		}
+		v = *p
+	}
 	return ExternalIP{value: v}
 }
 
-// Value returns the concrete variant stored inside ExternalIP for use in a type
-// switch.
-func (u ExternalIP) Value() externalIPVariant {
+// Value returns the concrete [ExternalIPVariant] value, never a pointer, or nil
+// if unset.
+func (u ExternalIP) Value() ExternalIPVariant {
 	return u.value
 }
 
-// IsZero reports whether ExternalIP holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u ExternalIP) IsZero() bool {
 	return u.value == nil
 }
 
+// ExternalIPSNAT is a variant of [ExternalIP].
 // A source NAT IP address.
 //
 // SNAT addresses are ephemeral addresses used only for outbound connectivity.
@@ -3414,15 +4319,17 @@ type ExternalIPSNAT struct {
 	LastPort uint16 `json:"last_port"`
 }
 
-func (ExternalIPSNAT) externalIPVariant() {}
+func (ExternalIPSNAT) isExternalIPVariant() {}
 
+// ExternalIPEphemeral is a variant of [ExternalIP].
 type ExternalIPEphemeral struct {
 	IP       netip.Addr `json:"ip"`
 	IPPoolID uuid.UUID  `json:"ip_pool_id"`
 }
 
-func (ExternalIPEphemeral) externalIPVariant() {}
+func (ExternalIPEphemeral) isExternalIPVariant() {}
 
+// ExternalIPFloating is a variant of [ExternalIP].
 // A Floating IP is a well-known IP address which can be attached and detached
 // from instances.
 type ExternalIPFloating struct {
@@ -3447,23 +4354,22 @@ type ExternalIPFloating struct {
 	TimeModified time.Time `json:"time_modified"`
 }
 
-func (ExternalIPFloating) externalIPVariant() {}
+func (ExternalIPFloating) isExternalIPVariant() {}
 
-// ExternalIPUnrecognized represents a ExternalIP variant not known to this SDK
-// version.
+// ExternalIPUnrecognized preserves the raw JSON of an unknown [ExternalIP]
+// variant.
 type ExternalIPUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (ExternalIPUnrecognized) externalIPVariant() {}
+func (ExternalIPUnrecognized) isExternalIPVariant() {}
 
-// MarshalJSONTo encodes ExternalIP into JSON using its "kind" discriminator.
+// MarshalJSONTo encodes [ExternalIP] as JSON.
 func (u ExternalIP) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value ExternalIP")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value ExternalIP")
 	case ExternalIPSNAT:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"kind"`
@@ -3489,8 +4395,7 @@ func (u ExternalIP) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ExternalIP from JSON using its "kind"
-// discriminator.
+// UnmarshalJSONFrom decodes [ExternalIP] from JSON.
 func (u *ExternalIP) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3531,32 +4436,57 @@ func (u *ExternalIP) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// ExternalIPCreate holds one [ExternalIPCreateVariant]. Use
+// [NewExternalIPCreate] to construct it.
 // Parameters for creating an external IP address for instances.
 type ExternalIPCreate struct {
-	value externalIPCreateVariant
+	value ExternalIPCreateVariant
 }
 
-type externalIPCreateVariant interface {
-	externalIPCreateVariant()
+// ExternalIPCreateVariant is the sealed set of variants for [ExternalIPCreate]:
+//
+//   - [ExternalIPCreateEphemeral]
+//   - [ExternalIPCreateFloating]
+//   - [ExternalIPCreateUnrecognized]
+type ExternalIPCreateVariant interface {
+	isExternalIPCreateVariant()
 }
 
-// NewExternalIPCreate constructs a ExternalIPCreate wrapping a concrete variant
-// value.
-func NewExternalIPCreate(v externalIPCreateVariant) ExternalIPCreate {
+// NewExternalIPCreate stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewExternalIPCreate(v ExternalIPCreateVariant) ExternalIPCreate {
+	switch p := v.(type) {
+	case *ExternalIPCreateEphemeral:
+		if p == nil {
+			return ExternalIPCreate{}
+		}
+		v = *p
+	case *ExternalIPCreateFloating:
+		if p == nil {
+			return ExternalIPCreate{}
+		}
+		v = *p
+	case *ExternalIPCreateUnrecognized:
+		if p == nil {
+			return ExternalIPCreate{}
+		}
+		v = *p
+	}
 	return ExternalIPCreate{value: v}
 }
 
-// Value returns the concrete variant stored inside ExternalIPCreate for use in
-// a type switch.
-func (u ExternalIPCreate) Value() externalIPCreateVariant {
+// Value returns the concrete [ExternalIPCreateVariant] value, never a pointer,
+// or nil if unset.
+func (u ExternalIPCreate) Value() ExternalIPCreateVariant {
 	return u.value
 }
 
-// IsZero reports whether ExternalIPCreate holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u ExternalIPCreate) IsZero() bool {
 	return u.value == nil
 }
 
+// ExternalIPCreateEphemeral is a variant of [ExternalIPCreate].
 // An IP address providing both inbound and outbound access. The address is
 // automatically assigned from a pool.
 type ExternalIPCreateEphemeral struct {
@@ -3564,8 +4494,9 @@ type ExternalIPCreateEphemeral struct {
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 }
 
-func (ExternalIPCreateEphemeral) externalIPCreateVariant() {}
+func (ExternalIPCreateEphemeral) isExternalIPCreateVariant() {}
 
+// ExternalIPCreateFloating is a variant of [ExternalIPCreate].
 // An IP address providing both inbound and outbound access. The address is an
 // existing floating IP object assigned to the current project.
 //
@@ -3574,24 +4505,22 @@ type ExternalIPCreateFloating struct {
 	FloatingIP NameOrID `json:"floating_ip"`
 }
 
-func (ExternalIPCreateFloating) externalIPCreateVariant() {}
+func (ExternalIPCreateFloating) isExternalIPCreateVariant() {}
 
-// ExternalIPCreateUnrecognized represents a ExternalIPCreate variant not known
-// to this SDK version.
+// ExternalIPCreateUnrecognized preserves the raw JSON of an unknown
+// [ExternalIPCreate] variant.
 type ExternalIPCreateUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (ExternalIPCreateUnrecognized) externalIPCreateVariant() {}
+func (ExternalIPCreateUnrecognized) isExternalIPCreateVariant() {}
 
-// MarshalJSONTo encodes ExternalIPCreate into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [ExternalIPCreate] as JSON.
 func (u ExternalIPCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value ExternalIPCreate")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value ExternalIPCreate")
 	case ExternalIPCreateEphemeral:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -3612,8 +4541,7 @@ func (u ExternalIPCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ExternalIPCreate from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [ExternalIPCreate] from JSON.
 func (u *ExternalIPCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3648,40 +4576,67 @@ func (u *ExternalIPCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// ExternalSubnetAllocator holds one [ExternalSubnetAllocatorVariant]. Use
+// [NewExternalSubnetAllocator] to construct it.
 // Specify how to allocate an external subnet.
 type ExternalSubnetAllocator struct {
-	value externalSubnetAllocatorVariant
+	value ExternalSubnetAllocatorVariant
 }
 
-type externalSubnetAllocatorVariant interface {
-	externalSubnetAllocatorVariant()
+// ExternalSubnetAllocatorVariant is the sealed set of variants for
+// [ExternalSubnetAllocator]:
+//
+//   - [ExternalSubnetAllocatorExplicit]
+//   - [ExternalSubnetAllocatorAuto]
+//   - [ExternalSubnetAllocatorUnrecognized]
+type ExternalSubnetAllocatorVariant interface {
+	isExternalSubnetAllocatorVariant()
 }
 
-// NewExternalSubnetAllocator constructs a ExternalSubnetAllocator wrapping a
-// concrete variant value.
-func NewExternalSubnetAllocator(v externalSubnetAllocatorVariant) ExternalSubnetAllocator {
+// NewExternalSubnetAllocator stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewExternalSubnetAllocator(v ExternalSubnetAllocatorVariant) ExternalSubnetAllocator {
+	switch p := v.(type) {
+	case *ExternalSubnetAllocatorExplicit:
+		if p == nil {
+			return ExternalSubnetAllocator{}
+		}
+		v = *p
+	case *ExternalSubnetAllocatorAuto:
+		if p == nil {
+			return ExternalSubnetAllocator{}
+		}
+		v = *p
+	case *ExternalSubnetAllocatorUnrecognized:
+		if p == nil {
+			return ExternalSubnetAllocator{}
+		}
+		v = *p
+	}
 	return ExternalSubnetAllocator{value: v}
 }
 
-// Value returns the concrete variant stored inside ExternalSubnetAllocator for
-// use in a type switch.
-func (u ExternalSubnetAllocator) Value() externalSubnetAllocatorVariant {
+// Value returns the concrete [ExternalSubnetAllocatorVariant] value, never a
+// pointer, or nil if unset.
+func (u ExternalSubnetAllocator) Value() ExternalSubnetAllocatorVariant {
 	return u.value
 }
 
-// IsZero reports whether ExternalSubnetAllocator holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u ExternalSubnetAllocator) IsZero() bool {
 	return u.value == nil
 }
 
+// ExternalSubnetAllocatorExplicit is a variant of [ExternalSubnetAllocator].
 // Reserve a specific subnet.
 type ExternalSubnetAllocatorExplicit struct {
 	// The subnet CIDR to reserve. Must be available in the pool.
 	Subnet netip.Prefix `json:"subnet"`
 }
 
-func (ExternalSubnetAllocatorExplicit) externalSubnetAllocatorVariant() {}
+func (ExternalSubnetAllocatorExplicit) isExternalSubnetAllocatorVariant() {}
 
+// ExternalSubnetAllocatorAuto is a variant of [ExternalSubnetAllocator].
 // Automatically allocate a subnet with the specified prefix length.
 type ExternalSubnetAllocatorAuto struct {
 	// Pool selection.
@@ -3694,24 +4649,22 @@ type ExternalSubnetAllocatorAuto struct {
 	PrefixLength uint8 `json:"prefix_length"`
 }
 
-func (ExternalSubnetAllocatorAuto) externalSubnetAllocatorVariant() {}
+func (ExternalSubnetAllocatorAuto) isExternalSubnetAllocatorVariant() {}
 
-// ExternalSubnetAllocatorUnrecognized represents a ExternalSubnetAllocator
-// variant not known to this SDK version.
+// ExternalSubnetAllocatorUnrecognized preserves the raw JSON of an unknown
+// [ExternalSubnetAllocator] variant.
 type ExternalSubnetAllocatorUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (ExternalSubnetAllocatorUnrecognized) externalSubnetAllocatorVariant() {}
+func (ExternalSubnetAllocatorUnrecognized) isExternalSubnetAllocatorVariant() {}
 
-// MarshalJSONTo encodes ExternalSubnetAllocator into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [ExternalSubnetAllocator] as JSON.
 func (u ExternalSubnetAllocator) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value ExternalSubnetAllocator")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value ExternalSubnetAllocator")
 	case ExternalSubnetAllocatorExplicit:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -3732,8 +4685,7 @@ func (u ExternalSubnetAllocator) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ExternalSubnetAllocator from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [ExternalSubnetAllocator] from JSON.
 func (u *ExternalSubnetAllocator) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3768,118 +4720,214 @@ func (u *ExternalSubnetAllocator) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return nil
 }
 
+// FieldValue holds one [FieldValueVariant]. Use [NewFieldValue] to construct
+// it.
 // The `FieldValue` contains the value of a target or metric field.
 type FieldValue struct {
-	value fieldValueVariant
+	value FieldValueVariant
 }
 
-type fieldValueVariant interface {
-	fieldValueVariant()
+// FieldValueVariant is the sealed set of variants for [FieldValue]:
+//
+//   - [FieldValueString]
+//   - [FieldValueI8]
+//   - [FieldValueU8]
+//   - [FieldValueI16]
+//   - [FieldValueU16]
+//   - [FieldValueI32]
+//   - [FieldValueU32]
+//   - [FieldValueI64]
+//   - [FieldValueU64]
+//   - [FieldValueIPAddr]
+//   - [FieldValueUUID]
+//   - [FieldValueBool]
+//   - [FieldValueUnrecognized]
+type FieldValueVariant interface {
+	isFieldValueVariant()
 }
 
-// NewFieldValue constructs a FieldValue wrapping a concrete variant value.
-func NewFieldValue(v fieldValueVariant) FieldValue {
+// NewFieldValue stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewFieldValue(v FieldValueVariant) FieldValue {
+	switch p := v.(type) {
+	case *FieldValueString:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueI8:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueU8:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueI16:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueU16:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueI32:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueU32:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueI64:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueU64:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueIPAddr:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueUUID:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueBool:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	case *FieldValueUnrecognized:
+		if p == nil {
+			return FieldValue{}
+		}
+		v = *p
+	}
 	return FieldValue{value: v}
 }
 
-// Value returns the concrete variant stored inside FieldValue for use in a type
-// switch.
-func (u FieldValue) Value() fieldValueVariant {
+// Value returns the concrete [FieldValueVariant] value, never a pointer, or nil
+// if unset.
+func (u FieldValue) Value() FieldValueVariant {
 	return u.value
 }
 
-// IsZero reports whether FieldValue holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u FieldValue) IsZero() bool {
 	return u.value == nil
 }
 
+// FieldValueString is a variant of [FieldValue].
 type FieldValueString struct {
 	Value string
 }
 
-func (FieldValueString) fieldValueVariant() {}
+func (FieldValueString) isFieldValueVariant() {}
 
+// FieldValueI8 is a variant of [FieldValue].
 type FieldValueI8 struct {
 	Value int8
 }
 
-func (FieldValueI8) fieldValueVariant() {}
+func (FieldValueI8) isFieldValueVariant() {}
 
+// FieldValueU8 is a variant of [FieldValue].
 type FieldValueU8 struct {
 	Value uint8
 }
 
-func (FieldValueU8) fieldValueVariant() {}
+func (FieldValueU8) isFieldValueVariant() {}
 
+// FieldValueI16 is a variant of [FieldValue].
 type FieldValueI16 struct {
 	Value int16
 }
 
-func (FieldValueI16) fieldValueVariant() {}
+func (FieldValueI16) isFieldValueVariant() {}
 
+// FieldValueU16 is a variant of [FieldValue].
 type FieldValueU16 struct {
 	Value uint16
 }
 
-func (FieldValueU16) fieldValueVariant() {}
+func (FieldValueU16) isFieldValueVariant() {}
 
+// FieldValueI32 is a variant of [FieldValue].
 type FieldValueI32 struct {
 	Value int32
 }
 
-func (FieldValueI32) fieldValueVariant() {}
+func (FieldValueI32) isFieldValueVariant() {}
 
+// FieldValueU32 is a variant of [FieldValue].
 type FieldValueU32 struct {
 	Value uint32
 }
 
-func (FieldValueU32) fieldValueVariant() {}
+func (FieldValueU32) isFieldValueVariant() {}
 
+// FieldValueI64 is a variant of [FieldValue].
 type FieldValueI64 struct {
 	Value int64
 }
 
-func (FieldValueI64) fieldValueVariant() {}
+func (FieldValueI64) isFieldValueVariant() {}
 
+// FieldValueU64 is a variant of [FieldValue].
 type FieldValueU64 struct {
 	Value uint64
 }
 
-func (FieldValueU64) fieldValueVariant() {}
+func (FieldValueU64) isFieldValueVariant() {}
 
+// FieldValueIPAddr is a variant of [FieldValue].
 type FieldValueIPAddr struct {
 	Value netip.Addr
 }
 
-func (FieldValueIPAddr) fieldValueVariant() {}
+func (FieldValueIPAddr) isFieldValueVariant() {}
 
+// FieldValueUUID is a variant of [FieldValue].
 type FieldValueUUID struct {
 	Value uuid.UUID
 }
 
-func (FieldValueUUID) fieldValueVariant() {}
+func (FieldValueUUID) isFieldValueVariant() {}
 
+// FieldValueBool is a variant of [FieldValue].
 type FieldValueBool struct {
 	Value bool
 }
 
-func (FieldValueBool) fieldValueVariant() {}
+func (FieldValueBool) isFieldValueVariant() {}
 
-// FieldValueUnrecognized represents a FieldValue variant not known to this SDK
-// version.
+// FieldValueUnrecognized preserves the raw JSON of an unknown [FieldValue]
+// variant.
 type FieldValueUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (FieldValueUnrecognized) fieldValueVariant() {}
+func (FieldValueUnrecognized) isFieldValueVariant() {}
 
-// MarshalJSONTo encodes FieldValue into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [FieldValue] as JSON.
 func (u FieldValue) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value FieldValue")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value FieldValue")
 	case FieldValueString:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -3950,8 +4998,7 @@ func (u FieldValue) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes FieldValue from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [FieldValue] from JSON.
 func (u *FieldValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3969,160 +5016,185 @@ func (u *FieldValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "string":
-		var wrap struct {
+		var val struct {
 			Value string `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueString{Value: wrap.Value}
+		u.value = FieldValueString{Value: val.Value}
 	case "i8":
-		var wrap struct {
+		var val struct {
 			Value int8 `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueI8{Value: wrap.Value}
+		u.value = FieldValueI8{Value: val.Value}
 	case "u8":
-		var wrap struct {
+		var val struct {
 			Value uint8 `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueU8{Value: wrap.Value}
+		u.value = FieldValueU8{Value: val.Value}
 	case "i16":
-		var wrap struct {
+		var val struct {
 			Value int16 `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueI16{Value: wrap.Value}
+		u.value = FieldValueI16{Value: val.Value}
 	case "u16":
-		var wrap struct {
+		var val struct {
 			Value uint16 `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueU16{Value: wrap.Value}
+		u.value = FieldValueU16{Value: val.Value}
 	case "i32":
-		var wrap struct {
+		var val struct {
 			Value int32 `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueI32{Value: wrap.Value}
+		u.value = FieldValueI32{Value: val.Value}
 	case "u32":
-		var wrap struct {
+		var val struct {
 			Value uint32 `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueU32{Value: wrap.Value}
+		u.value = FieldValueU32{Value: val.Value}
 	case "i64":
-		var wrap struct {
+		var val struct {
 			Value int64 `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueI64{Value: wrap.Value}
+		u.value = FieldValueI64{Value: val.Value}
 	case "u64":
-		var wrap struct {
+		var val struct {
 			Value uint64 `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueU64{Value: wrap.Value}
+		u.value = FieldValueU64{Value: val.Value}
 	case "ip_addr":
-		var wrap struct {
+		var val struct {
 			Value netip.Addr `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueIPAddr{Value: wrap.Value}
+		u.value = FieldValueIPAddr{Value: val.Value}
 	case "uuid":
-		var wrap struct {
+		var val struct {
 			Value uuid.UUID `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueUUID{Value: wrap.Value}
+		u.value = FieldValueUUID{Value: val.Value}
 	case "bool":
-		var wrap struct {
+		var val struct {
 			Value bool `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = FieldValueBool{Value: wrap.Value}
+		u.value = FieldValueBool{Value: val.Value}
 	default:
 		u.value = FieldValueUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// IDPMetadataSource holds one [IDPMetadataSourceVariant]. Use
+// [NewIDPMetadataSource] to construct it.
 type IDPMetadataSource struct {
-	value idpMetadataSourceVariant
+	value IDPMetadataSourceVariant
 }
 
-type idpMetadataSourceVariant interface {
-	idpMetadataSourceVariant()
+// IDPMetadataSourceVariant is the sealed set of variants for
+// [IDPMetadataSource]:
+//
+//   - [IDPMetadataSourceURL]
+//   - [IDPMetadataSourceBase64EncodedXML]
+//   - [IDPMetadataSourceUnrecognized]
+type IDPMetadataSourceVariant interface {
+	isIDPMetadataSourceVariant()
 }
 
-// NewIDPMetadataSource constructs a IDPMetadataSource wrapping a concrete
-// variant value.
-func NewIDPMetadataSource(v idpMetadataSourceVariant) IDPMetadataSource {
+// NewIDPMetadataSource stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewIDPMetadataSource(v IDPMetadataSourceVariant) IDPMetadataSource {
+	switch p := v.(type) {
+	case *IDPMetadataSourceURL:
+		if p == nil {
+			return IDPMetadataSource{}
+		}
+		v = *p
+	case *IDPMetadataSourceBase64EncodedXML:
+		if p == nil {
+			return IDPMetadataSource{}
+		}
+		v = *p
+	case *IDPMetadataSourceUnrecognized:
+		if p == nil {
+			return IDPMetadataSource{}
+		}
+		v = *p
+	}
 	return IDPMetadataSource{value: v}
 }
 
-// Value returns the concrete variant stored inside IDPMetadataSource for use in
-// a type switch.
-func (u IDPMetadataSource) Value() idpMetadataSourceVariant {
+// Value returns the concrete [IDPMetadataSourceVariant] value, never a pointer,
+// or nil if unset.
+func (u IDPMetadataSource) Value() IDPMetadataSourceVariant {
 	return u.value
 }
 
-// IsZero reports whether IDPMetadataSource holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u IDPMetadataSource) IsZero() bool {
 	return u.value == nil
 }
 
+// IDPMetadataSourceURL is a variant of [IDPMetadataSource].
 type IDPMetadataSourceURL struct {
 	URL string `json:"url"`
 }
 
-func (IDPMetadataSourceURL) idpMetadataSourceVariant() {}
+func (IDPMetadataSourceURL) isIDPMetadataSourceVariant() {}
 
+// IDPMetadataSourceBase64EncodedXML is a variant of [IDPMetadataSource].
 type IDPMetadataSourceBase64EncodedXML struct {
 	Data string `json:"data"`
 }
 
-func (IDPMetadataSourceBase64EncodedXML) idpMetadataSourceVariant() {}
+func (IDPMetadataSourceBase64EncodedXML) isIDPMetadataSourceVariant() {}
 
-// IDPMetadataSourceUnrecognized represents a IDPMetadataSource variant not
-// known to this SDK version.
+// IDPMetadataSourceUnrecognized preserves the raw JSON of an unknown
+// [IDPMetadataSource] variant.
 type IDPMetadataSourceUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (IDPMetadataSourceUnrecognized) idpMetadataSourceVariant() {}
+func (IDPMetadataSourceUnrecognized) isIDPMetadataSourceVariant() {}
 
-// MarshalJSONTo encodes IDPMetadataSource into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [IDPMetadataSource] as JSON.
 func (u IDPMetadataSource) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value IDPMetadataSource")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value IDPMetadataSource")
 	case IDPMetadataSourceURL:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -4143,8 +5215,7 @@ func (u IDPMetadataSource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes IDPMetadataSource from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [IDPMetadataSource] from JSON.
 func (u *IDPMetadataSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4179,52 +5250,71 @@ func (u *IDPMetadataSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// ImageSource holds one [ImageSourceVariant]. Use [NewImageSource] to construct
+// it.
 // The source of the underlying image.
 type ImageSource struct {
-	value imageSourceVariant
+	value ImageSourceVariant
 }
 
-type imageSourceVariant interface {
-	imageSourceVariant()
+// ImageSourceVariant is the sealed set of variants for [ImageSource]:
+//
+//   - [ImageSourceSnapshot]
+//   - [ImageSourceUnrecognized]
+type ImageSourceVariant interface {
+	isImageSourceVariant()
 }
 
-// NewImageSource constructs a ImageSource wrapping a concrete variant value.
-func NewImageSource(v imageSourceVariant) ImageSource {
+// NewImageSource stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewImageSource(v ImageSourceVariant) ImageSource {
+	switch p := v.(type) {
+	case *ImageSourceSnapshot:
+		if p == nil {
+			return ImageSource{}
+		}
+		v = *p
+	case *ImageSourceUnrecognized:
+		if p == nil {
+			return ImageSource{}
+		}
+		v = *p
+	}
 	return ImageSource{value: v}
 }
 
-// Value returns the concrete variant stored inside ImageSource for use in a
-// type switch.
-func (u ImageSource) Value() imageSourceVariant {
+// Value returns the concrete [ImageSourceVariant] value, never a pointer, or
+// nil if unset.
+func (u ImageSource) Value() ImageSourceVariant {
 	return u.value
 }
 
-// IsZero reports whether ImageSource holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u ImageSource) IsZero() bool {
 	return u.value == nil
 }
 
+// ImageSourceSnapshot is a variant of [ImageSource].
 type ImageSourceSnapshot struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImageSourceSnapshot) imageSourceVariant() {}
+func (ImageSourceSnapshot) isImageSourceVariant() {}
 
-// ImageSourceUnrecognized represents a ImageSource variant not known to this
-// SDK version.
+// ImageSourceUnrecognized preserves the raw JSON of an unknown [ImageSource]
+// variant.
 type ImageSourceUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (ImageSourceUnrecognized) imageSourceVariant() {}
+func (ImageSourceUnrecognized) isImageSourceVariant() {}
 
-// MarshalJSONTo encodes ImageSource into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [ImageSource] as JSON.
 func (u ImageSource) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value ImageSource")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value ImageSource")
 	case ImageSourceSnapshot:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -4240,8 +5330,7 @@ func (u ImageSource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ImageSource from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [ImageSource] from JSON.
 func (u *ImageSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4270,111 +5359,184 @@ func (u *ImageSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// ImpactedResource holds one [ImpactedResourceVariant]. Use
+// [NewImpactedResource] to construct it.
 // API resource types which may be impacted by a problem.
 type ImpactedResource struct {
-	value impactedResourceVariant
+	value ImpactedResourceVariant
 }
 
-type impactedResourceVariant interface {
-	impactedResourceVariant()
+// ImpactedResourceVariant is the sealed set of variants for [ImpactedResource]:
+//
+//   - [ImpactedResourceSled]
+//   - [ImpactedResourceSwitch]
+//   - [ImpactedResourceSwitchPort]
+//   - [ImpactedResourcePhysicalDisk]
+//   - [ImpactedResourceInstance]
+//   - [ImpactedResourceDisk]
+//   - [ImpactedResourceImage]
+//   - [ImpactedResourceSnapshot]
+//   - [ImpactedResourceSilo]
+//   - [ImpactedResourceUnrecognized]
+type ImpactedResourceVariant interface {
+	isImpactedResourceVariant()
 }
 
-// NewImpactedResource constructs a ImpactedResource wrapping a concrete variant
-// value.
-func NewImpactedResource(v impactedResourceVariant) ImpactedResource {
+// NewImpactedResource stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewImpactedResource(v ImpactedResourceVariant) ImpactedResource {
+	switch p := v.(type) {
+	case *ImpactedResourceSled:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourceSwitch:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourceSwitchPort:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourcePhysicalDisk:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourceInstance:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourceDisk:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourceImage:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourceSnapshot:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourceSilo:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	case *ImpactedResourceUnrecognized:
+		if p == nil {
+			return ImpactedResource{}
+		}
+		v = *p
+	}
 	return ImpactedResource{value: v}
 }
 
-// Value returns the concrete variant stored inside ImpactedResource for use in
-// a type switch.
-func (u ImpactedResource) Value() impactedResourceVariant {
+// Value returns the concrete [ImpactedResourceVariant] value, never a pointer,
+// or nil if unset.
+func (u ImpactedResource) Value() ImpactedResourceVariant {
 	return u.value
 }
 
-// IsZero reports whether ImpactedResource holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u ImpactedResource) IsZero() bool {
 	return u.value == nil
 }
 
+// ImpactedResourceSled is a variant of [ImpactedResource].
 // A sled.
 type ImpactedResourceSled struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourceSled) impactedResourceVariant() {}
+func (ImpactedResourceSled) isImpactedResourceVariant() {}
 
+// ImpactedResourceSwitch is a variant of [ImpactedResource].
 // A switch.
 type ImpactedResourceSwitch struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourceSwitch) impactedResourceVariant() {}
+func (ImpactedResourceSwitch) isImpactedResourceVariant() {}
 
+// ImpactedResourceSwitchPort is a variant of [ImpactedResource].
 // A switch port.
 type ImpactedResourceSwitchPort struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourceSwitchPort) impactedResourceVariant() {}
+func (ImpactedResourceSwitchPort) isImpactedResourceVariant() {}
 
+// ImpactedResourcePhysicalDisk is a variant of [ImpactedResource].
 // A physical disk.
 type ImpactedResourcePhysicalDisk struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourcePhysicalDisk) impactedResourceVariant() {}
+func (ImpactedResourcePhysicalDisk) isImpactedResourceVariant() {}
 
+// ImpactedResourceInstance is a variant of [ImpactedResource].
 // A virtual machine instance.
 type ImpactedResourceInstance struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourceInstance) impactedResourceVariant() {}
+func (ImpactedResourceInstance) isImpactedResourceVariant() {}
 
+// ImpactedResourceDisk is a variant of [ImpactedResource].
 // A virtual disk.
 type ImpactedResourceDisk struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourceDisk) impactedResourceVariant() {}
+func (ImpactedResourceDisk) isImpactedResourceVariant() {}
 
+// ImpactedResourceImage is a variant of [ImpactedResource].
 // An image.
 type ImpactedResourceImage struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourceImage) impactedResourceVariant() {}
+func (ImpactedResourceImage) isImpactedResourceVariant() {}
 
+// ImpactedResourceSnapshot is a variant of [ImpactedResource].
 // A virtual disk snapshot.
 type ImpactedResourceSnapshot struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourceSnapshot) impactedResourceVariant() {}
+func (ImpactedResourceSnapshot) isImpactedResourceVariant() {}
 
+// ImpactedResourceSilo is a variant of [ImpactedResource].
 // A silo.
 type ImpactedResourceSilo struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (ImpactedResourceSilo) impactedResourceVariant() {}
+func (ImpactedResourceSilo) isImpactedResourceVariant() {}
 
-// ImpactedResourceUnrecognized represents a ImpactedResource variant not known
-// to this SDK version.
+// ImpactedResourceUnrecognized preserves the raw JSON of an unknown
+// [ImpactedResource] variant.
 type ImpactedResourceUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (ImpactedResourceUnrecognized) impactedResourceVariant() {}
+func (ImpactedResourceUnrecognized) isImpactedResourceVariant() {}
 
-// MarshalJSONTo encodes ImpactedResource into JSON using its "resource_type"
-// discriminator.
+// MarshalJSONTo encodes [ImpactedResource] as JSON.
 func (u ImpactedResource) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value ImpactedResource")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value ImpactedResource")
 	case ImpactedResourceSled:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"resource_type"`
@@ -4430,8 +5592,7 @@ func (u ImpactedResource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ImpactedResource from JSON using its
-// "resource_type" discriminator.
+// UnmarshalJSONFrom decodes [ImpactedResource] from JSON.
 func (u *ImpactedResource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4508,59 +5669,84 @@ func (u *ImpactedResource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// ImportExportPolicy holds one [ImportExportPolicyVariant]. Use
+// [NewImportExportPolicy] to construct it.
 // Define policy relating to the import and export of prefixes from a BGP peer.
 type ImportExportPolicy struct {
-	value importExportPolicyVariant
+	value ImportExportPolicyVariant
 }
 
-type importExportPolicyVariant interface {
-	importExportPolicyVariant()
+// ImportExportPolicyVariant is the sealed set of variants for
+// [ImportExportPolicy]:
+//
+//   - [ImportExportPolicyNoFiltering]
+//   - [ImportExportPolicyAllow]
+//   - [ImportExportPolicyUnrecognized]
+type ImportExportPolicyVariant interface {
+	isImportExportPolicyVariant()
 }
 
-// NewImportExportPolicy constructs a ImportExportPolicy wrapping a concrete
-// variant value.
-func NewImportExportPolicy(v importExportPolicyVariant) ImportExportPolicy {
+// NewImportExportPolicy stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewImportExportPolicy(v ImportExportPolicyVariant) ImportExportPolicy {
+	switch p := v.(type) {
+	case *ImportExportPolicyNoFiltering:
+		if p == nil {
+			return ImportExportPolicy{}
+		}
+		v = *p
+	case *ImportExportPolicyAllow:
+		if p == nil {
+			return ImportExportPolicy{}
+		}
+		v = *p
+	case *ImportExportPolicyUnrecognized:
+		if p == nil {
+			return ImportExportPolicy{}
+		}
+		v = *p
+	}
 	return ImportExportPolicy{value: v}
 }
 
-// Value returns the concrete variant stored inside ImportExportPolicy for use
-// in a type switch.
-func (u ImportExportPolicy) Value() importExportPolicyVariant {
+// Value returns the concrete [ImportExportPolicyVariant] value, never a
+// pointer, or nil if unset.
+func (u ImportExportPolicy) Value() ImportExportPolicyVariant {
 	return u.value
 }
 
-// IsZero reports whether ImportExportPolicy holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u ImportExportPolicy) IsZero() bool {
 	return u.value == nil
 }
 
+// ImportExportPolicyNoFiltering is a variant of [ImportExportPolicy].
 // Do not perform any filtering.
 type ImportExportPolicyNoFiltering struct{}
 
-func (ImportExportPolicyNoFiltering) importExportPolicyVariant() {}
+func (ImportExportPolicyNoFiltering) isImportExportPolicyVariant() {}
 
+// ImportExportPolicyAllow is a variant of [ImportExportPolicy].
 type ImportExportPolicyAllow struct {
 	Value []netip.Prefix
 }
 
-func (ImportExportPolicyAllow) importExportPolicyVariant() {}
+func (ImportExportPolicyAllow) isImportExportPolicyVariant() {}
 
-// ImportExportPolicyUnrecognized represents a ImportExportPolicy variant not
-// known to this SDK version.
+// ImportExportPolicyUnrecognized preserves the raw JSON of an unknown
+// [ImportExportPolicy] variant.
 type ImportExportPolicyUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (ImportExportPolicyUnrecognized) importExportPolicyVariant() {}
+func (ImportExportPolicyUnrecognized) isImportExportPolicyVariant() {}
 
-// MarshalJSONTo encodes ImportExportPolicy into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [ImportExportPolicy] as JSON.
 func (u ImportExportPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value ImportExportPolicy")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value ImportExportPolicy")
 	case ImportExportPolicyNoFiltering:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -4580,8 +5766,7 @@ func (u ImportExportPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ImportExportPolicy from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [ImportExportPolicy] from JSON.
 func (u *ImportExportPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4601,45 +5786,71 @@ func (u *ImportExportPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	case "no_filtering":
 		u.value = ImportExportPolicyNoFiltering{}
 	case "allow":
-		var wrap struct {
+		var val struct {
 			Value []netip.Prefix `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = ImportExportPolicyAllow{Value: wrap.Value}
+		u.value = ImportExportPolicyAllow{Value: val.Value}
 	default:
 		u.value = ImportExportPolicyUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// InstanceDiskAttachment holds one [InstanceDiskAttachmentVariant]. Use
+// [NewInstanceDiskAttachment] to construct it.
 // Describe the instance's disks at creation time
 type InstanceDiskAttachment struct {
-	value instanceDiskAttachmentVariant
+	value InstanceDiskAttachmentVariant
 }
 
-type instanceDiskAttachmentVariant interface {
-	instanceDiskAttachmentVariant()
+// InstanceDiskAttachmentVariant is the sealed set of variants for
+// [InstanceDiskAttachment]:
+//
+//   - [InstanceDiskAttachmentCreate]
+//   - [InstanceDiskAttachmentAttach]
+//   - [InstanceDiskAttachmentUnrecognized]
+type InstanceDiskAttachmentVariant interface {
+	isInstanceDiskAttachmentVariant()
 }
 
-// NewInstanceDiskAttachment constructs a InstanceDiskAttachment wrapping a
-// concrete variant value.
-func NewInstanceDiskAttachment(v instanceDiskAttachmentVariant) InstanceDiskAttachment {
+// NewInstanceDiskAttachment stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewInstanceDiskAttachment(v InstanceDiskAttachmentVariant) InstanceDiskAttachment {
+	switch p := v.(type) {
+	case *InstanceDiskAttachmentCreate:
+		if p == nil {
+			return InstanceDiskAttachment{}
+		}
+		v = *p
+	case *InstanceDiskAttachmentAttach:
+		if p == nil {
+			return InstanceDiskAttachment{}
+		}
+		v = *p
+	case *InstanceDiskAttachmentUnrecognized:
+		if p == nil {
+			return InstanceDiskAttachment{}
+		}
+		v = *p
+	}
 	return InstanceDiskAttachment{value: v}
 }
 
-// Value returns the concrete variant stored inside InstanceDiskAttachment for
-// use in a type switch.
-func (u InstanceDiskAttachment) Value() instanceDiskAttachmentVariant {
+// Value returns the concrete [InstanceDiskAttachmentVariant] value, never a
+// pointer, or nil if unset.
+func (u InstanceDiskAttachment) Value() InstanceDiskAttachmentVariant {
 	return u.value
 }
 
-// IsZero reports whether InstanceDiskAttachment holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u InstanceDiskAttachment) IsZero() bool {
 	return u.value == nil
 }
 
+// InstanceDiskAttachmentCreate is a variant of [InstanceDiskAttachment].
 // During instance creation, create and attach disks
 type InstanceDiskAttachmentCreate struct {
 	Description string `json:"description"`
@@ -4650,32 +5861,31 @@ type InstanceDiskAttachmentCreate struct {
 	Size ByteCount `json:"size"`
 }
 
-func (InstanceDiskAttachmentCreate) instanceDiskAttachmentVariant() {}
+func (InstanceDiskAttachmentCreate) isInstanceDiskAttachmentVariant() {}
 
+// InstanceDiskAttachmentAttach is a variant of [InstanceDiskAttachment].
 // During instance creation, attach this disk
 type InstanceDiskAttachmentAttach struct {
 	// A disk name to attach
 	Name Name `json:"name"`
 }
 
-func (InstanceDiskAttachmentAttach) instanceDiskAttachmentVariant() {}
+func (InstanceDiskAttachmentAttach) isInstanceDiskAttachmentVariant() {}
 
-// InstanceDiskAttachmentUnrecognized represents a InstanceDiskAttachment
-// variant not known to this SDK version.
+// InstanceDiskAttachmentUnrecognized preserves the raw JSON of an unknown
+// [InstanceDiskAttachment] variant.
 type InstanceDiskAttachmentUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (InstanceDiskAttachmentUnrecognized) instanceDiskAttachmentVariant() {}
+func (InstanceDiskAttachmentUnrecognized) isInstanceDiskAttachmentVariant() {}
 
-// MarshalJSONTo encodes InstanceDiskAttachment into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [InstanceDiskAttachment] as JSON.
 func (u InstanceDiskAttachment) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value InstanceDiskAttachment")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value InstanceDiskAttachment")
 	case InstanceDiskAttachmentCreate:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -4696,8 +5906,7 @@ func (u InstanceDiskAttachment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes InstanceDiskAttachment from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [InstanceDiskAttachment] from JSON.
 func (u *InstanceDiskAttachment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4732,34 +5941,79 @@ func (u *InstanceDiskAttachment) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return nil
 }
 
+// InstanceNetworkInterfaceAttachment holds one
+// [InstanceNetworkInterfaceAttachmentVariant]. Use
+// [NewInstanceNetworkInterfaceAttachment] to construct it.
 // Describes an attachment of an `InstanceNetworkInterface` to an `Instance`, at
 // the time the instance is created.
 type InstanceNetworkInterfaceAttachment struct {
-	value instanceNetworkInterfaceAttachmentVariant
+	value InstanceNetworkInterfaceAttachmentVariant
 }
 
-type instanceNetworkInterfaceAttachmentVariant interface {
-	instanceNetworkInterfaceAttachmentVariant()
+// InstanceNetworkInterfaceAttachmentVariant is the sealed set of variants for
+// [InstanceNetworkInterfaceAttachment]:
+//
+//   - [InstanceNetworkInterfaceAttachmentCreate]
+//   - [InstanceNetworkInterfaceAttachmentDefaultIPv4]
+//   - [InstanceNetworkInterfaceAttachmentDefaultIPv6]
+//   - [InstanceNetworkInterfaceAttachmentDefaultDualStack]
+//   - [InstanceNetworkInterfaceAttachmentNone]
+//   - [InstanceNetworkInterfaceAttachmentUnrecognized]
+type InstanceNetworkInterfaceAttachmentVariant interface {
+	isInstanceNetworkInterfaceAttachmentVariant()
 }
 
-// NewInstanceNetworkInterfaceAttachment constructs a
-// InstanceNetworkInterfaceAttachment wrapping a concrete variant value.
-func NewInstanceNetworkInterfaceAttachment(v instanceNetworkInterfaceAttachmentVariant) InstanceNetworkInterfaceAttachment {
+// NewInstanceNetworkInterfaceAttachment stores v by value. A nil argument or
+// nil variant pointer produces the zero value.
+func NewInstanceNetworkInterfaceAttachment(v InstanceNetworkInterfaceAttachmentVariant) InstanceNetworkInterfaceAttachment {
+	switch p := v.(type) {
+	case *InstanceNetworkInterfaceAttachmentCreate:
+		if p == nil {
+			return InstanceNetworkInterfaceAttachment{}
+		}
+		v = *p
+	case *InstanceNetworkInterfaceAttachmentDefaultIPv4:
+		if p == nil {
+			return InstanceNetworkInterfaceAttachment{}
+		}
+		v = *p
+	case *InstanceNetworkInterfaceAttachmentDefaultIPv6:
+		if p == nil {
+			return InstanceNetworkInterfaceAttachment{}
+		}
+		v = *p
+	case *InstanceNetworkInterfaceAttachmentDefaultDualStack:
+		if p == nil {
+			return InstanceNetworkInterfaceAttachment{}
+		}
+		v = *p
+	case *InstanceNetworkInterfaceAttachmentNone:
+		if p == nil {
+			return InstanceNetworkInterfaceAttachment{}
+		}
+		v = *p
+	case *InstanceNetworkInterfaceAttachmentUnrecognized:
+		if p == nil {
+			return InstanceNetworkInterfaceAttachment{}
+		}
+		v = *p
+	}
 	return InstanceNetworkInterfaceAttachment{value: v}
 }
 
-// Value returns the concrete variant stored inside
-// InstanceNetworkInterfaceAttachment for use in a type switch.
-func (u InstanceNetworkInterfaceAttachment) Value() instanceNetworkInterfaceAttachmentVariant {
+// Value returns the concrete [InstanceNetworkInterfaceAttachmentVariant] value,
+// never a pointer, or nil if unset.
+func (u InstanceNetworkInterfaceAttachment) Value() InstanceNetworkInterfaceAttachmentVariant {
 	return u.value
 }
 
-// IsZero reports whether InstanceNetworkInterfaceAttachment holds no variant
-// value.
+// IsZero reports whether the union holds no variant.
 func (u InstanceNetworkInterfaceAttachment) IsZero() bool {
 	return u.value == nil
 }
 
+// InstanceNetworkInterfaceAttachmentCreate is a variant of
+// [InstanceNetworkInterfaceAttachment].
 // Create one or more `InstanceNetworkInterface`s for the `Instance`.
 //
 // If more than one interface is provided, then the first will be designated the
@@ -4768,54 +6022,60 @@ type InstanceNetworkInterfaceAttachmentCreate struct {
 	Params []InstanceNetworkInterfaceCreate `json:"params"`
 }
 
-func (InstanceNetworkInterfaceAttachmentCreate) instanceNetworkInterfaceAttachmentVariant() {}
+func (InstanceNetworkInterfaceAttachmentCreate) isInstanceNetworkInterfaceAttachmentVariant() {}
 
+// InstanceNetworkInterfaceAttachmentDefaultIPv4 is a variant of
+// [InstanceNetworkInterfaceAttachment].
 // Create a single primary interface with an automatically-assigned IPv4
 // address.
 //
 // The IP will be pulled from the Project's default VPC / VPC Subnet.
 type InstanceNetworkInterfaceAttachmentDefaultIPv4 struct{}
 
-func (InstanceNetworkInterfaceAttachmentDefaultIPv4) instanceNetworkInterfaceAttachmentVariant() {}
+func (InstanceNetworkInterfaceAttachmentDefaultIPv4) isInstanceNetworkInterfaceAttachmentVariant() {}
 
+// InstanceNetworkInterfaceAttachmentDefaultIPv6 is a variant of
+// [InstanceNetworkInterfaceAttachment].
 // Create a single primary interface with an automatically-assigned IPv6
 // address.
 //
 // The IP will be pulled from the Project's default VPC / VPC Subnet.
 type InstanceNetworkInterfaceAttachmentDefaultIPv6 struct{}
 
-func (InstanceNetworkInterfaceAttachmentDefaultIPv6) instanceNetworkInterfaceAttachmentVariant() {}
+func (InstanceNetworkInterfaceAttachmentDefaultIPv6) isInstanceNetworkInterfaceAttachmentVariant() {}
 
+// InstanceNetworkInterfaceAttachmentDefaultDualStack is a variant of
+// [InstanceNetworkInterfaceAttachment].
 // Create a single primary interface with automatically-assigned IPv4 and IPv6
 // addresses.
 //
 // The IPs will be pulled from the Project's default VPC / VPC Subnet.
 type InstanceNetworkInterfaceAttachmentDefaultDualStack struct{}
 
-func (InstanceNetworkInterfaceAttachmentDefaultDualStack) instanceNetworkInterfaceAttachmentVariant() {
+func (InstanceNetworkInterfaceAttachmentDefaultDualStack) isInstanceNetworkInterfaceAttachmentVariant() {
 }
 
+// InstanceNetworkInterfaceAttachmentNone is a variant of
+// [InstanceNetworkInterfaceAttachment].
 // No network interfaces at all will be created for the instance.
 type InstanceNetworkInterfaceAttachmentNone struct{}
 
-func (InstanceNetworkInterfaceAttachmentNone) instanceNetworkInterfaceAttachmentVariant() {}
+func (InstanceNetworkInterfaceAttachmentNone) isInstanceNetworkInterfaceAttachmentVariant() {}
 
-// InstanceNetworkInterfaceAttachmentUnrecognized represents a
-// InstanceNetworkInterfaceAttachment variant not known to this SDK version.
+// InstanceNetworkInterfaceAttachmentUnrecognized preserves the raw JSON of an
+// unknown [InstanceNetworkInterfaceAttachment] variant.
 type InstanceNetworkInterfaceAttachmentUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (InstanceNetworkInterfaceAttachmentUnrecognized) instanceNetworkInterfaceAttachmentVariant() {}
+func (InstanceNetworkInterfaceAttachmentUnrecognized) isInstanceNetworkInterfaceAttachmentVariant() {}
 
-// MarshalJSONTo encodes InstanceNetworkInterfaceAttachment into JSON using its
-// "type" discriminator.
+// MarshalJSONTo encodes [InstanceNetworkInterfaceAttachment] as JSON.
 func (u InstanceNetworkInterfaceAttachment) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value InstanceNetworkInterfaceAttachment")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value InstanceNetworkInterfaceAttachment")
 	case InstanceNetworkInterfaceAttachmentCreate:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -4847,8 +6107,7 @@ func (u InstanceNetworkInterfaceAttachment) MarshalJSONTo(enc *jsontext.Encoder)
 	}
 }
 
-// UnmarshalJSONFrom decodes InstanceNetworkInterfaceAttachment from JSON using
-// its "type" discriminator.
+// UnmarshalJSONFrom decodes [InstanceNetworkInterfaceAttachment] from JSON.
 func (u *InstanceNetworkInterfaceAttachment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4885,63 +6144,96 @@ func (u *InstanceNetworkInterfaceAttachment) UnmarshalJSONFrom(dec *jsontext.Dec
 	return nil
 }
 
+// InterfaceNum holds one [InterfaceNumVariant]. Use [NewInterfaceNum] to
+// construct it.
 type InterfaceNum struct {
-	value interfaceNumVariant
+	value InterfaceNumVariant
 }
 
-type interfaceNumVariant interface {
-	interfaceNumVariant()
+// InterfaceNumVariant is the sealed set of variants for [InterfaceNum]:
+//
+//   - [InterfaceNumUnknown]
+//   - [InterfaceNumIfIndex]
+//   - [InterfaceNumPortNumber]
+//   - [InterfaceNumUnrecognized]
+type InterfaceNumVariant interface {
+	isInterfaceNumVariant()
 }
 
-// NewInterfaceNum constructs a InterfaceNum wrapping a concrete variant value.
-func NewInterfaceNum(v interfaceNumVariant) InterfaceNum {
+// NewInterfaceNum stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewInterfaceNum(v InterfaceNumVariant) InterfaceNum {
+	switch p := v.(type) {
+	case *InterfaceNumUnknown:
+		if p == nil {
+			return InterfaceNum{}
+		}
+		v = *p
+	case *InterfaceNumIfIndex:
+		if p == nil {
+			return InterfaceNum{}
+		}
+		v = *p
+	case *InterfaceNumPortNumber:
+		if p == nil {
+			return InterfaceNum{}
+		}
+		v = *p
+	case *InterfaceNumUnrecognized:
+		if p == nil {
+			return InterfaceNum{}
+		}
+		v = *p
+	}
 	return InterfaceNum{value: v}
 }
 
-// Value returns the concrete variant stored inside InterfaceNum for use in a
-// type switch.
-func (u InterfaceNum) Value() interfaceNumVariant {
+// Value returns the concrete [InterfaceNumVariant] value, never a pointer, or
+// nil if unset.
+func (u InterfaceNum) Value() InterfaceNumVariant {
 	return u.value
 }
 
-// IsZero reports whether InterfaceNum holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u InterfaceNum) IsZero() bool {
 	return u.value == nil
 }
 
+// InterfaceNumUnknown is a variant of [InterfaceNum].
 type InterfaceNumUnknown struct {
 	Value uint32
 }
 
-func (InterfaceNumUnknown) interfaceNumVariant() {}
+func (InterfaceNumUnknown) isInterfaceNumVariant() {}
 
+// InterfaceNumIfIndex is a variant of [InterfaceNum].
 type InterfaceNumIfIndex struct {
 	Value uint32
 }
 
-func (InterfaceNumIfIndex) interfaceNumVariant() {}
+func (InterfaceNumIfIndex) isInterfaceNumVariant() {}
 
+// InterfaceNumPortNumber is a variant of [InterfaceNum].
 type InterfaceNumPortNumber struct {
 	Value uint32
 }
 
-func (InterfaceNumPortNumber) interfaceNumVariant() {}
+func (InterfaceNumPortNumber) isInterfaceNumVariant() {}
 
-// InterfaceNumUnrecognized represents a InterfaceNum variant not known to this
-// SDK version.
+// InterfaceNumUnrecognized preserves the raw JSON of an unknown [InterfaceNum]
+// variant.
 type InterfaceNumUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (InterfaceNumUnrecognized) interfaceNumVariant() {}
+func (InterfaceNumUnrecognized) isInterfaceNumVariant() {}
 
-// MarshalJSONTo encodes externally-tagged InterfaceNum into JSON.
+// MarshalJSONTo encodes [InterfaceNum] as JSON.
 func (u InterfaceNum) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value InterfaceNum")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value InterfaceNum")
 	case InterfaceNumUnknown:
 		return jsonv2.MarshalEncode(enc, struct {
 			Value uint32 `json:"unknown"`
@@ -4964,7 +6256,7 @@ func (u InterfaceNum) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes externally-tagged InterfaceNum from JSON.
+// UnmarshalJSONFrom decodes [InterfaceNum] from JSON.
 func (u *InterfaceNum) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4982,32 +6274,26 @@ func (u *InterfaceNum) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		u.value = InterfaceNumUnrecognized{Raw: raw.Clone()}
 		return nil
 	}
-	for key := range obj {
+	for key, payload := range obj {
 		switch key {
 		case "unknown":
-			var wrap struct {
-				Value uint32 `json:"unknown"`
-			}
-			if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+			var val InterfaceNumUnknown
+			if err := jsonv2.Unmarshal(payload, &val.Value); err != nil {
 				return err
 			}
-			u.value = InterfaceNumUnknown{Value: wrap.Value}
+			u.value = val
 		case "if_index":
-			var wrap struct {
-				Value uint32 `json:"if_index"`
-			}
-			if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+			var val InterfaceNumIfIndex
+			if err := jsonv2.Unmarshal(payload, &val.Value); err != nil {
 				return err
 			}
-			u.value = InterfaceNumIfIndex{Value: wrap.Value}
+			u.value = val
 		case "port_number":
-			var wrap struct {
-				Value uint32 `json:"port_number"`
-			}
-			if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+			var val InterfaceNumPortNumber
+			if err := jsonv2.Unmarshal(payload, &val.Value); err != nil {
 				return err
 			}
-			u.value = InterfaceNumPortNumber{Value: wrap.Value}
+			u.value = val
 		default:
 			u.value = InterfaceNumUnrecognized{Discriminator: key, Raw: raw.Clone()}
 		}
@@ -5015,56 +6301,80 @@ func (u *InterfaceNum) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// IPRange holds one [IPRangeVariant]. Use [NewIPRange] to construct it.
 type IPRange struct {
-	value ipRangeVariant
+	value IPRangeVariant
 }
 
-type ipRangeVariant interface {
-	ipRangeVariant()
+// IPRangeVariant is the sealed set of variants for [IPRange]:
+//
+//   - [IPRangeV4]
+//   - [IPRangeV6]
+//   - [IPRangeUnrecognized]
+type IPRangeVariant interface {
+	isIPRangeVariant()
 }
 
-// NewIPRange constructs a IPRange wrapping a concrete variant value.
-func NewIPRange(v ipRangeVariant) IPRange {
+// NewIPRange stores v by value. A nil argument or nil variant pointer produces
+// the zero value.
+func NewIPRange(v IPRangeVariant) IPRange {
+	switch p := v.(type) {
+	case *IPRangeV4:
+		if p == nil {
+			return IPRange{}
+		}
+		v = *p
+	case *IPRangeV6:
+		if p == nil {
+			return IPRange{}
+		}
+		v = *p
+	case *IPRangeUnrecognized:
+		if p == nil {
+			return IPRange{}
+		}
+		v = *p
+	}
 	return IPRange{value: v}
 }
 
-// Value returns the concrete variant stored inside IPRange for use in a type
-// switch.
-func (u IPRange) Value() ipRangeVariant {
+// Value returns the concrete [IPRangeVariant] value, never a pointer, or nil if
+// unset.
+func (u IPRange) Value() IPRangeVariant {
 	return u.value
 }
 
-// IsZero reports whether IPRange holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u IPRange) IsZero() bool {
 	return u.value == nil
 }
 
+// IPRangeV4 is a variant of [IPRange].
 type IPRangeV4 struct {
 	Value IPv4Range
 }
 
-func (IPRangeV4) ipRangeVariant() {}
+func (IPRangeV4) isIPRangeVariant() {}
 
+// IPRangeV6 is a variant of [IPRange].
 type IPRangeV6 struct {
 	Value IPv6Range
 }
 
-func (IPRangeV6) ipRangeVariant() {}
+func (IPRangeV6) isIPRangeVariant() {}
 
-// IPRangeUnrecognized represents a IPRange variant not known to this SDK
-// version.
+// IPRangeUnrecognized preserves the raw JSON of an unknown [IPRange] variant.
 type IPRangeUnrecognized struct {
 	Raw jsontext.Value
 }
 
-func (IPRangeUnrecognized) ipRangeVariant() {}
+func (IPRangeUnrecognized) isIPRangeVariant() {}
 
-// MarshalJSONTo encodes untagged IPRange into JSON.
+// MarshalJSONTo encodes [IPRange] as JSON.
 func (u IPRange) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value IPRange")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value IPRange")
 	case IPRangeV4:
 		return jsonv2.MarshalEncode(enc, v.Value)
 	case IPRangeV6:
@@ -5079,8 +6389,7 @@ func (u IPRange) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes untagged IPRange from JSON by matching variant
-// structure.
+// UnmarshalJSONFrom decodes [IPRange] from JSON.
 func (u *IPRange) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5091,16 +6400,16 @@ func (u *IPRange) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		return nil
 	}
 	{
-		var val IPv4Range
-		if err := jsonv2.Unmarshal(raw, &val, jsonv2.RejectUnknownMembers(true)); err == nil && (val.First.Is4() && val.Last.Is4()) {
-			u.value = IPRangeV4{Value: val}
+		var val IPRangeV4
+		if err := jsonv2.Unmarshal(raw, &val.Value, jsonv2.RejectUnknownMembers(true)); err == nil && val.Value.First.Is4() && val.Value.Last.Is4() {
+			u.value = val
 			return nil
 		}
 	}
 	{
-		var val IPv6Range
-		if err := jsonv2.Unmarshal(raw, &val, jsonv2.RejectUnknownMembers(true)); err == nil && (val.First.Is6() && val.Last.Is6()) {
-			u.value = IPRangeV6{Value: val}
+		var val IPRangeV6
+		if err := jsonv2.Unmarshal(raw, &val.Value, jsonv2.RejectUnknownMembers(true)); err == nil && val.Value.First.Is6() && val.Value.Last.Is6() {
+			u.value = val
 			return nil
 		}
 	}
@@ -5108,60 +6417,84 @@ func (u *IPRange) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// IPv4Assignment holds one [IPv4AssignmentVariant]. Use [NewIPv4Assignment] to
+// construct it.
 // How a VPC-private IP address is assigned to a network interface.
 type IPv4Assignment struct {
-	value iPv4AssignmentVariant
+	value IPv4AssignmentVariant
 }
 
-type iPv4AssignmentVariant interface {
-	iPv4AssignmentVariant()
+// IPv4AssignmentVariant is the sealed set of variants for [IPv4Assignment]:
+//
+//   - [IPv4AssignmentAuto]
+//   - [IPv4AssignmentExplicit]
+//   - [IPv4AssignmentUnrecognized]
+type IPv4AssignmentVariant interface {
+	isIPv4AssignmentVariant()
 }
 
-// NewIPv4Assignment constructs a IPv4Assignment wrapping a concrete variant
-// value.
-func NewIPv4Assignment(v iPv4AssignmentVariant) IPv4Assignment {
+// NewIPv4Assignment stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewIPv4Assignment(v IPv4AssignmentVariant) IPv4Assignment {
+	switch p := v.(type) {
+	case *IPv4AssignmentAuto:
+		if p == nil {
+			return IPv4Assignment{}
+		}
+		v = *p
+	case *IPv4AssignmentExplicit:
+		if p == nil {
+			return IPv4Assignment{}
+		}
+		v = *p
+	case *IPv4AssignmentUnrecognized:
+		if p == nil {
+			return IPv4Assignment{}
+		}
+		v = *p
+	}
 	return IPv4Assignment{value: v}
 }
 
-// Value returns the concrete variant stored inside IPv4Assignment for use in a
-// type switch.
-func (u IPv4Assignment) Value() iPv4AssignmentVariant {
+// Value returns the concrete [IPv4AssignmentVariant] value, never a pointer, or
+// nil if unset.
+func (u IPv4Assignment) Value() IPv4AssignmentVariant {
 	return u.value
 }
 
-// IsZero reports whether IPv4Assignment holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u IPv4Assignment) IsZero() bool {
 	return u.value == nil
 }
 
+// IPv4AssignmentAuto is a variant of [IPv4Assignment].
 // Automatically assign an IP address from the VPC Subnet.
 type IPv4AssignmentAuto struct{}
 
-func (IPv4AssignmentAuto) iPv4AssignmentVariant() {}
+func (IPv4AssignmentAuto) isIPv4AssignmentVariant() {}
 
+// IPv4AssignmentExplicit is a variant of [IPv4Assignment].
 // Explicitly assign a specific address, if available.
 type IPv4AssignmentExplicit struct {
 	Value netip.Addr
 }
 
-func (IPv4AssignmentExplicit) iPv4AssignmentVariant() {}
+func (IPv4AssignmentExplicit) isIPv4AssignmentVariant() {}
 
-// IPv4AssignmentUnrecognized represents a IPv4Assignment variant not known to
-// this SDK version.
+// IPv4AssignmentUnrecognized preserves the raw JSON of an unknown
+// [IPv4Assignment] variant.
 type IPv4AssignmentUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (IPv4AssignmentUnrecognized) iPv4AssignmentVariant() {}
+func (IPv4AssignmentUnrecognized) isIPv4AssignmentVariant() {}
 
-// MarshalJSONTo encodes IPv4Assignment into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [IPv4Assignment] as JSON.
 func (u IPv4Assignment) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value IPv4Assignment")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value IPv4Assignment")
 	case IPv4AssignmentAuto:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -5181,8 +6514,7 @@ func (u IPv4Assignment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes IPv4Assignment from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [IPv4Assignment] from JSON.
 func (u *IPv4Assignment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5202,73 +6534,97 @@ func (u *IPv4Assignment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	case "auto":
 		u.value = IPv4AssignmentAuto{}
 	case "explicit":
-		var wrap struct {
+		var val struct {
 			Value netip.Addr `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = IPv4AssignmentExplicit{Value: wrap.Value}
+		u.value = IPv4AssignmentExplicit{Value: val.Value}
 	default:
 		u.value = IPv4AssignmentUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// IPv6Assignment holds one [IPv6AssignmentVariant]. Use [NewIPv6Assignment] to
+// construct it.
 // How a VPC-private IP address is assigned to a network interface.
 type IPv6Assignment struct {
-	value iPv6AssignmentVariant
+	value IPv6AssignmentVariant
 }
 
-type iPv6AssignmentVariant interface {
-	iPv6AssignmentVariant()
+// IPv6AssignmentVariant is the sealed set of variants for [IPv6Assignment]:
+//
+//   - [IPv6AssignmentAuto]
+//   - [IPv6AssignmentExplicit]
+//   - [IPv6AssignmentUnrecognized]
+type IPv6AssignmentVariant interface {
+	isIPv6AssignmentVariant()
 }
 
-// NewIPv6Assignment constructs a IPv6Assignment wrapping a concrete variant
-// value.
-func NewIPv6Assignment(v iPv6AssignmentVariant) IPv6Assignment {
+// NewIPv6Assignment stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewIPv6Assignment(v IPv6AssignmentVariant) IPv6Assignment {
+	switch p := v.(type) {
+	case *IPv6AssignmentAuto:
+		if p == nil {
+			return IPv6Assignment{}
+		}
+		v = *p
+	case *IPv6AssignmentExplicit:
+		if p == nil {
+			return IPv6Assignment{}
+		}
+		v = *p
+	case *IPv6AssignmentUnrecognized:
+		if p == nil {
+			return IPv6Assignment{}
+		}
+		v = *p
+	}
 	return IPv6Assignment{value: v}
 }
 
-// Value returns the concrete variant stored inside IPv6Assignment for use in a
-// type switch.
-func (u IPv6Assignment) Value() iPv6AssignmentVariant {
+// Value returns the concrete [IPv6AssignmentVariant] value, never a pointer, or
+// nil if unset.
+func (u IPv6Assignment) Value() IPv6AssignmentVariant {
 	return u.value
 }
 
-// IsZero reports whether IPv6Assignment holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u IPv6Assignment) IsZero() bool {
 	return u.value == nil
 }
 
+// IPv6AssignmentAuto is a variant of [IPv6Assignment].
 // Automatically assign an IP address from the VPC Subnet.
 type IPv6AssignmentAuto struct{}
 
-func (IPv6AssignmentAuto) iPv6AssignmentVariant() {}
+func (IPv6AssignmentAuto) isIPv6AssignmentVariant() {}
 
+// IPv6AssignmentExplicit is a variant of [IPv6Assignment].
 // Explicitly assign a specific address, if available.
 type IPv6AssignmentExplicit struct {
 	Value netip.Addr
 }
 
-func (IPv6AssignmentExplicit) iPv6AssignmentVariant() {}
+func (IPv6AssignmentExplicit) isIPv6AssignmentVariant() {}
 
-// IPv6AssignmentUnrecognized represents a IPv6Assignment variant not known to
-// this SDK version.
+// IPv6AssignmentUnrecognized preserves the raw JSON of an unknown
+// [IPv6Assignment] variant.
 type IPv6AssignmentUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (IPv6AssignmentUnrecognized) iPv6AssignmentVariant() {}
+func (IPv6AssignmentUnrecognized) isIPv6AssignmentVariant() {}
 
-// MarshalJSONTo encodes IPv6Assignment into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [IPv6Assignment] as JSON.
 func (u IPv6Assignment) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value IPv6Assignment")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value IPv6Assignment")
 	case IPv6AssignmentAuto:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -5288,8 +6644,7 @@ func (u IPv6Assignment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes IPv6Assignment from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [IPv6Assignment] from JSON.
 func (u *IPv6Assignment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5309,71 +6664,96 @@ func (u *IPv6Assignment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	case "auto":
 		u.value = IPv6AssignmentAuto{}
 	case "explicit":
-		var wrap struct {
+		var val struct {
 			Value netip.Addr `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = IPv6AssignmentExplicit{Value: wrap.Value}
+		u.value = IPv6AssignmentExplicit{Value: val.Value}
 	default:
 		u.value = IPv6AssignmentUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// NetworkAddress holds one [NetworkAddressVariant]. Use [NewNetworkAddress] to
+// construct it.
 type NetworkAddress struct {
-	value networkAddressVariant
+	value NetworkAddressVariant
 }
 
-type networkAddressVariant interface {
-	networkAddressVariant()
+// NetworkAddressVariant is the sealed set of variants for [NetworkAddress]:
+//
+//   - [NetworkAddressIPAddr]
+//   - [NetworkAddressIEEE802]
+//   - [NetworkAddressUnrecognized]
+type NetworkAddressVariant interface {
+	isNetworkAddressVariant()
 }
 
-// NewNetworkAddress constructs a NetworkAddress wrapping a concrete variant
-// value.
-func NewNetworkAddress(v networkAddressVariant) NetworkAddress {
+// NewNetworkAddress stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewNetworkAddress(v NetworkAddressVariant) NetworkAddress {
+	switch p := v.(type) {
+	case *NetworkAddressIPAddr:
+		if p == nil {
+			return NetworkAddress{}
+		}
+		v = *p
+	case *NetworkAddressIEEE802:
+		if p == nil {
+			return NetworkAddress{}
+		}
+		v = *p
+	case *NetworkAddressUnrecognized:
+		if p == nil {
+			return NetworkAddress{}
+		}
+		v = *p
+	}
 	return NetworkAddress{value: v}
 }
 
-// Value returns the concrete variant stored inside NetworkAddress for use in a
-// type switch.
-func (u NetworkAddress) Value() networkAddressVariant {
+// Value returns the concrete [NetworkAddressVariant] value, never a pointer, or
+// nil if unset.
+func (u NetworkAddress) Value() NetworkAddressVariant {
 	return u.value
 }
 
-// IsZero reports whether NetworkAddress holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u NetworkAddress) IsZero() bool {
 	return u.value == nil
 }
 
+// NetworkAddressIPAddr is a variant of [NetworkAddress].
 type NetworkAddressIPAddr struct {
 	Value netip.Addr
 }
 
-func (NetworkAddressIPAddr) networkAddressVariant() {}
+func (NetworkAddressIPAddr) isNetworkAddressVariant() {}
 
+// NetworkAddressIEEE802 is a variant of [NetworkAddress].
 type NetworkAddressIEEE802 struct {
 	Value ByteArray
 }
 
-func (NetworkAddressIEEE802) networkAddressVariant() {}
+func (NetworkAddressIEEE802) isNetworkAddressVariant() {}
 
-// NetworkAddressUnrecognized represents a NetworkAddress variant not known to
-// this SDK version.
+// NetworkAddressUnrecognized preserves the raw JSON of an unknown
+// [NetworkAddress] variant.
 type NetworkAddressUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (NetworkAddressUnrecognized) networkAddressVariant() {}
+func (NetworkAddressUnrecognized) isNetworkAddressVariant() {}
 
-// MarshalJSONTo encodes externally-tagged NetworkAddress into JSON.
+// MarshalJSONTo encodes [NetworkAddress] as JSON.
 func (u NetworkAddress) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value NetworkAddress")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value NetworkAddress")
 	case NetworkAddressIPAddr:
 		return jsonv2.MarshalEncode(enc, struct {
 			Value netip.Addr `json:"ip_addr"`
@@ -5392,7 +6772,7 @@ func (u NetworkAddress) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes externally-tagged NetworkAddress from JSON.
+// UnmarshalJSONFrom decodes [NetworkAddress] from JSON.
 func (u *NetworkAddress) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5410,24 +6790,20 @@ func (u *NetworkAddress) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		u.value = NetworkAddressUnrecognized{Raw: raw.Clone()}
 		return nil
 	}
-	for key := range obj {
+	for key, payload := range obj {
 		switch key {
 		case "ip_addr":
-			var wrap struct {
-				Value netip.Addr `json:"ip_addr"`
-			}
-			if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+			var val NetworkAddressIPAddr
+			if err := jsonv2.Unmarshal(payload, &val.Value); err != nil {
 				return err
 			}
-			u.value = NetworkAddressIPAddr{Value: wrap.Value}
+			u.value = val
 		case "i_e_e_e802":
-			var wrap struct {
-				Value ByteArray `json:"i_e_e_e802"`
-			}
-			if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+			var val NetworkAddressIEEE802
+			if err := jsonv2.Unmarshal(payload, &val.Value); err != nil {
 				return err
 			}
-			u.value = NetworkAddressIEEE802{Value: wrap.Value}
+			u.value = val
 		default:
 			u.value = NetworkAddressUnrecognized{Discriminator: key, Raw: raw.Clone()}
 		}
@@ -5435,69 +6811,101 @@ func (u *NetworkAddress) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// NetworkInterfaceKind holds one [NetworkInterfaceKindVariant]. Use
+// [NewNetworkInterfaceKind] to construct it.
 // The type of network interface
 type NetworkInterfaceKind struct {
-	value networkInterfaceKindVariant
+	value NetworkInterfaceKindVariant
 }
 
-type networkInterfaceKindVariant interface {
-	networkInterfaceKindVariant()
+// NetworkInterfaceKindVariant is the sealed set of variants for
+// [NetworkInterfaceKind]:
+//
+//   - [NetworkInterfaceKindInstance]
+//   - [NetworkInterfaceKindService]
+//   - [NetworkInterfaceKindProbe]
+//   - [NetworkInterfaceKindUnrecognized]
+type NetworkInterfaceKindVariant interface {
+	isNetworkInterfaceKindVariant()
 }
 
-// NewNetworkInterfaceKind constructs a NetworkInterfaceKind wrapping a concrete
-// variant value.
-func NewNetworkInterfaceKind(v networkInterfaceKindVariant) NetworkInterfaceKind {
+// NewNetworkInterfaceKind stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewNetworkInterfaceKind(v NetworkInterfaceKindVariant) NetworkInterfaceKind {
+	switch p := v.(type) {
+	case *NetworkInterfaceKindInstance:
+		if p == nil {
+			return NetworkInterfaceKind{}
+		}
+		v = *p
+	case *NetworkInterfaceKindService:
+		if p == nil {
+			return NetworkInterfaceKind{}
+		}
+		v = *p
+	case *NetworkInterfaceKindProbe:
+		if p == nil {
+			return NetworkInterfaceKind{}
+		}
+		v = *p
+	case *NetworkInterfaceKindUnrecognized:
+		if p == nil {
+			return NetworkInterfaceKind{}
+		}
+		v = *p
+	}
 	return NetworkInterfaceKind{value: v}
 }
 
-// Value returns the concrete variant stored inside NetworkInterfaceKind for use
-// in a type switch.
-func (u NetworkInterfaceKind) Value() networkInterfaceKindVariant {
+// Value returns the concrete [NetworkInterfaceKindVariant] value, never a
+// pointer, or nil if unset.
+func (u NetworkInterfaceKind) Value() NetworkInterfaceKindVariant {
 	return u.value
 }
 
-// IsZero reports whether NetworkInterfaceKind holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u NetworkInterfaceKind) IsZero() bool {
 	return u.value == nil
 }
 
+// NetworkInterfaceKindInstance is a variant of [NetworkInterfaceKind].
 // A vNIC attached to a guest instance
 type NetworkInterfaceKindInstance struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (NetworkInterfaceKindInstance) networkInterfaceKindVariant() {}
+func (NetworkInterfaceKindInstance) isNetworkInterfaceKindVariant() {}
 
+// NetworkInterfaceKindService is a variant of [NetworkInterfaceKind].
 // A vNIC associated with an internal service
 type NetworkInterfaceKindService struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (NetworkInterfaceKindService) networkInterfaceKindVariant() {}
+func (NetworkInterfaceKindService) isNetworkInterfaceKindVariant() {}
 
+// NetworkInterfaceKindProbe is a variant of [NetworkInterfaceKind].
 // A vNIC associated with a probe
 type NetworkInterfaceKindProbe struct {
 	ID uuid.UUID `json:"id"`
 }
 
-func (NetworkInterfaceKindProbe) networkInterfaceKindVariant() {}
+func (NetworkInterfaceKindProbe) isNetworkInterfaceKindVariant() {}
 
-// NetworkInterfaceKindUnrecognized represents a NetworkInterfaceKind variant
-// not known to this SDK version.
+// NetworkInterfaceKindUnrecognized preserves the raw JSON of an unknown
+// [NetworkInterfaceKind] variant.
 type NetworkInterfaceKindUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (NetworkInterfaceKindUnrecognized) networkInterfaceKindVariant() {}
+func (NetworkInterfaceKindUnrecognized) isNetworkInterfaceKindVariant() {}
 
-// MarshalJSONTo encodes NetworkInterfaceKind into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [NetworkInterfaceKind] as JSON.
 func (u NetworkInterfaceKind) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value NetworkInterfaceKind")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value NetworkInterfaceKind")
 	case NetworkInterfaceKindInstance:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -5523,8 +6931,7 @@ func (u NetworkInterfaceKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes NetworkInterfaceKind from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [NetworkInterfaceKind] from JSON.
 func (u *NetworkInterfaceKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5565,37 +6972,64 @@ func (u *NetworkInterfaceKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// PhysicalDiskPolicy holds one [PhysicalDiskPolicyVariant]. Use
+// [NewPhysicalDiskPolicy] to construct it.
 // The operator-defined policy of a physical disk.
 type PhysicalDiskPolicy struct {
-	value physicalDiskPolicyVariant
+	value PhysicalDiskPolicyVariant
 }
 
-type physicalDiskPolicyVariant interface {
-	physicalDiskPolicyVariant()
+// PhysicalDiskPolicyVariant is the sealed set of variants for
+// [PhysicalDiskPolicy]:
+//
+//   - [PhysicalDiskPolicyInService]
+//   - [PhysicalDiskPolicyExpunged]
+//   - [PhysicalDiskPolicyUnrecognized]
+type PhysicalDiskPolicyVariant interface {
+	isPhysicalDiskPolicyVariant()
 }
 
-// NewPhysicalDiskPolicy constructs a PhysicalDiskPolicy wrapping a concrete
-// variant value.
-func NewPhysicalDiskPolicy(v physicalDiskPolicyVariant) PhysicalDiskPolicy {
+// NewPhysicalDiskPolicy stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewPhysicalDiskPolicy(v PhysicalDiskPolicyVariant) PhysicalDiskPolicy {
+	switch p := v.(type) {
+	case *PhysicalDiskPolicyInService:
+		if p == nil {
+			return PhysicalDiskPolicy{}
+		}
+		v = *p
+	case *PhysicalDiskPolicyExpunged:
+		if p == nil {
+			return PhysicalDiskPolicy{}
+		}
+		v = *p
+	case *PhysicalDiskPolicyUnrecognized:
+		if p == nil {
+			return PhysicalDiskPolicy{}
+		}
+		v = *p
+	}
 	return PhysicalDiskPolicy{value: v}
 }
 
-// Value returns the concrete variant stored inside PhysicalDiskPolicy for use
-// in a type switch.
-func (u PhysicalDiskPolicy) Value() physicalDiskPolicyVariant {
+// Value returns the concrete [PhysicalDiskPolicyVariant] value, never a
+// pointer, or nil if unset.
+func (u PhysicalDiskPolicy) Value() PhysicalDiskPolicyVariant {
 	return u.value
 }
 
-// IsZero reports whether PhysicalDiskPolicy holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u PhysicalDiskPolicy) IsZero() bool {
 	return u.value == nil
 }
 
+// PhysicalDiskPolicyInService is a variant of [PhysicalDiskPolicy].
 // The operator has indicated that the disk is in-service.
 type PhysicalDiskPolicyInService struct{}
 
-func (PhysicalDiskPolicyInService) physicalDiskPolicyVariant() {}
+func (PhysicalDiskPolicyInService) isPhysicalDiskPolicyVariant() {}
 
+// PhysicalDiskPolicyExpunged is a variant of [PhysicalDiskPolicy].
 // The operator has indicated that the disk has been permanently removed from
 // service.
 //
@@ -5606,24 +7040,22 @@ func (PhysicalDiskPolicyInService) physicalDiskPolicyVariant() {}
 // An expunged disk is always non-provisionable.
 type PhysicalDiskPolicyExpunged struct{}
 
-func (PhysicalDiskPolicyExpunged) physicalDiskPolicyVariant() {}
+func (PhysicalDiskPolicyExpunged) isPhysicalDiskPolicyVariant() {}
 
-// PhysicalDiskPolicyUnrecognized represents a PhysicalDiskPolicy variant not
-// known to this SDK version.
+// PhysicalDiskPolicyUnrecognized preserves the raw JSON of an unknown
+// [PhysicalDiskPolicy] variant.
 type PhysicalDiskPolicyUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (PhysicalDiskPolicyUnrecognized) physicalDiskPolicyVariant() {}
+func (PhysicalDiskPolicyUnrecognized) isPhysicalDiskPolicyVariant() {}
 
-// MarshalJSONTo encodes PhysicalDiskPolicy into JSON using its "kind"
-// discriminator.
+// MarshalJSONTo encodes [PhysicalDiskPolicy] as JSON.
 func (u PhysicalDiskPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value PhysicalDiskPolicy")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value PhysicalDiskPolicy")
 	case PhysicalDiskPolicyInService:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"kind"`
@@ -5642,8 +7074,7 @@ func (u PhysicalDiskPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PhysicalDiskPolicy from JSON using its "kind"
-// discriminator.
+// UnmarshalJSONFrom decodes [PhysicalDiskPolicy] from JSON.
 func (u *PhysicalDiskPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5670,39 +7101,66 @@ func (u *PhysicalDiskPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// PoolSelector holds one [PoolSelectorVariant]. Use [NewPoolSelector] to
+// construct it.
 // Specify which IP or external subnet pool to allocate from.
 type PoolSelector struct {
-	value poolSelectorVariant
+	value PoolSelectorVariant
 }
 
-type poolSelectorVariant interface {
-	poolSelectorVariant()
+// PoolSelectorVariant is the sealed set of variants for [PoolSelector]:
+//
+//   - [PoolSelectorExplicit]
+//   - [PoolSelectorAuto]
+//   - [PoolSelectorUnrecognized]
+type PoolSelectorVariant interface {
+	isPoolSelectorVariant()
 }
 
-// NewPoolSelector constructs a PoolSelector wrapping a concrete variant value.
-func NewPoolSelector(v poolSelectorVariant) PoolSelector {
+// NewPoolSelector stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewPoolSelector(v PoolSelectorVariant) PoolSelector {
+	switch p := v.(type) {
+	case *PoolSelectorExplicit:
+		if p == nil {
+			return PoolSelector{}
+		}
+		v = *p
+	case *PoolSelectorAuto:
+		if p == nil {
+			return PoolSelector{}
+		}
+		v = *p
+	case *PoolSelectorUnrecognized:
+		if p == nil {
+			return PoolSelector{}
+		}
+		v = *p
+	}
 	return PoolSelector{value: v}
 }
 
-// Value returns the concrete variant stored inside PoolSelector for use in a
-// type switch.
-func (u PoolSelector) Value() poolSelectorVariant {
+// Value returns the concrete [PoolSelectorVariant] value, never a pointer, or
+// nil if unset.
+func (u PoolSelector) Value() PoolSelectorVariant {
 	return u.value
 }
 
-// IsZero reports whether PoolSelector holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u PoolSelector) IsZero() bool {
 	return u.value == nil
 }
 
+// PoolSelectorExplicit is a variant of [PoolSelector].
 // Use the specified pool by name or ID.
 type PoolSelectorExplicit struct {
 	// The pool to allocate from.
 	Pool NameOrID `json:"pool"`
 }
 
-func (PoolSelectorExplicit) poolSelectorVariant() {}
+func (PoolSelectorExplicit) isPoolSelectorVariant() {}
 
+// PoolSelectorAuto is a variant of [PoolSelector].
 // Use the default pool for the silo.
 type PoolSelectorAuto struct {
 	// IP version to use when multiple default pools exist. Required if both IPv4
@@ -5710,23 +7168,22 @@ type PoolSelectorAuto struct {
 	IPVersion *IPVersion `json:"ip_version,omitzero"`
 }
 
-func (PoolSelectorAuto) poolSelectorVariant() {}
+func (PoolSelectorAuto) isPoolSelectorVariant() {}
 
-// PoolSelectorUnrecognized represents a PoolSelector variant not known to this
-// SDK version.
+// PoolSelectorUnrecognized preserves the raw JSON of an unknown [PoolSelector]
+// variant.
 type PoolSelectorUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (PoolSelectorUnrecognized) poolSelectorVariant() {}
+func (PoolSelectorUnrecognized) isPoolSelectorVariant() {}
 
-// MarshalJSONTo encodes PoolSelector into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [PoolSelector] as JSON.
 func (u PoolSelector) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value PoolSelector")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value PoolSelector")
 	case PoolSelectorExplicit:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -5747,8 +7204,7 @@ func (u PoolSelector) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PoolSelector from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [PoolSelector] from JSON.
 func (u *PoolSelector) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5783,46 +7239,79 @@ func (u *PoolSelector) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// PrivateIPConfig holds one [PrivateIPConfigVariant]. Use [NewPrivateIPConfig]
+// to construct it.
 // VPC-private IP address configuration for a network interface.
 type PrivateIPConfig struct {
-	value privateIPConfigVariant
+	value PrivateIPConfigVariant
 }
 
-type privateIPConfigVariant interface {
-	privateIPConfigVariant()
+// PrivateIPConfigVariant is the sealed set of variants for [PrivateIPConfig]:
+//
+//   - [PrivateIPConfigV4]
+//   - [PrivateIPConfigV6]
+//   - [PrivateIPConfigDualStack]
+//   - [PrivateIPConfigUnrecognized]
+type PrivateIPConfigVariant interface {
+	isPrivateIPConfigVariant()
 }
 
-// NewPrivateIPConfig constructs a PrivateIPConfig wrapping a concrete variant
-// value.
-func NewPrivateIPConfig(v privateIPConfigVariant) PrivateIPConfig {
+// NewPrivateIPConfig stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewPrivateIPConfig(v PrivateIPConfigVariant) PrivateIPConfig {
+	switch p := v.(type) {
+	case *PrivateIPConfigV4:
+		if p == nil {
+			return PrivateIPConfig{}
+		}
+		v = *p
+	case *PrivateIPConfigV6:
+		if p == nil {
+			return PrivateIPConfig{}
+		}
+		v = *p
+	case *PrivateIPConfigDualStack:
+		if p == nil {
+			return PrivateIPConfig{}
+		}
+		v = *p
+	case *PrivateIPConfigUnrecognized:
+		if p == nil {
+			return PrivateIPConfig{}
+		}
+		v = *p
+	}
 	return PrivateIPConfig{value: v}
 }
 
-// Value returns the concrete variant stored inside PrivateIPConfig for use in a
-// type switch.
-func (u PrivateIPConfig) Value() privateIPConfigVariant {
+// Value returns the concrete [PrivateIPConfigVariant] value, never a pointer,
+// or nil if unset.
+func (u PrivateIPConfig) Value() PrivateIPConfigVariant {
 	return u.value
 }
 
-// IsZero reports whether PrivateIPConfig holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u PrivateIPConfig) IsZero() bool {
 	return u.value == nil
 }
 
+// PrivateIPConfigV4 is a variant of [PrivateIPConfig].
 // The interface has only an IPv4 configuration.
 type PrivateIPConfigV4 struct {
 	Value PrivateIPv4Config
 }
 
-func (PrivateIPConfigV4) privateIPConfigVariant() {}
+func (PrivateIPConfigV4) isPrivateIPConfigVariant() {}
 
+// PrivateIPConfigV6 is a variant of [PrivateIPConfig].
 // The interface has only an IPv6 configuration.
 type PrivateIPConfigV6 struct {
 	Value PrivateIPv6Config
 }
 
-func (PrivateIPConfigV6) privateIPConfigVariant() {}
+func (PrivateIPConfigV6) isPrivateIPConfigVariant() {}
 
+// PrivateIPConfigDualStack is a variant of [PrivateIPConfig].
 // The interface is dual-stack.
 type PrivateIPConfigDualStack struct {
 	// The interface's IPv4 configuration.
@@ -5831,24 +7320,22 @@ type PrivateIPConfigDualStack struct {
 	V6 PrivateIPv6Config `json:"v6"`
 }
 
-func (PrivateIPConfigDualStack) privateIPConfigVariant() {}
+func (PrivateIPConfigDualStack) isPrivateIPConfigVariant() {}
 
-// PrivateIPConfigUnrecognized represents a PrivateIPConfig variant not known to
-// this SDK version.
+// PrivateIPConfigUnrecognized preserves the raw JSON of an unknown
+// [PrivateIPConfig] variant.
 type PrivateIPConfigUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (PrivateIPConfigUnrecognized) privateIPConfigVariant() {}
+func (PrivateIPConfigUnrecognized) isPrivateIPConfigVariant() {}
 
-// MarshalJSONTo encodes PrivateIPConfig into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [PrivateIPConfig] as JSON.
 func (u PrivateIPConfig) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPConfig")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPConfig")
 	case PrivateIPConfigV4:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string            `json:"type"`
@@ -5874,8 +7361,7 @@ func (u PrivateIPConfig) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PrivateIPConfig from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [PrivateIPConfig] from JSON.
 func (u *PrivateIPConfig) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5893,99 +7379,130 @@ func (u *PrivateIPConfig) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "v4":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPv4Config `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = PrivateIPConfigV4{Value: wrap.Value}
+		u.value = PrivateIPConfigV4{Value: val.Value}
 	case "v6":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPv6Config `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = PrivateIPConfigV6{Value: wrap.Value}
+		u.value = PrivateIPConfigV6{Value: val.Value}
 	case "dual_stack":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPConfigDualStack `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = wrap.Value
+		u.value = val.Value
 	default:
 		u.value = PrivateIPConfigUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// PrivateIPStack holds one [PrivateIPStackVariant]. Use [NewPrivateIPStack] to
+// construct it.
 // The VPC-private IP stack for a network interface.
 type PrivateIPStack struct {
-	value privateIPStackVariant
+	value PrivateIPStackVariant
 }
 
-type privateIPStackVariant interface {
-	privateIPStackVariant()
+// PrivateIPStackVariant is the sealed set of variants for [PrivateIPStack]:
+//
+//   - [PrivateIPStackV4]
+//   - [PrivateIPStackV6]
+//   - [PrivateIPStackDualStack]
+//   - [PrivateIPStackUnrecognized]
+type PrivateIPStackVariant interface {
+	isPrivateIPStackVariant()
 }
 
-// NewPrivateIPStack constructs a PrivateIPStack wrapping a concrete variant
-// value.
-func NewPrivateIPStack(v privateIPStackVariant) PrivateIPStack {
+// NewPrivateIPStack stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewPrivateIPStack(v PrivateIPStackVariant) PrivateIPStack {
+	switch p := v.(type) {
+	case *PrivateIPStackV4:
+		if p == nil {
+			return PrivateIPStack{}
+		}
+		v = *p
+	case *PrivateIPStackV6:
+		if p == nil {
+			return PrivateIPStack{}
+		}
+		v = *p
+	case *PrivateIPStackDualStack:
+		if p == nil {
+			return PrivateIPStack{}
+		}
+		v = *p
+	case *PrivateIPStackUnrecognized:
+		if p == nil {
+			return PrivateIPStack{}
+		}
+		v = *p
+	}
 	return PrivateIPStack{value: v}
 }
 
-// Value returns the concrete variant stored inside PrivateIPStack for use in a
-// type switch.
-func (u PrivateIPStack) Value() privateIPStackVariant {
+// Value returns the concrete [PrivateIPStackVariant] value, never a pointer, or
+// nil if unset.
+func (u PrivateIPStack) Value() PrivateIPStackVariant {
 	return u.value
 }
 
-// IsZero reports whether PrivateIPStack holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u PrivateIPStack) IsZero() bool {
 	return u.value == nil
 }
 
+// PrivateIPStackV4 is a variant of [PrivateIPStack].
 // The interface has only an IPv4 stack.
 type PrivateIPStackV4 struct {
 	Value PrivateIPv4Stack
 }
 
-func (PrivateIPStackV4) privateIPStackVariant() {}
+func (PrivateIPStackV4) isPrivateIPStackVariant() {}
 
+// PrivateIPStackV6 is a variant of [PrivateIPStack].
 // The interface has only an IPv6 stack.
 type PrivateIPStackV6 struct {
 	Value PrivateIPv6Stack
 }
 
-func (PrivateIPStackV6) privateIPStackVariant() {}
+func (PrivateIPStackV6) isPrivateIPStackVariant() {}
 
+// PrivateIPStackDualStack is a variant of [PrivateIPStack].
 // The interface is dual-stack IPv4 and IPv6.
 type PrivateIPStackDualStack struct {
 	V4 PrivateIPv4Stack `json:"v4"`
 	V6 PrivateIPv6Stack `json:"v6"`
 }
 
-func (PrivateIPStackDualStack) privateIPStackVariant() {}
+func (PrivateIPStackDualStack) isPrivateIPStackVariant() {}
 
-// PrivateIPStackUnrecognized represents a PrivateIPStack variant not known to
-// this SDK version.
+// PrivateIPStackUnrecognized preserves the raw JSON of an unknown
+// [PrivateIPStack] variant.
 type PrivateIPStackUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (PrivateIPStackUnrecognized) privateIPStackVariant() {}
+func (PrivateIPStackUnrecognized) isPrivateIPStackVariant() {}
 
-// MarshalJSONTo encodes PrivateIPStack into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [PrivateIPStack] as JSON.
 func (u PrivateIPStack) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPStack")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPStack")
 	case PrivateIPStackV4:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string           `json:"type"`
@@ -6011,8 +7528,7 @@ func (u PrivateIPStack) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PrivateIPStack from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [PrivateIPStack] from JSON.
 func (u *PrivateIPStack) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6030,99 +7546,131 @@ func (u *PrivateIPStack) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "v4":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPv4Stack `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = PrivateIPStackV4{Value: wrap.Value}
+		u.value = PrivateIPStackV4{Value: val.Value}
 	case "v6":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPv6Stack `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = PrivateIPStackV6{Value: wrap.Value}
+		u.value = PrivateIPStackV6{Value: val.Value}
 	case "dual_stack":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPStackDualStack `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = wrap.Value
+		u.value = val.Value
 	default:
 		u.value = PrivateIPStackUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// PrivateIPStackCreate holds one [PrivateIPStackCreateVariant]. Use
+// [NewPrivateIPStackCreate] to construct it.
 // Create parameters for a network interface's IP stack.
 type PrivateIPStackCreate struct {
-	value privateIPStackCreateVariant
+	value PrivateIPStackCreateVariant
 }
 
-type privateIPStackCreateVariant interface {
-	privateIPStackCreateVariant()
+// PrivateIPStackCreateVariant is the sealed set of variants for
+// [PrivateIPStackCreate]:
+//
+//   - [PrivateIPStackCreateV4]
+//   - [PrivateIPStackCreateV6]
+//   - [PrivateIPStackCreateDualStack]
+//   - [PrivateIPStackCreateUnrecognized]
+type PrivateIPStackCreateVariant interface {
+	isPrivateIPStackCreateVariant()
 }
 
-// NewPrivateIPStackCreate constructs a PrivateIPStackCreate wrapping a concrete
-// variant value.
-func NewPrivateIPStackCreate(v privateIPStackCreateVariant) PrivateIPStackCreate {
+// NewPrivateIPStackCreate stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewPrivateIPStackCreate(v PrivateIPStackCreateVariant) PrivateIPStackCreate {
+	switch p := v.(type) {
+	case *PrivateIPStackCreateV4:
+		if p == nil {
+			return PrivateIPStackCreate{}
+		}
+		v = *p
+	case *PrivateIPStackCreateV6:
+		if p == nil {
+			return PrivateIPStackCreate{}
+		}
+		v = *p
+	case *PrivateIPStackCreateDualStack:
+		if p == nil {
+			return PrivateIPStackCreate{}
+		}
+		v = *p
+	case *PrivateIPStackCreateUnrecognized:
+		if p == nil {
+			return PrivateIPStackCreate{}
+		}
+		v = *p
+	}
 	return PrivateIPStackCreate{value: v}
 }
 
-// Value returns the concrete variant stored inside PrivateIPStackCreate for use
-// in a type switch.
-func (u PrivateIPStackCreate) Value() privateIPStackCreateVariant {
+// Value returns the concrete [PrivateIPStackCreateVariant] value, never a
+// pointer, or nil if unset.
+func (u PrivateIPStackCreate) Value() PrivateIPStackCreateVariant {
 	return u.value
 }
 
-// IsZero reports whether PrivateIPStackCreate holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u PrivateIPStackCreate) IsZero() bool {
 	return u.value == nil
 }
 
+// PrivateIPStackCreateV4 is a variant of [PrivateIPStackCreate].
 // The interface has only an IPv4 stack.
 type PrivateIPStackCreateV4 struct {
 	Value PrivateIPv4StackCreate
 }
 
-func (PrivateIPStackCreateV4) privateIPStackCreateVariant() {}
+func (PrivateIPStackCreateV4) isPrivateIPStackCreateVariant() {}
 
+// PrivateIPStackCreateV6 is a variant of [PrivateIPStackCreate].
 // The interface has only an IPv6 stack.
 type PrivateIPStackCreateV6 struct {
 	Value PrivateIPv6StackCreate
 }
 
-func (PrivateIPStackCreateV6) privateIPStackCreateVariant() {}
+func (PrivateIPStackCreateV6) isPrivateIPStackCreateVariant() {}
 
+// PrivateIPStackCreateDualStack is a variant of [PrivateIPStackCreate].
 // The interface has both an IPv4 and IPv6 stack.
 type PrivateIPStackCreateDualStack struct {
 	V4 PrivateIPv4StackCreate `json:"v4"`
 	V6 PrivateIPv6StackCreate `json:"v6"`
 }
 
-func (PrivateIPStackCreateDualStack) privateIPStackCreateVariant() {}
+func (PrivateIPStackCreateDualStack) isPrivateIPStackCreateVariant() {}
 
-// PrivateIPStackCreateUnrecognized represents a PrivateIPStackCreate variant
-// not known to this SDK version.
+// PrivateIPStackCreateUnrecognized preserves the raw JSON of an unknown
+// [PrivateIPStackCreate] variant.
 type PrivateIPStackCreateUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (PrivateIPStackCreateUnrecognized) privateIPStackCreateVariant() {}
+func (PrivateIPStackCreateUnrecognized) isPrivateIPStackCreateVariant() {}
 
-// MarshalJSONTo encodes PrivateIPStackCreate into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [PrivateIPStackCreate] as JSON.
 func (u PrivateIPStackCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPStackCreate")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPStackCreate")
 	case PrivateIPStackCreateV4:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string                 `json:"type"`
@@ -6148,8 +7696,7 @@ func (u PrivateIPStackCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PrivateIPStackCreate from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [PrivateIPStackCreate] from JSON.
 func (u *PrivateIPStackCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6167,35 +7714,37 @@ func (u *PrivateIPStackCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "v4":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPv4StackCreate `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = PrivateIPStackCreateV4{Value: wrap.Value}
+		u.value = PrivateIPStackCreateV4{Value: val.Value}
 	case "v6":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPv6StackCreate `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = PrivateIPStackCreateV6{Value: wrap.Value}
+		u.value = PrivateIPStackCreateV6{Value: val.Value}
 	case "dual_stack":
-		var wrap struct {
+		var val struct {
 			Value PrivateIPStackCreateDualStack `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = wrap.Value
+		u.value = val.Value
 	default:
 		u.value = PrivateIPStackCreateUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// RouteDestination holds one [RouteDestinationVariant]. Use
+// [NewRouteDestination] to construct it.
 // A `RouteDestination` is used to match traffic with a routing rule based on
 // the destination of that traffic.
 //
@@ -6203,74 +7752,110 @@ func (u *PrivateIPStackCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 // `RouteDestination`, the corresponding `RouterRoute` applies, and traffic will
 // be forward to the `RouteTarget` for that rule.
 type RouteDestination struct {
-	value routeDestinationVariant
+	value RouteDestinationVariant
 }
 
-type routeDestinationVariant interface {
-	routeDestinationVariant()
+// RouteDestinationVariant is the sealed set of variants for [RouteDestination]:
+//
+//   - [RouteDestinationIP]
+//   - [RouteDestinationIPNet]
+//   - [RouteDestinationVPC]
+//   - [RouteDestinationSubnet]
+//   - [RouteDestinationUnrecognized]
+type RouteDestinationVariant interface {
+	isRouteDestinationVariant()
 }
 
-// NewRouteDestination constructs a RouteDestination wrapping a concrete variant
-// value.
-func NewRouteDestination(v routeDestinationVariant) RouteDestination {
+// NewRouteDestination stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewRouteDestination(v RouteDestinationVariant) RouteDestination {
+	switch p := v.(type) {
+	case *RouteDestinationIP:
+		if p == nil {
+			return RouteDestination{}
+		}
+		v = *p
+	case *RouteDestinationIPNet:
+		if p == nil {
+			return RouteDestination{}
+		}
+		v = *p
+	case *RouteDestinationVPC:
+		if p == nil {
+			return RouteDestination{}
+		}
+		v = *p
+	case *RouteDestinationSubnet:
+		if p == nil {
+			return RouteDestination{}
+		}
+		v = *p
+	case *RouteDestinationUnrecognized:
+		if p == nil {
+			return RouteDestination{}
+		}
+		v = *p
+	}
 	return RouteDestination{value: v}
 }
 
-// Value returns the concrete variant stored inside RouteDestination for use in
-// a type switch.
-func (u RouteDestination) Value() routeDestinationVariant {
+// Value returns the concrete [RouteDestinationVariant] value, never a pointer,
+// or nil if unset.
+func (u RouteDestination) Value() RouteDestinationVariant {
 	return u.value
 }
 
-// IsZero reports whether RouteDestination holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u RouteDestination) IsZero() bool {
 	return u.value == nil
 }
 
+// RouteDestinationIP is a variant of [RouteDestination].
 // Route applies to traffic destined for the specified IP address
 type RouteDestinationIP struct {
 	Value netip.Addr
 }
 
-func (RouteDestinationIP) routeDestinationVariant() {}
+func (RouteDestinationIP) isRouteDestinationVariant() {}
 
+// RouteDestinationIPNet is a variant of [RouteDestination].
 // Route applies to traffic destined for the specified IP subnet
 type RouteDestinationIPNet struct {
 	Value netip.Prefix
 }
 
-func (RouteDestinationIPNet) routeDestinationVariant() {}
+func (RouteDestinationIPNet) isRouteDestinationVariant() {}
 
+// RouteDestinationVPC is a variant of [RouteDestination].
 // Route applies to traffic destined for the specified VPC
 type RouteDestinationVPC struct {
 	Value Name
 }
 
-func (RouteDestinationVPC) routeDestinationVariant() {}
+func (RouteDestinationVPC) isRouteDestinationVariant() {}
 
+// RouteDestinationSubnet is a variant of [RouteDestination].
 // Route applies to traffic destined for the specified VPC subnet
 type RouteDestinationSubnet struct {
 	Value Name
 }
 
-func (RouteDestinationSubnet) routeDestinationVariant() {}
+func (RouteDestinationSubnet) isRouteDestinationVariant() {}
 
-// RouteDestinationUnrecognized represents a RouteDestination variant not known
-// to this SDK version.
+// RouteDestinationUnrecognized preserves the raw JSON of an unknown
+// [RouteDestination] variant.
 type RouteDestinationUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (RouteDestinationUnrecognized) routeDestinationVariant() {}
+func (RouteDestinationUnrecognized) isRouteDestinationVariant() {}
 
-// MarshalJSONTo encodes RouteDestination into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [RouteDestination] as JSON.
 func (u RouteDestination) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value RouteDestination")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value RouteDestination")
 	case RouteDestinationIP:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string     `json:"type"`
@@ -6301,8 +7886,7 @@ func (u RouteDestination) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes RouteDestination from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [RouteDestination] from JSON.
 func (u *RouteDestination) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6320,124 +7904,178 @@ func (u *RouteDestination) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "ip":
-		var wrap struct {
+		var val struct {
 			Value netip.Addr `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteDestinationIP{Value: wrap.Value}
+		u.value = RouteDestinationIP{Value: val.Value}
 	case "ip_net":
-		var wrap struct {
+		var val struct {
 			Value netip.Prefix `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteDestinationIPNet{Value: wrap.Value}
+		u.value = RouteDestinationIPNet{Value: val.Value}
 	case "vpc":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteDestinationVPC{Value: wrap.Value}
+		u.value = RouteDestinationVPC{Value: val.Value}
 	case "subnet":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteDestinationSubnet{Value: wrap.Value}
+		u.value = RouteDestinationSubnet{Value: val.Value}
 	default:
 		u.value = RouteDestinationUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// RouteTarget holds one [RouteTargetVariant]. Use [NewRouteTarget] to construct
+// it.
 // A `RouteTarget` describes the possible locations that traffic matching a
 // route destination can be sent.
 type RouteTarget struct {
-	value routeTargetVariant
+	value RouteTargetVariant
 }
 
-type routeTargetVariant interface {
-	routeTargetVariant()
+// RouteTargetVariant is the sealed set of variants for [RouteTarget]:
+//
+//   - [RouteTargetIP]
+//   - [RouteTargetVPC]
+//   - [RouteTargetSubnet]
+//   - [RouteTargetInstance]
+//   - [RouteTargetInternetGateway]
+//   - [RouteTargetDrop]
+//   - [RouteTargetUnrecognized]
+type RouteTargetVariant interface {
+	isRouteTargetVariant()
 }
 
-// NewRouteTarget constructs a RouteTarget wrapping a concrete variant value.
-func NewRouteTarget(v routeTargetVariant) RouteTarget {
+// NewRouteTarget stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewRouteTarget(v RouteTargetVariant) RouteTarget {
+	switch p := v.(type) {
+	case *RouteTargetIP:
+		if p == nil {
+			return RouteTarget{}
+		}
+		v = *p
+	case *RouteTargetVPC:
+		if p == nil {
+			return RouteTarget{}
+		}
+		v = *p
+	case *RouteTargetSubnet:
+		if p == nil {
+			return RouteTarget{}
+		}
+		v = *p
+	case *RouteTargetInstance:
+		if p == nil {
+			return RouteTarget{}
+		}
+		v = *p
+	case *RouteTargetInternetGateway:
+		if p == nil {
+			return RouteTarget{}
+		}
+		v = *p
+	case *RouteTargetDrop:
+		if p == nil {
+			return RouteTarget{}
+		}
+		v = *p
+	case *RouteTargetUnrecognized:
+		if p == nil {
+			return RouteTarget{}
+		}
+		v = *p
+	}
 	return RouteTarget{value: v}
 }
 
-// Value returns the concrete variant stored inside RouteTarget for use in a
-// type switch.
-func (u RouteTarget) Value() routeTargetVariant {
+// Value returns the concrete [RouteTargetVariant] value, never a pointer, or
+// nil if unset.
+func (u RouteTarget) Value() RouteTargetVariant {
 	return u.value
 }
 
-// IsZero reports whether RouteTarget holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u RouteTarget) IsZero() bool {
 	return u.value == nil
 }
 
+// RouteTargetIP is a variant of [RouteTarget].
 // Forward traffic to a particular IP address.
 type RouteTargetIP struct {
 	Value netip.Addr
 }
 
-func (RouteTargetIP) routeTargetVariant() {}
+func (RouteTargetIP) isRouteTargetVariant() {}
 
+// RouteTargetVPC is a variant of [RouteTarget].
 // Forward traffic to a VPC
 type RouteTargetVPC struct {
 	Value Name
 }
 
-func (RouteTargetVPC) routeTargetVariant() {}
+func (RouteTargetVPC) isRouteTargetVariant() {}
 
+// RouteTargetSubnet is a variant of [RouteTarget].
 // Forward traffic to a VPC Subnet
 type RouteTargetSubnet struct {
 	Value Name
 }
 
-func (RouteTargetSubnet) routeTargetVariant() {}
+func (RouteTargetSubnet) isRouteTargetVariant() {}
 
+// RouteTargetInstance is a variant of [RouteTarget].
 // Forward traffic to a specific instance
 type RouteTargetInstance struct {
 	Value Name
 }
 
-func (RouteTargetInstance) routeTargetVariant() {}
+func (RouteTargetInstance) isRouteTargetVariant() {}
 
+// RouteTargetInternetGateway is a variant of [RouteTarget].
 // Forward traffic to an internet gateway
 type RouteTargetInternetGateway struct {
 	Value Name
 }
 
-func (RouteTargetInternetGateway) routeTargetVariant() {}
+func (RouteTargetInternetGateway) isRouteTargetVariant() {}
 
+// RouteTargetDrop is a variant of [RouteTarget].
 // Drop matching traffic
 type RouteTargetDrop struct{}
 
-func (RouteTargetDrop) routeTargetVariant() {}
+func (RouteTargetDrop) isRouteTargetVariant() {}
 
-// RouteTargetUnrecognized represents a RouteTarget variant not known to this
-// SDK version.
+// RouteTargetUnrecognized preserves the raw JSON of an unknown [RouteTarget]
+// variant.
 type RouteTargetUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (RouteTargetUnrecognized) routeTargetVariant() {}
+func (RouteTargetUnrecognized) isRouteTargetVariant() {}
 
-// MarshalJSONTo encodes RouteTarget into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [RouteTarget] as JSON.
 func (u RouteTarget) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value RouteTarget")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value RouteTarget")
 	case RouteTargetIP:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string     `json:"type"`
@@ -6477,8 +8115,7 @@ func (u RouteTarget) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes RouteTarget from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [RouteTarget] from JSON.
 func (u *RouteTarget) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6496,45 +8133,45 @@ func (u *RouteTarget) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "ip":
-		var wrap struct {
+		var val struct {
 			Value netip.Addr `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteTargetIP{Value: wrap.Value}
+		u.value = RouteTargetIP{Value: val.Value}
 	case "vpc":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteTargetVPC{Value: wrap.Value}
+		u.value = RouteTargetVPC{Value: val.Value}
 	case "subnet":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteTargetSubnet{Value: wrap.Value}
+		u.value = RouteTargetSubnet{Value: val.Value}
 	case "instance":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteTargetInstance{Value: wrap.Value}
+		u.value = RouteTargetInstance{Value: val.Value}
 	case "internet_gateway":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = RouteTargetInternetGateway{Value: wrap.Value}
+		u.value = RouteTargetInternetGateway{Value: val.Value}
 	case "drop":
 		u.value = RouteTargetDrop{}
 	default:
@@ -6543,38 +8180,64 @@ func (u *RouteTarget) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// RouterPeerType holds one [RouterPeerTypeVariant]. Use [NewRouterPeerType] to
+// construct it.
 type RouterPeerType struct {
-	value routerPeerTypeVariant
+	value RouterPeerTypeVariant
 }
 
-type routerPeerTypeVariant interface {
-	routerPeerTypeVariant()
+// RouterPeerTypeVariant is the sealed set of variants for [RouterPeerType]:
+//
+//   - [RouterPeerTypeUnnumbered]
+//   - [RouterPeerTypeNumbered]
+//   - [RouterPeerTypeUnrecognized]
+type RouterPeerTypeVariant interface {
+	isRouterPeerTypeVariant()
 }
 
-// NewRouterPeerType constructs a RouterPeerType wrapping a concrete variant
-// value.
-func NewRouterPeerType(v routerPeerTypeVariant) RouterPeerType {
+// NewRouterPeerType stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewRouterPeerType(v RouterPeerTypeVariant) RouterPeerType {
+	switch p := v.(type) {
+	case *RouterPeerTypeUnnumbered:
+		if p == nil {
+			return RouterPeerType{}
+		}
+		v = *p
+	case *RouterPeerTypeNumbered:
+		if p == nil {
+			return RouterPeerType{}
+		}
+		v = *p
+	case *RouterPeerTypeUnrecognized:
+		if p == nil {
+			return RouterPeerType{}
+		}
+		v = *p
+	}
 	return RouterPeerType{value: v}
 }
 
-// Value returns the concrete variant stored inside RouterPeerType for use in a
-// type switch.
-func (u RouterPeerType) Value() routerPeerTypeVariant {
+// Value returns the concrete [RouterPeerTypeVariant] value, never a pointer, or
+// nil if unset.
+func (u RouterPeerType) Value() RouterPeerTypeVariant {
 	return u.value
 }
 
-// IsZero reports whether RouterPeerType holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u RouterPeerType) IsZero() bool {
 	return u.value == nil
 }
 
+// RouterPeerTypeUnnumbered is a variant of [RouterPeerType].
 type RouterPeerTypeUnnumbered struct {
 	// Router lifetime in seconds for unnumbered BGP peers.
 	RouterLifetime RouterLifetimeConfig `json:"router_lifetime"`
 }
 
-func (RouterPeerTypeUnnumbered) routerPeerTypeVariant() {}
+func (RouterPeerTypeUnnumbered) isRouterPeerTypeVariant() {}
 
+// RouterPeerTypeNumbered is a variant of [RouterPeerType].
 type RouterPeerTypeNumbered struct {
 	// Optional local IP address to bind when establishing outbound TCP connections
 	// to this peer. If `None`, the OS selects the source address.
@@ -6583,24 +8246,22 @@ type RouterPeerTypeNumbered struct {
 	TargetAddr netip.Addr `json:"target_addr"`
 }
 
-func (RouterPeerTypeNumbered) routerPeerTypeVariant() {}
+func (RouterPeerTypeNumbered) isRouterPeerTypeVariant() {}
 
-// RouterPeerTypeUnrecognized represents a RouterPeerType variant not known to
-// this SDK version.
+// RouterPeerTypeUnrecognized preserves the raw JSON of an unknown
+// [RouterPeerType] variant.
 type RouterPeerTypeUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (RouterPeerTypeUnrecognized) routerPeerTypeVariant() {}
+func (RouterPeerTypeUnrecognized) isRouterPeerTypeVariant() {}
 
-// MarshalJSONTo encodes RouterPeerType into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [RouterPeerType] as JSON.
 func (u RouterPeerType) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value RouterPeerType")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value RouterPeerType")
 	case RouterPeerTypeUnnumbered:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -6621,8 +8282,7 @@ func (u RouterPeerType) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes RouterPeerType from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [RouterPeerType] from JSON.
 func (u *RouterPeerType) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6657,6 +8317,8 @@ func (u *RouterPeerType) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// SledExpungePowerOffOutcome holds one [SledExpungePowerOffOutcomeVariant]. Use
+// [NewSledExpungePowerOffOutcome] to construct it.
 // Result of powering off the sled of an expunge request
 //
 // The system powers a sled off before it expunges the sled. It first looks in
@@ -6669,30 +8331,61 @@ func (u *RouterPeerType) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 // `not_found` names the cubby the sled was last known to be in, if there is
 // one.
 type SledExpungePowerOffOutcome struct {
-	value sledExpungePowerOffOutcomeVariant
+	value SledExpungePowerOffOutcomeVariant
 }
 
-type sledExpungePowerOffOutcomeVariant interface {
-	sledExpungePowerOffOutcomeVariant()
+// SledExpungePowerOffOutcomeVariant is the sealed set of variants for
+// [SledExpungePowerOffOutcome]:
+//
+//   - [SledExpungePowerOffOutcomePoweredOff]
+//   - [SledExpungePowerOffOutcomeAlreadyOff]
+//   - [SledExpungePowerOffOutcomeNotFound]
+//   - [SledExpungePowerOffOutcomeUnrecognized]
+type SledExpungePowerOffOutcomeVariant interface {
+	isSledExpungePowerOffOutcomeVariant()
 }
 
-// NewSledExpungePowerOffOutcome constructs a SledExpungePowerOffOutcome
-// wrapping a concrete variant value.
-func NewSledExpungePowerOffOutcome(v sledExpungePowerOffOutcomeVariant) SledExpungePowerOffOutcome {
+// NewSledExpungePowerOffOutcome stores v by value. A nil argument or nil
+// variant pointer produces the zero value.
+func NewSledExpungePowerOffOutcome(v SledExpungePowerOffOutcomeVariant) SledExpungePowerOffOutcome {
+	switch p := v.(type) {
+	case *SledExpungePowerOffOutcomePoweredOff:
+		if p == nil {
+			return SledExpungePowerOffOutcome{}
+		}
+		v = *p
+	case *SledExpungePowerOffOutcomeAlreadyOff:
+		if p == nil {
+			return SledExpungePowerOffOutcome{}
+		}
+		v = *p
+	case *SledExpungePowerOffOutcomeNotFound:
+		if p == nil {
+			return SledExpungePowerOffOutcome{}
+		}
+		v = *p
+	case *SledExpungePowerOffOutcomeUnrecognized:
+		if p == nil {
+			return SledExpungePowerOffOutcome{}
+		}
+		v = *p
+	}
 	return SledExpungePowerOffOutcome{value: v}
 }
 
-// Value returns the concrete variant stored inside SledExpungePowerOffOutcome
-// for use in a type switch.
-func (u SledExpungePowerOffOutcome) Value() sledExpungePowerOffOutcomeVariant {
+// Value returns the concrete [SledExpungePowerOffOutcomeVariant] value, never a
+// pointer, or nil if unset.
+func (u SledExpungePowerOffOutcome) Value() SledExpungePowerOffOutcomeVariant {
 	return u.value
 }
 
-// IsZero reports whether SledExpungePowerOffOutcome holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u SledExpungePowerOffOutcome) IsZero() bool {
 	return u.value == nil
 }
 
+// SledExpungePowerOffOutcomePoweredOff is a variant of
+// [SledExpungePowerOffOutcome].
 // The sled was found powered on in its cubby, and the system powered it off
 // through Ignition.
 type SledExpungePowerOffOutcomePoweredOff struct {
@@ -6700,16 +8393,20 @@ type SledExpungePowerOffOutcomePoweredOff struct {
 	Cubby SledExpungeCubby `json:"cubby"`
 }
 
-func (SledExpungePowerOffOutcomePoweredOff) sledExpungePowerOffOutcomeVariant() {}
+func (SledExpungePowerOffOutcomePoweredOff) isSledExpungePowerOffOutcomeVariant() {}
 
+// SledExpungePowerOffOutcomeAlreadyOff is a variant of
+// [SledExpungePowerOffOutcome].
 // The sled was found in its cubby, already powered off, so nothing was done.
 type SledExpungePowerOffOutcomeAlreadyOff struct {
 	// The sled's cubby
 	Cubby SledExpungeCubby `json:"cubby"`
 }
 
-func (SledExpungePowerOffOutcomeAlreadyOff) sledExpungePowerOffOutcomeVariant() {}
+func (SledExpungePowerOffOutcomeAlreadyOff) isSledExpungePowerOffOutcomeVariant() {}
 
+// SledExpungePowerOffOutcomeNotFound is a variant of
+// [SledExpungePowerOffOutcome].
 // The sled was not found in its last known cubby, or powered on in any sled
 // cubby in the rack, so nothing was done.
 //
@@ -6722,24 +8419,22 @@ type SledExpungePowerOffOutcomeNotFound struct {
 	LastKnownCubby *SledExpungeCubby `json:"last_known_cubby,omitzero"`
 }
 
-func (SledExpungePowerOffOutcomeNotFound) sledExpungePowerOffOutcomeVariant() {}
+func (SledExpungePowerOffOutcomeNotFound) isSledExpungePowerOffOutcomeVariant() {}
 
-// SledExpungePowerOffOutcomeUnrecognized represents a
-// SledExpungePowerOffOutcome variant not known to this SDK version.
+// SledExpungePowerOffOutcomeUnrecognized preserves the raw JSON of an unknown
+// [SledExpungePowerOffOutcome] variant.
 type SledExpungePowerOffOutcomeUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (SledExpungePowerOffOutcomeUnrecognized) sledExpungePowerOffOutcomeVariant() {}
+func (SledExpungePowerOffOutcomeUnrecognized) isSledExpungePowerOffOutcomeVariant() {}
 
-// MarshalJSONTo encodes SledExpungePowerOffOutcome into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [SledExpungePowerOffOutcome] as JSON.
 func (u SledExpungePowerOffOutcome) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungePowerOffOutcome")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungePowerOffOutcome")
 	case SledExpungePowerOffOutcomePoweredOff:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -6765,8 +8460,7 @@ func (u SledExpungePowerOffOutcome) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes SledExpungePowerOffOutcome from JSON using its
-// "type" discriminator.
+// UnmarshalJSONFrom decodes [SledExpungePowerOffOutcome] from JSON.
 func (u *SledExpungePowerOffOutcome) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6807,33 +8501,60 @@ func (u *SledExpungePowerOffOutcome) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return nil
 }
 
+// SledExpungePowerOffProgress holds one [SledExpungePowerOffProgressVariant].
+// Use [NewSledExpungePowerOffProgress] to construct it.
 // For a failed request, whether the power-off step finished before the request
 // failed
 type SledExpungePowerOffProgress struct {
-	value sledExpungePowerOffProgressVariant
+	value SledExpungePowerOffProgressVariant
 }
 
-type sledExpungePowerOffProgressVariant interface {
-	sledExpungePowerOffProgressVariant()
+// SledExpungePowerOffProgressVariant is the sealed set of variants for
+// [SledExpungePowerOffProgress]:
+//
+//   - [SledExpungePowerOffProgressPending]
+//   - [SledExpungePowerOffProgressSettled]
+//   - [SledExpungePowerOffProgressUnrecognized]
+type SledExpungePowerOffProgressVariant interface {
+	isSledExpungePowerOffProgressVariant()
 }
 
-// NewSledExpungePowerOffProgress constructs a SledExpungePowerOffProgress
-// wrapping a concrete variant value.
-func NewSledExpungePowerOffProgress(v sledExpungePowerOffProgressVariant) SledExpungePowerOffProgress {
+// NewSledExpungePowerOffProgress stores v by value. A nil argument or nil
+// variant pointer produces the zero value.
+func NewSledExpungePowerOffProgress(v SledExpungePowerOffProgressVariant) SledExpungePowerOffProgress {
+	switch p := v.(type) {
+	case *SledExpungePowerOffProgressPending:
+		if p == nil {
+			return SledExpungePowerOffProgress{}
+		}
+		v = *p
+	case *SledExpungePowerOffProgressSettled:
+		if p == nil {
+			return SledExpungePowerOffProgress{}
+		}
+		v = *p
+	case *SledExpungePowerOffProgressUnrecognized:
+		if p == nil {
+			return SledExpungePowerOffProgress{}
+		}
+		v = *p
+	}
 	return SledExpungePowerOffProgress{value: v}
 }
 
-// Value returns the concrete variant stored inside SledExpungePowerOffProgress
-// for use in a type switch.
-func (u SledExpungePowerOffProgress) Value() sledExpungePowerOffProgressVariant {
+// Value returns the concrete [SledExpungePowerOffProgressVariant] value, never
+// a pointer, or nil if unset.
+func (u SledExpungePowerOffProgress) Value() SledExpungePowerOffProgressVariant {
 	return u.value
 }
 
-// IsZero reports whether SledExpungePowerOffProgress holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u SledExpungePowerOffProgress) IsZero() bool {
 	return u.value == nil
 }
 
+// SledExpungePowerOffProgressPending is a variant of
+// [SledExpungePowerOffProgress].
 // The request failed before the power-off step finished.
 //
 // The system had not finished powering the sled off, so the sled may still be
@@ -6845,32 +8566,32 @@ type SledExpungePowerOffProgressPending struct {
 	Cubby *SledExpungeCubby `json:"cubby,omitzero"`
 }
 
-func (SledExpungePowerOffProgressPending) sledExpungePowerOffProgressVariant() {}
+func (SledExpungePowerOffProgressPending) isSledExpungePowerOffProgressVariant() {}
 
+// SledExpungePowerOffProgressSettled is a variant of
+// [SledExpungePowerOffProgress].
 // The power-off step finished before the request failed.
 type SledExpungePowerOffProgressSettled struct {
 	// Result of powering the sled off
 	Outcome SledExpungePowerOffOutcome `json:"outcome"`
 }
 
-func (SledExpungePowerOffProgressSettled) sledExpungePowerOffProgressVariant() {}
+func (SledExpungePowerOffProgressSettled) isSledExpungePowerOffProgressVariant() {}
 
-// SledExpungePowerOffProgressUnrecognized represents a
-// SledExpungePowerOffProgress variant not known to this SDK version.
+// SledExpungePowerOffProgressUnrecognized preserves the raw JSON of an unknown
+// [SledExpungePowerOffProgress] variant.
 type SledExpungePowerOffProgressUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (SledExpungePowerOffProgressUnrecognized) sledExpungePowerOffProgressVariant() {}
+func (SledExpungePowerOffProgressUnrecognized) isSledExpungePowerOffProgressVariant() {}
 
-// MarshalJSONTo encodes SledExpungePowerOffProgress into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [SledExpungePowerOffProgress] as JSON.
 func (u SledExpungePowerOffProgress) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungePowerOffProgress")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungePowerOffProgress")
 	case SledExpungePowerOffProgressPending:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -6891,8 +8612,7 @@ func (u SledExpungePowerOffProgress) MarshalJSONTo(enc *jsontext.Encoder) error 
 	}
 }
 
-// UnmarshalJSONFrom decodes SledExpungePowerOffProgress from JSON using its
-// "type" discriminator.
+// UnmarshalJSONFrom decodes [SledExpungePowerOffProgress] from JSON.
 func (u *SledExpungePowerOffProgress) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6927,6 +8647,8 @@ func (u *SledExpungePowerOffProgress) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 	return nil
 }
 
+// SledExpungeRequestState holds one [SledExpungeRequestStateVariant]. Use
+// [NewSledExpungeRequestState] to construct it.
 // State of a sled expunge request, with the details specific to that state
 //
 // A request starts in `waiting_for_rack_membership_change`, and then moves
@@ -6934,30 +8656,79 @@ func (u *SledExpungePowerOffProgress) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 // as `aborted` or `failed`. The `done`, `aborted` and `failed` states are
 // final.
 type SledExpungeRequestState struct {
-	value sledExpungeRequestStateVariant
+	value SledExpungeRequestStateVariant
 }
 
-type sledExpungeRequestStateVariant interface {
-	sledExpungeRequestStateVariant()
+// SledExpungeRequestStateVariant is the sealed set of variants for
+// [SledExpungeRequestState]:
+//
+//   - [SledExpungeRequestStateWaitingForRackMembershipChange]
+//   - [SledExpungeRequestStatePoweringOff]
+//   - [SledExpungeRequestStateExpunging]
+//   - [SledExpungeRequestStateDone]
+//   - [SledExpungeRequestStateAborted]
+//   - [SledExpungeRequestStateFailed]
+//   - [SledExpungeRequestStateUnrecognized]
+type SledExpungeRequestStateVariant interface {
+	isSledExpungeRequestStateVariant()
 }
 
-// NewSledExpungeRequestState constructs a SledExpungeRequestState wrapping a
-// concrete variant value.
-func NewSledExpungeRequestState(v sledExpungeRequestStateVariant) SledExpungeRequestState {
+// NewSledExpungeRequestState stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewSledExpungeRequestState(v SledExpungeRequestStateVariant) SledExpungeRequestState {
+	switch p := v.(type) {
+	case *SledExpungeRequestStateWaitingForRackMembershipChange:
+		if p == nil {
+			return SledExpungeRequestState{}
+		}
+		v = *p
+	case *SledExpungeRequestStatePoweringOff:
+		if p == nil {
+			return SledExpungeRequestState{}
+		}
+		v = *p
+	case *SledExpungeRequestStateExpunging:
+		if p == nil {
+			return SledExpungeRequestState{}
+		}
+		v = *p
+	case *SledExpungeRequestStateDone:
+		if p == nil {
+			return SledExpungeRequestState{}
+		}
+		v = *p
+	case *SledExpungeRequestStateAborted:
+		if p == nil {
+			return SledExpungeRequestState{}
+		}
+		v = *p
+	case *SledExpungeRequestStateFailed:
+		if p == nil {
+			return SledExpungeRequestState{}
+		}
+		v = *p
+	case *SledExpungeRequestStateUnrecognized:
+		if p == nil {
+			return SledExpungeRequestState{}
+		}
+		v = *p
+	}
 	return SledExpungeRequestState{value: v}
 }
 
-// Value returns the concrete variant stored inside SledExpungeRequestState for
-// use in a type switch.
-func (u SledExpungeRequestState) Value() sledExpungeRequestStateVariant {
+// Value returns the concrete [SledExpungeRequestStateVariant] value, never a
+// pointer, or nil if unset.
+func (u SledExpungeRequestState) Value() SledExpungeRequestStateVariant {
 	return u.value
 }
 
-// IsZero reports whether SledExpungeRequestState holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u SledExpungeRequestState) IsZero() bool {
 	return u.value == nil
 }
 
+// SledExpungeRequestStateWaitingForRackMembershipChange is a variant of
+// [SledExpungeRequestState].
 // The request is waiting for the rack membership change that removes the sled
 // to start committing.
 //
@@ -6978,8 +8749,9 @@ type SledExpungeRequestStateWaitingForRackMembershipChange struct {
 	LastError *string `json:"last_error,omitzero"`
 }
 
-func (SledExpungeRequestStateWaitingForRackMembershipChange) sledExpungeRequestStateVariant() {}
+func (SledExpungeRequestStateWaitingForRackMembershipChange) isSledExpungeRequestStateVariant() {}
 
+// SledExpungeRequestStatePoweringOff is a variant of [SledExpungeRequestState].
 // The rack membership change that removes the sled has started committing, and
 // the system is powering the sled off.
 type SledExpungeRequestStatePoweringOff struct {
@@ -6995,8 +8767,9 @@ type SledExpungeRequestStatePoweringOff struct {
 	LastError *string `json:"last_error,omitzero"`
 }
 
-func (SledExpungeRequestStatePoweringOff) sledExpungeRequestStateVariant() {}
+func (SledExpungeRequestStatePoweringOff) isSledExpungeRequestStateVariant() {}
 
+// SledExpungeRequestStateExpunging is a variant of [SledExpungeRequestState].
 // The power-off step has finished, and the system is marking the sled and its
 // physical disks as expunged.
 type SledExpungeRequestStateExpunging struct {
@@ -7009,8 +8782,9 @@ type SledExpungeRequestStateExpunging struct {
 	PowerOff SledExpungePowerOffOutcome `json:"power_off"`
 }
 
-func (SledExpungeRequestStateExpunging) sledExpungeRequestStateVariant() {}
+func (SledExpungeRequestStateExpunging) isSledExpungeRequestStateVariant() {}
 
+// SledExpungeRequestStateDone is a variant of [SledExpungeRequestState].
 // The sled and its physical disks have been marked as expunged.
 //
 // Recovery from the expungement may not have finished yet. When automatic
@@ -7023,8 +8797,9 @@ type SledExpungeRequestStateDone struct {
 	TimeCompleted time.Time `json:"time_completed"`
 }
 
-func (SledExpungeRequestStateDone) sledExpungeRequestStateVariant() {}
+func (SledExpungeRequestStateDone) isSledExpungeRequestStateVariant() {}
 
+// SledExpungeRequestStateAborted is a variant of [SledExpungeRequestState].
 // The request was aborted.
 //
 // An operator aborted the rack membership change that would have removed the
@@ -7046,8 +8821,9 @@ type SledExpungeRequestStateAborted struct {
 	TimeCompleted time.Time `json:"time_completed"`
 }
 
-func (SledExpungeRequestStateAborted) sledExpungeRequestStateVariant() {}
+func (SledExpungeRequestStateAborted) isSledExpungeRequestStateVariant() {}
 
+// SledExpungeRequestStateFailed is a variant of [SledExpungeRequestState].
 // The request can't continue, because the system found a problem that it can't
 // handle on its own.
 //
@@ -7069,24 +8845,22 @@ type SledExpungeRequestStateFailed struct {
 	TimeCompleted time.Time `json:"time_completed"`
 }
 
-func (SledExpungeRequestStateFailed) sledExpungeRequestStateVariant() {}
+func (SledExpungeRequestStateFailed) isSledExpungeRequestStateVariant() {}
 
-// SledExpungeRequestStateUnrecognized represents a SledExpungeRequestState
-// variant not known to this SDK version.
+// SledExpungeRequestStateUnrecognized preserves the raw JSON of an unknown
+// [SledExpungeRequestState] variant.
 type SledExpungeRequestStateUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (SledExpungeRequestStateUnrecognized) sledExpungeRequestStateVariant() {}
+func (SledExpungeRequestStateUnrecognized) isSledExpungeRequestStateVariant() {}
 
-// MarshalJSONTo encodes SledExpungeRequestState into JSON using its "state"
-// discriminator.
+// MarshalJSONTo encodes [SledExpungeRequestState] as JSON.
 func (u SledExpungeRequestState) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungeRequestState")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungeRequestState")
 	case SledExpungeRequestStateWaitingForRackMembershipChange:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"state"`
@@ -7127,8 +8901,7 @@ func (u SledExpungeRequestState) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes SledExpungeRequestState from JSON using its "state"
-// discriminator.
+// UnmarshalJSONFrom decodes [SledExpungeRequestState] from JSON.
 func (u *SledExpungeRequestState) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7187,39 +8960,66 @@ func (u *SledExpungeRequestState) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return nil
 }
 
+// SledPolicy holds one [SledPolicyVariant]. Use [NewSledPolicy] to construct
+// it.
 // The operator-defined policy of a sled.
 type SledPolicy struct {
-	value sledPolicyVariant
+	value SledPolicyVariant
 }
 
-type sledPolicyVariant interface {
-	sledPolicyVariant()
+// SledPolicyVariant is the sealed set of variants for [SledPolicy]:
+//
+//   - [SledPolicyInService]
+//   - [SledPolicyExpunged]
+//   - [SledPolicyUnrecognized]
+type SledPolicyVariant interface {
+	isSledPolicyVariant()
 }
 
-// NewSledPolicy constructs a SledPolicy wrapping a concrete variant value.
-func NewSledPolicy(v sledPolicyVariant) SledPolicy {
+// NewSledPolicy stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewSledPolicy(v SledPolicyVariant) SledPolicy {
+	switch p := v.(type) {
+	case *SledPolicyInService:
+		if p == nil {
+			return SledPolicy{}
+		}
+		v = *p
+	case *SledPolicyExpunged:
+		if p == nil {
+			return SledPolicy{}
+		}
+		v = *p
+	case *SledPolicyUnrecognized:
+		if p == nil {
+			return SledPolicy{}
+		}
+		v = *p
+	}
 	return SledPolicy{value: v}
 }
 
-// Value returns the concrete variant stored inside SledPolicy for use in a type
-// switch.
-func (u SledPolicy) Value() sledPolicyVariant {
+// Value returns the concrete [SledPolicyVariant] value, never a pointer, or nil
+// if unset.
+func (u SledPolicy) Value() SledPolicyVariant {
 	return u.value
 }
 
-// IsZero reports whether SledPolicy holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u SledPolicy) IsZero() bool {
 	return u.value == nil
 }
 
+// SledPolicyInService is a variant of [SledPolicy].
 // The operator has indicated that the sled is in-service.
 type SledPolicyInService struct {
 	// Determines whether new resources can be provisioned onto the sled.
 	ProvisionPolicy SledProvisionPolicy `json:"provision_policy"`
 }
 
-func (SledPolicyInService) sledPolicyVariant() {}
+func (SledPolicyInService) isSledPolicyVariant() {}
 
+// SledPolicyExpunged is a variant of [SledPolicy].
 // The operator has indicated that the sled has been permanently removed from
 // service.
 //
@@ -7230,23 +9030,22 @@ func (SledPolicyInService) sledPolicyVariant() {}
 // An expunged sled is always non-provisionable.
 type SledPolicyExpunged struct{}
 
-func (SledPolicyExpunged) sledPolicyVariant() {}
+func (SledPolicyExpunged) isSledPolicyVariant() {}
 
-// SledPolicyUnrecognized represents a SledPolicy variant not known to this SDK
-// version.
+// SledPolicyUnrecognized preserves the raw JSON of an unknown [SledPolicy]
+// variant.
 type SledPolicyUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (SledPolicyUnrecognized) sledPolicyVariant() {}
+func (SledPolicyUnrecognized) isSledPolicyVariant() {}
 
-// MarshalJSONTo encodes SledPolicy into JSON using its "kind" discriminator.
+// MarshalJSONTo encodes [SledPolicy] as JSON.
 func (u SledPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value SledPolicy")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value SledPolicy")
 	case SledPolicyInService:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"kind"`
@@ -7266,8 +9065,7 @@ func (u SledPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes SledPolicy from JSON using its "kind"
-// discriminator.
+// UnmarshalJSONFrom decodes [SledPolicy] from JSON.
 func (u *SledPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7298,38 +9096,71 @@ func (u *SledPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// SwitchInterfaceKind holds one [SwitchInterfaceKindVariant]. Use
+// [NewSwitchInterfaceKind] to construct it.
 // Indicates the kind for a switch interface.
 type SwitchInterfaceKind struct {
-	value switchInterfaceKindVariant
+	value SwitchInterfaceKindVariant
 }
 
-type switchInterfaceKindVariant interface {
-	switchInterfaceKindVariant()
+// SwitchInterfaceKindVariant is the sealed set of variants for
+// [SwitchInterfaceKind]:
+//
+//   - [SwitchInterfaceKindPrimary]
+//   - [SwitchInterfaceKindVLAN]
+//   - [SwitchInterfaceKindLoopback]
+//   - [SwitchInterfaceKindUnrecognized]
+type SwitchInterfaceKindVariant interface {
+	isSwitchInterfaceKindVariant()
 }
 
-// NewSwitchInterfaceKind constructs a SwitchInterfaceKind wrapping a concrete
-// variant value.
-func NewSwitchInterfaceKind(v switchInterfaceKindVariant) SwitchInterfaceKind {
+// NewSwitchInterfaceKind stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewSwitchInterfaceKind(v SwitchInterfaceKindVariant) SwitchInterfaceKind {
+	switch p := v.(type) {
+	case *SwitchInterfaceKindPrimary:
+		if p == nil {
+			return SwitchInterfaceKind{}
+		}
+		v = *p
+	case *SwitchInterfaceKindVLAN:
+		if p == nil {
+			return SwitchInterfaceKind{}
+		}
+		v = *p
+	case *SwitchInterfaceKindLoopback:
+		if p == nil {
+			return SwitchInterfaceKind{}
+		}
+		v = *p
+	case *SwitchInterfaceKindUnrecognized:
+		if p == nil {
+			return SwitchInterfaceKind{}
+		}
+		v = *p
+	}
 	return SwitchInterfaceKind{value: v}
 }
 
-// Value returns the concrete variant stored inside SwitchInterfaceKind for use
-// in a type switch.
-func (u SwitchInterfaceKind) Value() switchInterfaceKindVariant {
+// Value returns the concrete [SwitchInterfaceKindVariant] value, never a
+// pointer, or nil if unset.
+func (u SwitchInterfaceKind) Value() SwitchInterfaceKindVariant {
 	return u.value
 }
 
-// IsZero reports whether SwitchInterfaceKind holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u SwitchInterfaceKind) IsZero() bool {
 	return u.value == nil
 }
 
+// SwitchInterfaceKindPrimary is a variant of [SwitchInterfaceKind].
 // Primary interfaces are associated with physical links. There is exactly one
 // primary interface per physical link.
 type SwitchInterfaceKindPrimary struct{}
 
-func (SwitchInterfaceKindPrimary) switchInterfaceKindVariant() {}
+func (SwitchInterfaceKindPrimary) isSwitchInterfaceKindVariant() {}
 
+// SwitchInterfaceKindVLAN is a variant of [SwitchInterfaceKind].
 // VLAN interfaces allow physical interfaces to be multiplexed onto multiple
 // logical links, each distinguished by a 12-bit 802.1Q Ethernet tag.
 type SwitchInterfaceKindVLAN struct {
@@ -7339,30 +9170,29 @@ type SwitchInterfaceKindVLAN struct {
 	VID uint16 `json:"vid"`
 }
 
-func (SwitchInterfaceKindVLAN) switchInterfaceKindVariant() {}
+func (SwitchInterfaceKindVLAN) isSwitchInterfaceKindVariant() {}
 
+// SwitchInterfaceKindLoopback is a variant of [SwitchInterfaceKind].
 // Loopback interfaces are anchors for IP addresses that are not specific to any
 // particular port.
 type SwitchInterfaceKindLoopback struct{}
 
-func (SwitchInterfaceKindLoopback) switchInterfaceKindVariant() {}
+func (SwitchInterfaceKindLoopback) isSwitchInterfaceKindVariant() {}
 
-// SwitchInterfaceKindUnrecognized represents a SwitchInterfaceKind variant not
-// known to this SDK version.
+// SwitchInterfaceKindUnrecognized preserves the raw JSON of an unknown
+// [SwitchInterfaceKind] variant.
 type SwitchInterfaceKindUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (SwitchInterfaceKindUnrecognized) switchInterfaceKindVariant() {}
+func (SwitchInterfaceKindUnrecognized) isSwitchInterfaceKindVariant() {}
 
-// MarshalJSONTo encodes SwitchInterfaceKind into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [SwitchInterfaceKind] as JSON.
 func (u SwitchInterfaceKind) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value SwitchInterfaceKind")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value SwitchInterfaceKind")
 	case SwitchInterfaceKindPrimary:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -7386,8 +9216,7 @@ func (u SwitchInterfaceKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes SwitchInterfaceKind from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [SwitchInterfaceKind] from JSON.
 func (u *SwitchInterfaceKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7420,58 +9249,84 @@ func (u *SwitchInterfaceKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// UserPassword holds one [UserPasswordVariant]. Use [NewUserPassword] to
+// construct it.
 // Parameters for setting a user's password
 type UserPassword struct {
-	value userPasswordVariant
+	value UserPasswordVariant
 }
 
-type userPasswordVariant interface {
-	userPasswordVariant()
+// UserPasswordVariant is the sealed set of variants for [UserPassword]:
+//
+//   - [UserPasswordPassword]
+//   - [UserPasswordLoginDisallowed]
+//   - [UserPasswordUnrecognized]
+type UserPasswordVariant interface {
+	isUserPasswordVariant()
 }
 
-// NewUserPassword constructs a UserPassword wrapping a concrete variant value.
-func NewUserPassword(v userPasswordVariant) UserPassword {
+// NewUserPassword stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewUserPassword(v UserPasswordVariant) UserPassword {
+	switch p := v.(type) {
+	case *UserPasswordPassword:
+		if p == nil {
+			return UserPassword{}
+		}
+		v = *p
+	case *UserPasswordLoginDisallowed:
+		if p == nil {
+			return UserPassword{}
+		}
+		v = *p
+	case *UserPasswordUnrecognized:
+		if p == nil {
+			return UserPassword{}
+		}
+		v = *p
+	}
 	return UserPassword{value: v}
 }
 
-// Value returns the concrete variant stored inside UserPassword for use in a
-// type switch.
-func (u UserPassword) Value() userPasswordVariant {
+// Value returns the concrete [UserPasswordVariant] value, never a pointer, or
+// nil if unset.
+func (u UserPassword) Value() UserPasswordVariant {
 	return u.value
 }
 
-// IsZero reports whether UserPassword holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u UserPassword) IsZero() bool {
 	return u.value == nil
 }
 
+// UserPasswordPassword is a variant of [UserPassword].
 // Sets the user's password to the provided value
 type UserPasswordPassword struct {
 	Value Password
 }
 
-func (UserPasswordPassword) userPasswordVariant() {}
+func (UserPasswordPassword) isUserPasswordVariant() {}
 
+// UserPasswordLoginDisallowed is a variant of [UserPassword].
 // Invalidates any current password (disabling password authentication)
 type UserPasswordLoginDisallowed struct{}
 
-func (UserPasswordLoginDisallowed) userPasswordVariant() {}
+func (UserPasswordLoginDisallowed) isUserPasswordVariant() {}
 
-// UserPasswordUnrecognized represents a UserPassword variant not known to this
-// SDK version.
+// UserPasswordUnrecognized preserves the raw JSON of an unknown [UserPassword]
+// variant.
 type UserPasswordUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (UserPasswordUnrecognized) userPasswordVariant() {}
+func (UserPasswordUnrecognized) isUserPasswordVariant() {}
 
-// MarshalJSONTo encodes UserPassword into JSON using its "mode" discriminator.
+// MarshalJSONTo encodes [UserPassword] as JSON.
 func (u UserPassword) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value UserPassword")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value UserPassword")
 	case UserPasswordPassword:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string   `json:"mode"`
@@ -7491,8 +9346,7 @@ func (u UserPassword) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes UserPassword from JSON using its "mode"
-// discriminator.
+// UnmarshalJSONFrom decodes [UserPassword] from JSON.
 func (u *UserPassword) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7510,13 +9364,13 @@ func (u *UserPassword) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "password":
-		var wrap struct {
+		var val struct {
 			Value Password `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = UserPasswordPassword{Value: wrap.Value}
+		u.value = UserPasswordPassword{Value: val.Value}
 	case "login_disallowed":
 		u.value = UserPasswordLoginDisallowed{}
 	default:
@@ -7525,84 +9379,138 @@ func (u *UserPassword) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// ValueArray holds one [ValueArrayVariant]. Use [NewValueArray] to construct
+// it.
 // List of data values for one timeseries.
 //
 // Each element is an option, where `None` represents a missing sample.
 type ValueArray struct {
-	value valueArrayVariant
+	value ValueArrayVariant
 }
 
-type valueArrayVariant interface {
-	valueArrayVariant()
+// ValueArrayVariant is the sealed set of variants for [ValueArray]:
+//
+//   - [ValueArrayInteger]
+//   - [ValueArrayDouble]
+//   - [ValueArrayBoolean]
+//   - [ValueArrayString]
+//   - [ValueArrayIntegerDistribution]
+//   - [ValueArrayDoubleDistribution]
+//   - [ValueArrayUnrecognized]
+type ValueArrayVariant interface {
+	isValueArrayVariant()
 }
 
-// NewValueArray constructs a ValueArray wrapping a concrete variant value.
-func NewValueArray(v valueArrayVariant) ValueArray {
+// NewValueArray stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewValueArray(v ValueArrayVariant) ValueArray {
+	switch p := v.(type) {
+	case *ValueArrayInteger:
+		if p == nil {
+			return ValueArray{}
+		}
+		v = *p
+	case *ValueArrayDouble:
+		if p == nil {
+			return ValueArray{}
+		}
+		v = *p
+	case *ValueArrayBoolean:
+		if p == nil {
+			return ValueArray{}
+		}
+		v = *p
+	case *ValueArrayString:
+		if p == nil {
+			return ValueArray{}
+		}
+		v = *p
+	case *ValueArrayIntegerDistribution:
+		if p == nil {
+			return ValueArray{}
+		}
+		v = *p
+	case *ValueArrayDoubleDistribution:
+		if p == nil {
+			return ValueArray{}
+		}
+		v = *p
+	case *ValueArrayUnrecognized:
+		if p == nil {
+			return ValueArray{}
+		}
+		v = *p
+	}
 	return ValueArray{value: v}
 }
 
-// Value returns the concrete variant stored inside ValueArray for use in a type
-// switch.
-func (u ValueArray) Value() valueArrayVariant {
+// Value returns the concrete [ValueArrayVariant] value, never a pointer, or nil
+// if unset.
+func (u ValueArray) Value() ValueArrayVariant {
 	return u.value
 }
 
-// IsZero reports whether ValueArray holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u ValueArray) IsZero() bool {
 	return u.value == nil
 }
 
+// ValueArrayInteger is a variant of [ValueArray].
 type ValueArrayInteger struct {
 	Values []*int64 `json:"values"`
 }
 
-func (ValueArrayInteger) valueArrayVariant() {}
+func (ValueArrayInteger) isValueArrayVariant() {}
 
+// ValueArrayDouble is a variant of [ValueArray].
 type ValueArrayDouble struct {
 	Values []*float64 `json:"values"`
 }
 
-func (ValueArrayDouble) valueArrayVariant() {}
+func (ValueArrayDouble) isValueArrayVariant() {}
 
+// ValueArrayBoolean is a variant of [ValueArray].
 type ValueArrayBoolean struct {
 	Values []*bool `json:"values"`
 }
 
-func (ValueArrayBoolean) valueArrayVariant() {}
+func (ValueArrayBoolean) isValueArrayVariant() {}
 
+// ValueArrayString is a variant of [ValueArray].
 type ValueArrayString struct {
 	Values []*string `json:"values"`
 }
 
-func (ValueArrayString) valueArrayVariant() {}
+func (ValueArrayString) isValueArrayVariant() {}
 
+// ValueArrayIntegerDistribution is a variant of [ValueArray].
 type ValueArrayIntegerDistribution struct {
 	Values []*DistributionInt64 `json:"values"`
 }
 
-func (ValueArrayIntegerDistribution) valueArrayVariant() {}
+func (ValueArrayIntegerDistribution) isValueArrayVariant() {}
 
+// ValueArrayDoubleDistribution is a variant of [ValueArray].
 type ValueArrayDoubleDistribution struct {
 	Values []*DistributionDouble `json:"values"`
 }
 
-func (ValueArrayDoubleDistribution) valueArrayVariant() {}
+func (ValueArrayDoubleDistribution) isValueArrayVariant() {}
 
-// ValueArrayUnrecognized represents a ValueArray variant not known to this SDK
-// version.
+// ValueArrayUnrecognized preserves the raw JSON of an unknown [ValueArray]
+// variant.
 type ValueArrayUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (ValueArrayUnrecognized) valueArrayVariant() {}
+func (ValueArrayUnrecognized) isValueArrayVariant() {}
 
-// MarshalJSONTo encodes ValueArray into JSON using its "type" discriminator.
+// MarshalJSONTo encodes [ValueArray] as JSON.
 func (u ValueArray) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value ValueArray")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value ValueArray")
 	case ValueArrayInteger:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -7643,8 +9551,7 @@ func (u ValueArray) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ValueArray from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [ValueArray] from JSON.
 func (u *ValueArray) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7703,61 +9610,87 @@ func (u *ValueArray) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// VPCCreateDefaultsSelection holds one [VPCCreateDefaultsSelectionVariant]. Use
+// [NewVPCCreateDefaultsSelection] to construct it.
 // Default resources to create in a VPC
 type VPCCreateDefaultsSelection struct {
-	value vpcCreateDefaultsSelectionVariant
+	value VPCCreateDefaultsSelectionVariant
 }
 
-type vpcCreateDefaultsSelectionVariant interface {
-	vpcCreateDefaultsSelectionVariant()
+// VPCCreateDefaultsSelectionVariant is the sealed set of variants for
+// [VPCCreateDefaultsSelection]:
+//
+//   - [VPCCreateDefaultsSelectionAll]
+//   - [VPCCreateDefaultsSelectionExplicit]
+//   - [VPCCreateDefaultsSelectionUnrecognized]
+type VPCCreateDefaultsSelectionVariant interface {
+	isVPCCreateDefaultsSelectionVariant()
 }
 
-// NewVPCCreateDefaultsSelection constructs a VPCCreateDefaultsSelection
-// wrapping a concrete variant value.
-func NewVPCCreateDefaultsSelection(v vpcCreateDefaultsSelectionVariant) VPCCreateDefaultsSelection {
+// NewVPCCreateDefaultsSelection stores v by value. A nil argument or nil
+// variant pointer produces the zero value.
+func NewVPCCreateDefaultsSelection(v VPCCreateDefaultsSelectionVariant) VPCCreateDefaultsSelection {
+	switch p := v.(type) {
+	case *VPCCreateDefaultsSelectionAll:
+		if p == nil {
+			return VPCCreateDefaultsSelection{}
+		}
+		v = *p
+	case *VPCCreateDefaultsSelectionExplicit:
+		if p == nil {
+			return VPCCreateDefaultsSelection{}
+		}
+		v = *p
+	case *VPCCreateDefaultsSelectionUnrecognized:
+		if p == nil {
+			return VPCCreateDefaultsSelection{}
+		}
+		v = *p
+	}
 	return VPCCreateDefaultsSelection{value: v}
 }
 
-// Value returns the concrete variant stored inside VPCCreateDefaultsSelection
-// for use in a type switch.
-func (u VPCCreateDefaultsSelection) Value() vpcCreateDefaultsSelectionVariant {
+// Value returns the concrete [VPCCreateDefaultsSelectionVariant] value, never a
+// pointer, or nil if unset.
+func (u VPCCreateDefaultsSelection) Value() VPCCreateDefaultsSelectionVariant {
 	return u.value
 }
 
-// IsZero reports whether VPCCreateDefaultsSelection holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u VPCCreateDefaultsSelection) IsZero() bool {
 	return u.value == nil
 }
 
+// VPCCreateDefaultsSelectionAll is a variant of [VPCCreateDefaultsSelection].
 // Create all default resources
 type VPCCreateDefaultsSelectionAll struct{}
 
-func (VPCCreateDefaultsSelectionAll) vpcCreateDefaultsSelectionVariant() {}
+func (VPCCreateDefaultsSelectionAll) isVPCCreateDefaultsSelectionVariant() {}
 
+// VPCCreateDefaultsSelectionExplicit is a variant of
+// [VPCCreateDefaultsSelection].
 // Create only the default resources listed in `defaults`. Pass `{}` as
 // `defaults` to skip them all.
 type VPCCreateDefaultsSelectionExplicit struct {
 	Defaults VPCCreateDefaults `json:"defaults"`
 }
 
-func (VPCCreateDefaultsSelectionExplicit) vpcCreateDefaultsSelectionVariant() {}
+func (VPCCreateDefaultsSelectionExplicit) isVPCCreateDefaultsSelectionVariant() {}
 
-// VPCCreateDefaultsSelectionUnrecognized represents a
-// VPCCreateDefaultsSelection variant not known to this SDK version.
+// VPCCreateDefaultsSelectionUnrecognized preserves the raw JSON of an unknown
+// [VPCCreateDefaultsSelection] variant.
 type VPCCreateDefaultsSelectionUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (VPCCreateDefaultsSelectionUnrecognized) vpcCreateDefaultsSelectionVariant() {}
+func (VPCCreateDefaultsSelectionUnrecognized) isVPCCreateDefaultsSelectionVariant() {}
 
-// MarshalJSONTo encodes VPCCreateDefaultsSelection into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [VPCCreateDefaultsSelection] as JSON.
 func (u VPCCreateDefaultsSelection) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value VPCCreateDefaultsSelection")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value VPCCreateDefaultsSelection")
 	case VPCCreateDefaultsSelectionAll:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -7777,8 +9710,7 @@ func (u VPCCreateDefaultsSelection) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes VPCCreateDefaultsSelection from JSON using its
-// "type" discriminator.
+// UnmarshalJSONFrom decodes [VPCCreateDefaultsSelection] from JSON.
 func (u *VPCCreateDefaultsSelection) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7809,84 +9741,131 @@ func (u *VPCCreateDefaultsSelection) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return nil
 }
 
+// VPCFirewallRuleHostFilter holds one [VPCFirewallRuleHostFilterVariant]. Use
+// [NewVPCFirewallRuleHostFilter] to construct it.
 // The `VpcFirewallRuleHostFilter` is used to filter traffic on the basis of its
 // source or destination host.
 type VPCFirewallRuleHostFilter struct {
-	value vpcFirewallRuleHostFilterVariant
+	value VPCFirewallRuleHostFilterVariant
 }
 
-type vpcFirewallRuleHostFilterVariant interface {
-	vpcFirewallRuleHostFilterVariant()
+// VPCFirewallRuleHostFilterVariant is the sealed set of variants for
+// [VPCFirewallRuleHostFilter]:
+//
+//   - [VPCFirewallRuleHostFilterVPC]
+//   - [VPCFirewallRuleHostFilterSubnet]
+//   - [VPCFirewallRuleHostFilterInstance]
+//   - [VPCFirewallRuleHostFilterIP]
+//   - [VPCFirewallRuleHostFilterIPNet]
+//   - [VPCFirewallRuleHostFilterUnrecognized]
+type VPCFirewallRuleHostFilterVariant interface {
+	isVPCFirewallRuleHostFilterVariant()
 }
 
-// NewVPCFirewallRuleHostFilter constructs a VPCFirewallRuleHostFilter wrapping
-// a concrete variant value.
-func NewVPCFirewallRuleHostFilter(v vpcFirewallRuleHostFilterVariant) VPCFirewallRuleHostFilter {
+// NewVPCFirewallRuleHostFilter stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewVPCFirewallRuleHostFilter(v VPCFirewallRuleHostFilterVariant) VPCFirewallRuleHostFilter {
+	switch p := v.(type) {
+	case *VPCFirewallRuleHostFilterVPC:
+		if p == nil {
+			return VPCFirewallRuleHostFilter{}
+		}
+		v = *p
+	case *VPCFirewallRuleHostFilterSubnet:
+		if p == nil {
+			return VPCFirewallRuleHostFilter{}
+		}
+		v = *p
+	case *VPCFirewallRuleHostFilterInstance:
+		if p == nil {
+			return VPCFirewallRuleHostFilter{}
+		}
+		v = *p
+	case *VPCFirewallRuleHostFilterIP:
+		if p == nil {
+			return VPCFirewallRuleHostFilter{}
+		}
+		v = *p
+	case *VPCFirewallRuleHostFilterIPNet:
+		if p == nil {
+			return VPCFirewallRuleHostFilter{}
+		}
+		v = *p
+	case *VPCFirewallRuleHostFilterUnrecognized:
+		if p == nil {
+			return VPCFirewallRuleHostFilter{}
+		}
+		v = *p
+	}
 	return VPCFirewallRuleHostFilter{value: v}
 }
 
-// Value returns the concrete variant stored inside VPCFirewallRuleHostFilter
-// for use in a type switch.
-func (u VPCFirewallRuleHostFilter) Value() vpcFirewallRuleHostFilterVariant {
+// Value returns the concrete [VPCFirewallRuleHostFilterVariant] value, never a
+// pointer, or nil if unset.
+func (u VPCFirewallRuleHostFilter) Value() VPCFirewallRuleHostFilterVariant {
 	return u.value
 }
 
-// IsZero reports whether VPCFirewallRuleHostFilter holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u VPCFirewallRuleHostFilter) IsZero() bool {
 	return u.value == nil
 }
 
+// VPCFirewallRuleHostFilterVPC is a variant of [VPCFirewallRuleHostFilter].
 // The rule applies to traffic from/to all instances in the VPC
 type VPCFirewallRuleHostFilterVPC struct {
 	Value Name
 }
 
-func (VPCFirewallRuleHostFilterVPC) vpcFirewallRuleHostFilterVariant() {}
+func (VPCFirewallRuleHostFilterVPC) isVPCFirewallRuleHostFilterVariant() {}
 
+// VPCFirewallRuleHostFilterSubnet is a variant of [VPCFirewallRuleHostFilter].
 // The rule applies to traffic from/to all instances in the VPC Subnet
 type VPCFirewallRuleHostFilterSubnet struct {
 	Value Name
 }
 
-func (VPCFirewallRuleHostFilterSubnet) vpcFirewallRuleHostFilterVariant() {}
+func (VPCFirewallRuleHostFilterSubnet) isVPCFirewallRuleHostFilterVariant() {}
 
+// VPCFirewallRuleHostFilterInstance is a variant of
+// [VPCFirewallRuleHostFilter].
 // The rule applies to traffic from/to this specific instance
 type VPCFirewallRuleHostFilterInstance struct {
 	Value Name
 }
 
-func (VPCFirewallRuleHostFilterInstance) vpcFirewallRuleHostFilterVariant() {}
+func (VPCFirewallRuleHostFilterInstance) isVPCFirewallRuleHostFilterVariant() {}
 
+// VPCFirewallRuleHostFilterIP is a variant of [VPCFirewallRuleHostFilter].
 // The rule applies to traffic from/to a specific IP address
 type VPCFirewallRuleHostFilterIP struct {
 	Value netip.Addr
 }
 
-func (VPCFirewallRuleHostFilterIP) vpcFirewallRuleHostFilterVariant() {}
+func (VPCFirewallRuleHostFilterIP) isVPCFirewallRuleHostFilterVariant() {}
 
+// VPCFirewallRuleHostFilterIPNet is a variant of [VPCFirewallRuleHostFilter].
 // The rule applies to traffic from/to a specific IP subnet
 type VPCFirewallRuleHostFilterIPNet struct {
 	Value netip.Prefix
 }
 
-func (VPCFirewallRuleHostFilterIPNet) vpcFirewallRuleHostFilterVariant() {}
+func (VPCFirewallRuleHostFilterIPNet) isVPCFirewallRuleHostFilterVariant() {}
 
-// VPCFirewallRuleHostFilterUnrecognized represents a VPCFirewallRuleHostFilter
-// variant not known to this SDK version.
+// VPCFirewallRuleHostFilterUnrecognized preserves the raw JSON of an unknown
+// [VPCFirewallRuleHostFilter] variant.
 type VPCFirewallRuleHostFilterUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (VPCFirewallRuleHostFilterUnrecognized) vpcFirewallRuleHostFilterVariant() {}
+func (VPCFirewallRuleHostFilterUnrecognized) isVPCFirewallRuleHostFilterVariant() {}
 
-// MarshalJSONTo encodes VPCFirewallRuleHostFilter into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [VPCFirewallRuleHostFilter] as JSON.
 func (u VPCFirewallRuleHostFilter) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleHostFilter")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleHostFilter")
 	case VPCFirewallRuleHostFilterVPC:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -7922,8 +9901,7 @@ func (u VPCFirewallRuleHostFilter) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes VPCFirewallRuleHostFilter from JSON using its
-// "type" discriminator.
+// UnmarshalJSONFrom decodes [VPCFirewallRuleHostFilter] from JSON.
 func (u *VPCFirewallRuleHostFilter) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7941,113 +9919,152 @@ func (u *VPCFirewallRuleHostFilter) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	}
 	switch header.Tag {
 	case "vpc":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleHostFilterVPC{Value: wrap.Value}
+		u.value = VPCFirewallRuleHostFilterVPC{Value: val.Value}
 	case "subnet":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleHostFilterSubnet{Value: wrap.Value}
+		u.value = VPCFirewallRuleHostFilterSubnet{Value: val.Value}
 	case "instance":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleHostFilterInstance{Value: wrap.Value}
+		u.value = VPCFirewallRuleHostFilterInstance{Value: val.Value}
 	case "ip":
-		var wrap struct {
+		var val struct {
 			Value netip.Addr `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleHostFilterIP{Value: wrap.Value}
+		u.value = VPCFirewallRuleHostFilterIP{Value: val.Value}
 	case "ip_net":
-		var wrap struct {
+		var val struct {
 			Value netip.Prefix `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleHostFilterIPNet{Value: wrap.Value}
+		u.value = VPCFirewallRuleHostFilterIPNet{Value: val.Value}
 	default:
 		u.value = VPCFirewallRuleHostFilterUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// VPCFirewallRuleProtocol holds one [VPCFirewallRuleProtocolVariant]. Use
+// [NewVPCFirewallRuleProtocol] to construct it.
 // The protocols that may be specified in a firewall rule's filter
 type VPCFirewallRuleProtocol struct {
-	value vpcFirewallRuleProtocolVariant
+	value VPCFirewallRuleProtocolVariant
 }
 
-type vpcFirewallRuleProtocolVariant interface {
-	vpcFirewallRuleProtocolVariant()
+// VPCFirewallRuleProtocolVariant is the sealed set of variants for
+// [VPCFirewallRuleProtocol]:
+//
+//   - [VPCFirewallRuleProtocolTCP]
+//   - [VPCFirewallRuleProtocolUDP]
+//   - [VPCFirewallRuleProtocolICMP]
+//   - [VPCFirewallRuleProtocolIcmp6]
+//   - [VPCFirewallRuleProtocolUnrecognized]
+type VPCFirewallRuleProtocolVariant interface {
+	isVPCFirewallRuleProtocolVariant()
 }
 
-// NewVPCFirewallRuleProtocol constructs a VPCFirewallRuleProtocol wrapping a
-// concrete variant value.
-func NewVPCFirewallRuleProtocol(v vpcFirewallRuleProtocolVariant) VPCFirewallRuleProtocol {
+// NewVPCFirewallRuleProtocol stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewVPCFirewallRuleProtocol(v VPCFirewallRuleProtocolVariant) VPCFirewallRuleProtocol {
+	switch p := v.(type) {
+	case *VPCFirewallRuleProtocolTCP:
+		if p == nil {
+			return VPCFirewallRuleProtocol{}
+		}
+		v = *p
+	case *VPCFirewallRuleProtocolUDP:
+		if p == nil {
+			return VPCFirewallRuleProtocol{}
+		}
+		v = *p
+	case *VPCFirewallRuleProtocolICMP:
+		if p == nil {
+			return VPCFirewallRuleProtocol{}
+		}
+		v = *p
+	case *VPCFirewallRuleProtocolIcmp6:
+		if p == nil {
+			return VPCFirewallRuleProtocol{}
+		}
+		v = *p
+	case *VPCFirewallRuleProtocolUnrecognized:
+		if p == nil {
+			return VPCFirewallRuleProtocol{}
+		}
+		v = *p
+	}
 	return VPCFirewallRuleProtocol{value: v}
 }
 
-// Value returns the concrete variant stored inside VPCFirewallRuleProtocol for
-// use in a type switch.
-func (u VPCFirewallRuleProtocol) Value() vpcFirewallRuleProtocolVariant {
+// Value returns the concrete [VPCFirewallRuleProtocolVariant] value, never a
+// pointer, or nil if unset.
+func (u VPCFirewallRuleProtocol) Value() VPCFirewallRuleProtocolVariant {
 	return u.value
 }
 
-// IsZero reports whether VPCFirewallRuleProtocol holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u VPCFirewallRuleProtocol) IsZero() bool {
 	return u.value == nil
 }
 
+// VPCFirewallRuleProtocolTCP is a variant of [VPCFirewallRuleProtocol].
 type VPCFirewallRuleProtocolTCP struct{}
 
-func (VPCFirewallRuleProtocolTCP) vpcFirewallRuleProtocolVariant() {}
+func (VPCFirewallRuleProtocolTCP) isVPCFirewallRuleProtocolVariant() {}
 
+// VPCFirewallRuleProtocolUDP is a variant of [VPCFirewallRuleProtocol].
 type VPCFirewallRuleProtocolUDP struct{}
 
-func (VPCFirewallRuleProtocolUDP) vpcFirewallRuleProtocolVariant() {}
+func (VPCFirewallRuleProtocolUDP) isVPCFirewallRuleProtocolVariant() {}
 
+// VPCFirewallRuleProtocolICMP is a variant of [VPCFirewallRuleProtocol].
 type VPCFirewallRuleProtocolICMP struct {
 	Value *VPCFirewallICMPFilter
 }
 
-func (VPCFirewallRuleProtocolICMP) vpcFirewallRuleProtocolVariant() {}
+func (VPCFirewallRuleProtocolICMP) isVPCFirewallRuleProtocolVariant() {}
 
+// VPCFirewallRuleProtocolIcmp6 is a variant of [VPCFirewallRuleProtocol].
 type VPCFirewallRuleProtocolIcmp6 struct {
 	Value *VPCFirewallICMPFilter
 }
 
-func (VPCFirewallRuleProtocolIcmp6) vpcFirewallRuleProtocolVariant() {}
+func (VPCFirewallRuleProtocolIcmp6) isVPCFirewallRuleProtocolVariant() {}
 
-// VPCFirewallRuleProtocolUnrecognized represents a VPCFirewallRuleProtocol
-// variant not known to this SDK version.
+// VPCFirewallRuleProtocolUnrecognized preserves the raw JSON of an unknown
+// [VPCFirewallRuleProtocol] variant.
 type VPCFirewallRuleProtocolUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (VPCFirewallRuleProtocolUnrecognized) vpcFirewallRuleProtocolVariant() {}
+func (VPCFirewallRuleProtocolUnrecognized) isVPCFirewallRuleProtocolVariant() {}
 
-// MarshalJSONTo encodes VPCFirewallRuleProtocol into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [VPCFirewallRuleProtocol] as JSON.
 func (u VPCFirewallRuleProtocol) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleProtocol")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleProtocol")
 	case VPCFirewallRuleProtocolTCP:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -8076,8 +10093,7 @@ func (u VPCFirewallRuleProtocol) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes VPCFirewallRuleProtocol from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [VPCFirewallRuleProtocol] from JSON.
 func (u *VPCFirewallRuleProtocol) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -8099,108 +10115,154 @@ func (u *VPCFirewallRuleProtocol) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	case "udp":
 		u.value = VPCFirewallRuleProtocolUDP{}
 	case "icmp":
-		var wrap struct {
+		var val struct {
 			Value *VPCFirewallICMPFilter `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleProtocolICMP{Value: wrap.Value}
+		u.value = VPCFirewallRuleProtocolICMP{Value: val.Value}
 	case "icmp6":
-		var wrap struct {
+		var val struct {
 			Value *VPCFirewallICMPFilter `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleProtocolIcmp6{Value: wrap.Value}
+		u.value = VPCFirewallRuleProtocolIcmp6{Value: val.Value}
 	default:
 		u.value = VPCFirewallRuleProtocolUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// VPCFirewallRuleTarget holds one [VPCFirewallRuleTargetVariant]. Use
+// [NewVPCFirewallRuleTarget] to construct it.
 // A `VpcFirewallRuleTarget` is used to specify the set of instances to which a
 // firewall rule applies. You can target instances directly by name, or specify
 // a VPC, VPC subnet, IP, or IP subnet, which will apply the rule to traffic
 // going to all matching instances. Targets are additive: the rule applies to
 // instances matching ANY target.
 type VPCFirewallRuleTarget struct {
-	value vpcFirewallRuleTargetVariant
+	value VPCFirewallRuleTargetVariant
 }
 
-type vpcFirewallRuleTargetVariant interface {
-	vpcFirewallRuleTargetVariant()
+// VPCFirewallRuleTargetVariant is the sealed set of variants for
+// [VPCFirewallRuleTarget]:
+//
+//   - [VPCFirewallRuleTargetVPC]
+//   - [VPCFirewallRuleTargetSubnet]
+//   - [VPCFirewallRuleTargetInstance]
+//   - [VPCFirewallRuleTargetIP]
+//   - [VPCFirewallRuleTargetIPNet]
+//   - [VPCFirewallRuleTargetUnrecognized]
+type VPCFirewallRuleTargetVariant interface {
+	isVPCFirewallRuleTargetVariant()
 }
 
-// NewVPCFirewallRuleTarget constructs a VPCFirewallRuleTarget wrapping a
-// concrete variant value.
-func NewVPCFirewallRuleTarget(v vpcFirewallRuleTargetVariant) VPCFirewallRuleTarget {
+// NewVPCFirewallRuleTarget stores v by value. A nil argument or nil variant
+// pointer produces the zero value.
+func NewVPCFirewallRuleTarget(v VPCFirewallRuleTargetVariant) VPCFirewallRuleTarget {
+	switch p := v.(type) {
+	case *VPCFirewallRuleTargetVPC:
+		if p == nil {
+			return VPCFirewallRuleTarget{}
+		}
+		v = *p
+	case *VPCFirewallRuleTargetSubnet:
+		if p == nil {
+			return VPCFirewallRuleTarget{}
+		}
+		v = *p
+	case *VPCFirewallRuleTargetInstance:
+		if p == nil {
+			return VPCFirewallRuleTarget{}
+		}
+		v = *p
+	case *VPCFirewallRuleTargetIP:
+		if p == nil {
+			return VPCFirewallRuleTarget{}
+		}
+		v = *p
+	case *VPCFirewallRuleTargetIPNet:
+		if p == nil {
+			return VPCFirewallRuleTarget{}
+		}
+		v = *p
+	case *VPCFirewallRuleTargetUnrecognized:
+		if p == nil {
+			return VPCFirewallRuleTarget{}
+		}
+		v = *p
+	}
 	return VPCFirewallRuleTarget{value: v}
 }
 
-// Value returns the concrete variant stored inside VPCFirewallRuleTarget for
-// use in a type switch.
-func (u VPCFirewallRuleTarget) Value() vpcFirewallRuleTargetVariant {
+// Value returns the concrete [VPCFirewallRuleTargetVariant] value, never a
+// pointer, or nil if unset.
+func (u VPCFirewallRuleTarget) Value() VPCFirewallRuleTargetVariant {
 	return u.value
 }
 
-// IsZero reports whether VPCFirewallRuleTarget holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u VPCFirewallRuleTarget) IsZero() bool {
 	return u.value == nil
 }
 
+// VPCFirewallRuleTargetVPC is a variant of [VPCFirewallRuleTarget].
 // The rule applies to all instances in the VPC
 type VPCFirewallRuleTargetVPC struct {
 	Value Name
 }
 
-func (VPCFirewallRuleTargetVPC) vpcFirewallRuleTargetVariant() {}
+func (VPCFirewallRuleTargetVPC) isVPCFirewallRuleTargetVariant() {}
 
+// VPCFirewallRuleTargetSubnet is a variant of [VPCFirewallRuleTarget].
 // The rule applies to all instances in the VPC Subnet
 type VPCFirewallRuleTargetSubnet struct {
 	Value Name
 }
 
-func (VPCFirewallRuleTargetSubnet) vpcFirewallRuleTargetVariant() {}
+func (VPCFirewallRuleTargetSubnet) isVPCFirewallRuleTargetVariant() {}
 
+// VPCFirewallRuleTargetInstance is a variant of [VPCFirewallRuleTarget].
 // The rule applies to this specific instance
 type VPCFirewallRuleTargetInstance struct {
 	Value Name
 }
 
-func (VPCFirewallRuleTargetInstance) vpcFirewallRuleTargetVariant() {}
+func (VPCFirewallRuleTargetInstance) isVPCFirewallRuleTargetVariant() {}
 
+// VPCFirewallRuleTargetIP is a variant of [VPCFirewallRuleTarget].
 // The rule applies to a specific IP address
 type VPCFirewallRuleTargetIP struct {
 	Value netip.Addr
 }
 
-func (VPCFirewallRuleTargetIP) vpcFirewallRuleTargetVariant() {}
+func (VPCFirewallRuleTargetIP) isVPCFirewallRuleTargetVariant() {}
 
+// VPCFirewallRuleTargetIPNet is a variant of [VPCFirewallRuleTarget].
 // The rule applies to a specific IP subnet
 type VPCFirewallRuleTargetIPNet struct {
 	Value netip.Prefix
 }
 
-func (VPCFirewallRuleTargetIPNet) vpcFirewallRuleTargetVariant() {}
+func (VPCFirewallRuleTargetIPNet) isVPCFirewallRuleTargetVariant() {}
 
-// VPCFirewallRuleTargetUnrecognized represents a VPCFirewallRuleTarget variant
-// not known to this SDK version.
+// VPCFirewallRuleTargetUnrecognized preserves the raw JSON of an unknown
+// [VPCFirewallRuleTarget] variant.
 type VPCFirewallRuleTargetUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (VPCFirewallRuleTargetUnrecognized) vpcFirewallRuleTargetVariant() {}
+func (VPCFirewallRuleTargetUnrecognized) isVPCFirewallRuleTargetVariant() {}
 
-// MarshalJSONTo encodes VPCFirewallRuleTarget into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [VPCFirewallRuleTarget] as JSON.
 func (u VPCFirewallRuleTarget) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleTarget")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleTarget")
 	case VPCFirewallRuleTargetVPC:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -8236,8 +10298,7 @@ func (u VPCFirewallRuleTarget) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes VPCFirewallRuleTarget from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [VPCFirewallRuleTarget] from JSON.
 func (u *VPCFirewallRuleTarget) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -8255,82 +10316,109 @@ func (u *VPCFirewallRuleTarget) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	}
 	switch header.Tag {
 	case "vpc":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleTargetVPC{Value: wrap.Value}
+		u.value = VPCFirewallRuleTargetVPC{Value: val.Value}
 	case "subnet":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleTargetSubnet{Value: wrap.Value}
+		u.value = VPCFirewallRuleTargetSubnet{Value: val.Value}
 	case "instance":
-		var wrap struct {
+		var val struct {
 			Value Name `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleTargetInstance{Value: wrap.Value}
+		u.value = VPCFirewallRuleTargetInstance{Value: val.Value}
 	case "ip":
-		var wrap struct {
+		var val struct {
 			Value netip.Addr `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleTargetIP{Value: wrap.Value}
+		u.value = VPCFirewallRuleTargetIP{Value: val.Value}
 	case "ip_net":
-		var wrap struct {
+		var val struct {
 			Value netip.Prefix `json:"value"`
 		}
-		if err := jsonv2.Unmarshal(raw, &wrap); err != nil {
+		if err := jsonv2.Unmarshal(raw, &val); err != nil {
 			return err
 		}
-		u.value = VPCFirewallRuleTargetIPNet{Value: wrap.Value}
+		u.value = VPCFirewallRuleTargetIPNet{Value: val.Value}
 	default:
 		u.value = VPCFirewallRuleTargetUnrecognized{Discriminator: header.Tag, Raw: raw.Clone()}
 	}
 	return nil
 }
 
+// WicketSSHAuthKind holds one [WicketSSHAuthKindVariant]. Use
+// [NewWicketSSHAuthKind] to construct it.
 // All supported kinds of `wicket` SSH authentication
 type WicketSSHAuthKind struct {
-	value wicketSSHAuthKindVariant
+	value WicketSSHAuthKindVariant
 }
 
-type wicketSSHAuthKindVariant interface {
-	wicketSSHAuthKindVariant()
+// WicketSSHAuthKindVariant is the sealed set of variants for
+// [WicketSSHAuthKind]:
+//
+//   - [WicketSSHAuthKindUnauthenticated]
+//   - [WicketSSHAuthKindPublicKeys]
+//   - [WicketSSHAuthKindUnrecognized]
+type WicketSSHAuthKindVariant interface {
+	isWicketSSHAuthKindVariant()
 }
 
-// NewWicketSSHAuthKind constructs a WicketSSHAuthKind wrapping a concrete
-// variant value.
-func NewWicketSSHAuthKind(v wicketSSHAuthKindVariant) WicketSSHAuthKind {
+// NewWicketSSHAuthKind stores v by value. A nil argument or nil variant pointer
+// produces the zero value.
+func NewWicketSSHAuthKind(v WicketSSHAuthKindVariant) WicketSSHAuthKind {
+	switch p := v.(type) {
+	case *WicketSSHAuthKindUnauthenticated:
+		if p == nil {
+			return WicketSSHAuthKind{}
+		}
+		v = *p
+	case *WicketSSHAuthKindPublicKeys:
+		if p == nil {
+			return WicketSSHAuthKind{}
+		}
+		v = *p
+	case *WicketSSHAuthKindUnrecognized:
+		if p == nil {
+			return WicketSSHAuthKind{}
+		}
+		v = *p
+	}
 	return WicketSSHAuthKind{value: v}
 }
 
-// Value returns the concrete variant stored inside WicketSSHAuthKind for use in
-// a type switch.
-func (u WicketSSHAuthKind) Value() wicketSSHAuthKindVariant {
+// Value returns the concrete [WicketSSHAuthKindVariant] value, never a pointer,
+// or nil if unset.
+func (u WicketSSHAuthKind) Value() WicketSSHAuthKindVariant {
 	return u.value
 }
 
-// IsZero reports whether WicketSSHAuthKind holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u WicketSSHAuthKind) IsZero() bool {
 	return u.value == nil
 }
 
+// WicketSSHAuthKindUnauthenticated is a variant of [WicketSSHAuthKind].
 // `wicket` is accessible without any particular key
 type WicketSSHAuthKindUnauthenticated struct{}
 
-func (WicketSSHAuthKindUnauthenticated) wicketSSHAuthKindVariant() {}
+func (WicketSSHAuthKindUnauthenticated) isWicketSSHAuthKindVariant() {}
 
+// WicketSSHAuthKindPublicKeys is a variant of [WicketSSHAuthKind].
 // `wicket` is only accessible to clients supplying one of the specified SSH
 // keys
 type WicketSSHAuthKindPublicKeys struct {
@@ -8349,24 +10437,22 @@ type WicketSSHAuthKindPublicKeys struct {
 	AuthorizedKeys []WicketSSHKey `json:"authorized_keys"`
 }
 
-func (WicketSSHAuthKindPublicKeys) wicketSSHAuthKindVariant() {}
+func (WicketSSHAuthKindPublicKeys) isWicketSSHAuthKindVariant() {}
 
-// WicketSSHAuthKindUnrecognized represents a WicketSSHAuthKind variant not
-// known to this SDK version.
+// WicketSSHAuthKindUnrecognized preserves the raw JSON of an unknown
+// [WicketSSHAuthKind] variant.
 type WicketSSHAuthKindUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (WicketSSHAuthKindUnrecognized) wicketSSHAuthKindVariant() {}
+func (WicketSSHAuthKindUnrecognized) isWicketSSHAuthKindVariant() {}
 
-// MarshalJSONTo encodes WicketSSHAuthKind into JSON using its "type"
-// discriminator.
+// MarshalJSONTo encodes [WicketSSHAuthKind] as JSON.
 func (u WicketSSHAuthKind) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthKind")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthKind")
 	case WicketSSHAuthKindUnauthenticated:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"type"`
@@ -8386,8 +10472,7 @@ func (u WicketSSHAuthKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes WicketSSHAuthKind from JSON using its "type"
-// discriminator.
+// UnmarshalJSONFrom decodes [WicketSSHAuthKind] from JSON.
 func (u *WicketSSHAuthKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -8418,37 +10503,67 @@ func (u *WicketSSHAuthKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
+// WicketSSHAuthStatusSledLatest holds one
+// [WicketSSHAuthStatusSledLatestVariant]. Use
+// [NewWicketSSHAuthStatusSledLatest] to construct it.
 // Status of `wicket` SSH authentication collected from a single sled
 type WicketSSHAuthStatusSledLatest struct {
-	value wicketSSHAuthStatusSledLatestVariant
+	value WicketSSHAuthStatusSledLatestVariant
 }
 
-type wicketSSHAuthStatusSledLatestVariant interface {
-	wicketSSHAuthStatusSledLatestVariant()
+// WicketSSHAuthStatusSledLatestVariant is the sealed set of variants for
+// [WicketSSHAuthStatusSledLatest]:
+//
+//   - [WicketSSHAuthStatusSledLatestUnknown]
+//   - [WicketSSHAuthStatusSledLatestKnown]
+//   - [WicketSSHAuthStatusSledLatestUnrecognized]
+type WicketSSHAuthStatusSledLatestVariant interface {
+	isWicketSSHAuthStatusSledLatestVariant()
 }
 
-// NewWicketSSHAuthStatusSledLatest constructs a WicketSSHAuthStatusSledLatest
-// wrapping a concrete variant value.
-func NewWicketSSHAuthStatusSledLatest(v wicketSSHAuthStatusSledLatestVariant) WicketSSHAuthStatusSledLatest {
+// NewWicketSSHAuthStatusSledLatest stores v by value. A nil argument or nil
+// variant pointer produces the zero value.
+func NewWicketSSHAuthStatusSledLatest(v WicketSSHAuthStatusSledLatestVariant) WicketSSHAuthStatusSledLatest {
+	switch p := v.(type) {
+	case *WicketSSHAuthStatusSledLatestUnknown:
+		if p == nil {
+			return WicketSSHAuthStatusSledLatest{}
+		}
+		v = *p
+	case *WicketSSHAuthStatusSledLatestKnown:
+		if p == nil {
+			return WicketSSHAuthStatusSledLatest{}
+		}
+		v = *p
+	case *WicketSSHAuthStatusSledLatestUnrecognized:
+		if p == nil {
+			return WicketSSHAuthStatusSledLatest{}
+		}
+		v = *p
+	}
 	return WicketSSHAuthStatusSledLatest{value: v}
 }
 
-// Value returns the concrete variant stored inside
-// WicketSSHAuthStatusSledLatest for use in a type switch.
-func (u WicketSSHAuthStatusSledLatest) Value() wicketSSHAuthStatusSledLatestVariant {
+// Value returns the concrete [WicketSSHAuthStatusSledLatestVariant] value,
+// never a pointer, or nil if unset.
+func (u WicketSSHAuthStatusSledLatest) Value() WicketSSHAuthStatusSledLatestVariant {
 	return u.value
 }
 
-// IsZero reports whether WicketSSHAuthStatusSledLatest holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u WicketSSHAuthStatusSledLatest) IsZero() bool {
 	return u.value == nil
 }
 
+// WicketSSHAuthStatusSledLatestUnknown is a variant of
+// [WicketSSHAuthStatusSledLatest].
 // Status could not be collected from this sled
 type WicketSSHAuthStatusSledLatestUnknown struct{}
 
-func (WicketSSHAuthStatusSledLatestUnknown) wicketSSHAuthStatusSledLatestVariant() {}
+func (WicketSSHAuthStatusSledLatestUnknown) isWicketSSHAuthStatusSledLatestVariant() {}
 
+// WicketSSHAuthStatusSledLatestKnown is a variant of
+// [WicketSSHAuthStatusSledLatest].
 // Status collected from this sled
 type WicketSSHAuthStatusSledLatestKnown struct {
 	// The generation that this sled has written to its internal storage
@@ -8464,24 +10579,22 @@ type WicketSSHAuthStatusSledLatestKnown struct {
 	SwitchZoneStatus WicketSSHAuthSwitchZoneStatus `json:"switch_zone_status"`
 }
 
-func (WicketSSHAuthStatusSledLatestKnown) wicketSSHAuthStatusSledLatestVariant() {}
+func (WicketSSHAuthStatusSledLatestKnown) isWicketSSHAuthStatusSledLatestVariant() {}
 
-// WicketSSHAuthStatusSledLatestUnrecognized represents a
-// WicketSSHAuthStatusSledLatest variant not known to this SDK version.
+// WicketSSHAuthStatusSledLatestUnrecognized preserves the raw JSON of an
+// unknown [WicketSSHAuthStatusSledLatest] variant.
 type WicketSSHAuthStatusSledLatestUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (WicketSSHAuthStatusSledLatestUnrecognized) wicketSSHAuthStatusSledLatestVariant() {}
+func (WicketSSHAuthStatusSledLatestUnrecognized) isWicketSSHAuthStatusSledLatestVariant() {}
 
-// MarshalJSONTo encodes WicketSSHAuthStatusSledLatest into JSON using its
-// "status" discriminator.
+// MarshalJSONTo encodes [WicketSSHAuthStatusSledLatest] as JSON.
 func (u WicketSSHAuthStatusSledLatest) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthStatusSledLatest")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthStatusSledLatest")
 	case WicketSSHAuthStatusSledLatestUnknown:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"status"`
@@ -8501,8 +10614,7 @@ func (u WicketSSHAuthStatusSledLatest) MarshalJSONTo(enc *jsontext.Encoder) erro
 	}
 }
 
-// UnmarshalJSONFrom decodes WicketSSHAuthStatusSledLatest from JSON using its
-// "status" discriminator.
+// UnmarshalJSONFrom decodes [WicketSSHAuthStatusSledLatest] from JSON.
 func (u *WicketSSHAuthStatusSledLatest) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -8533,37 +10645,67 @@ func (u *WicketSSHAuthStatusSledLatest) UnmarshalJSONFrom(dec *jsontext.Decoder)
 	return nil
 }
 
+// WicketSSHAuthSwitchZoneStatus holds one
+// [WicketSSHAuthSwitchZoneStatusVariant]. Use
+// [NewWicketSSHAuthSwitchZoneStatus] to construct it.
 // Status of `wicket`'s SSH auth settings in a sled's switch zone, if it has one
 type WicketSSHAuthSwitchZoneStatus struct {
-	value wicketSSHAuthSwitchZoneStatusVariant
+	value WicketSSHAuthSwitchZoneStatusVariant
 }
 
-type wicketSSHAuthSwitchZoneStatusVariant interface {
-	wicketSSHAuthSwitchZoneStatusVariant()
+// WicketSSHAuthSwitchZoneStatusVariant is the sealed set of variants for
+// [WicketSSHAuthSwitchZoneStatus]:
+//
+//   - [WicketSSHAuthSwitchZoneStatusNoSwitchZone]
+//   - [WicketSSHAuthSwitchZoneStatusSwitchZone]
+//   - [WicketSSHAuthSwitchZoneStatusUnrecognized]
+type WicketSSHAuthSwitchZoneStatusVariant interface {
+	isWicketSSHAuthSwitchZoneStatusVariant()
 }
 
-// NewWicketSSHAuthSwitchZoneStatus constructs a WicketSSHAuthSwitchZoneStatus
-// wrapping a concrete variant value.
-func NewWicketSSHAuthSwitchZoneStatus(v wicketSSHAuthSwitchZoneStatusVariant) WicketSSHAuthSwitchZoneStatus {
+// NewWicketSSHAuthSwitchZoneStatus stores v by value. A nil argument or nil
+// variant pointer produces the zero value.
+func NewWicketSSHAuthSwitchZoneStatus(v WicketSSHAuthSwitchZoneStatusVariant) WicketSSHAuthSwitchZoneStatus {
+	switch p := v.(type) {
+	case *WicketSSHAuthSwitchZoneStatusNoSwitchZone:
+		if p == nil {
+			return WicketSSHAuthSwitchZoneStatus{}
+		}
+		v = *p
+	case *WicketSSHAuthSwitchZoneStatusSwitchZone:
+		if p == nil {
+			return WicketSSHAuthSwitchZoneStatus{}
+		}
+		v = *p
+	case *WicketSSHAuthSwitchZoneStatusUnrecognized:
+		if p == nil {
+			return WicketSSHAuthSwitchZoneStatus{}
+		}
+		v = *p
+	}
 	return WicketSSHAuthSwitchZoneStatus{value: v}
 }
 
-// Value returns the concrete variant stored inside
-// WicketSSHAuthSwitchZoneStatus for use in a type switch.
-func (u WicketSSHAuthSwitchZoneStatus) Value() wicketSSHAuthSwitchZoneStatusVariant {
+// Value returns the concrete [WicketSSHAuthSwitchZoneStatusVariant] value,
+// never a pointer, or nil if unset.
+func (u WicketSSHAuthSwitchZoneStatus) Value() WicketSSHAuthSwitchZoneStatusVariant {
 	return u.value
 }
 
-// IsZero reports whether WicketSSHAuthSwitchZoneStatus holds no variant value.
+// IsZero reports whether the union holds no variant.
 func (u WicketSSHAuthSwitchZoneStatus) IsZero() bool {
 	return u.value == nil
 }
 
+// WicketSSHAuthSwitchZoneStatusNoSwitchZone is a variant of
+// [WicketSSHAuthSwitchZoneStatus].
 // This sled has no active switch zone
 type WicketSSHAuthSwitchZoneStatusNoSwitchZone struct{}
 
-func (WicketSSHAuthSwitchZoneStatusNoSwitchZone) wicketSSHAuthSwitchZoneStatusVariant() {}
+func (WicketSSHAuthSwitchZoneStatusNoSwitchZone) isWicketSSHAuthSwitchZoneStatusVariant() {}
 
+// WicketSSHAuthSwitchZoneStatusSwitchZone is a variant of
+// [WicketSSHAuthSwitchZoneStatus].
 // This sled has an active switch zone
 type WicketSSHAuthSwitchZoneStatusSwitchZone struct {
 	// The current auth generation setting in effect in this sled's switch zone
@@ -8577,24 +10719,22 @@ type WicketSSHAuthSwitchZoneStatusSwitchZone struct {
 	LastError *string `json:"last_error,omitzero"`
 }
 
-func (WicketSSHAuthSwitchZoneStatusSwitchZone) wicketSSHAuthSwitchZoneStatusVariant() {}
+func (WicketSSHAuthSwitchZoneStatusSwitchZone) isWicketSSHAuthSwitchZoneStatusVariant() {}
 
-// WicketSSHAuthSwitchZoneStatusUnrecognized represents a
-// WicketSSHAuthSwitchZoneStatus variant not known to this SDK version.
+// WicketSSHAuthSwitchZoneStatusUnrecognized preserves the raw JSON of an
+// unknown [WicketSSHAuthSwitchZoneStatus] variant.
 type WicketSSHAuthSwitchZoneStatusUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
 }
 
-func (WicketSSHAuthSwitchZoneStatusUnrecognized) wicketSSHAuthSwitchZoneStatusVariant() {}
+func (WicketSSHAuthSwitchZoneStatusUnrecognized) isWicketSSHAuthSwitchZoneStatusVariant() {}
 
-// MarshalJSONTo encodes WicketSSHAuthSwitchZoneStatus into JSON using its
-// "status" discriminator.
+// MarshalJSONTo encodes [WicketSSHAuthSwitchZoneStatus] as JSON.
 func (u WicketSSHAuthSwitchZoneStatus) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if u.value == nil {
-		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthSwitchZoneStatus")
-	}
 	switch v := u.value.(type) {
+	case nil:
+		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthSwitchZoneStatus")
 	case WicketSSHAuthSwitchZoneStatusNoSwitchZone:
 		return jsonv2.MarshalEncode(enc, struct {
 			OxideTag string `json:"status"`
@@ -8614,8 +10754,7 @@ func (u WicketSSHAuthSwitchZoneStatus) MarshalJSONTo(enc *jsontext.Encoder) erro
 	}
 }
 
-// UnmarshalJSONFrom decodes WicketSSHAuthSwitchZoneStatus from JSON using its
-// "status" discriminator.
+// UnmarshalJSONFrom decodes [WicketSSHAuthSwitchZoneStatus] from JSON.
 func (u *WicketSSHAuthSwitchZoneStatus) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {

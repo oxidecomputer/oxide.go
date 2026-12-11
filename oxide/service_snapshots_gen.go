@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,7 @@ type SnapshotsService struct {
 	client *Client
 }
 
-// SnapshotCreateParams holds query, header, and body parameters for
-// SnapshotsService.Create.
+// SnapshotCreateParams holds the parameters for [SnapshotsService.Create].
 type SnapshotCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -29,19 +29,21 @@ type SnapshotCreateParams struct {
 //
 // Creates a point-in-time snapshot from a disk.
 func (s *SnapshotsService) Create(ctx context.Context, params SnapshotCreateParams) (*types.Snapshot, error) {
-	reqPath := "/v1/snapshots"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.Snapshot
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/snapshots",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SnapshotDeleteParams holds query, header, and body parameters for
-// SnapshotsService.Delete.
+// SnapshotDeleteParams holds the parameters for [SnapshotsService.Delete].
 type SnapshotDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -49,17 +51,21 @@ type SnapshotDeleteParams struct {
 
 // Delete deletes snapshot.
 func (s *SnapshotsService) Delete(ctx context.Context, snapshot types.NameOrID, params SnapshotDeleteParams) error {
-	reqPath := "/v1/snapshots/" + url.PathEscape(formatValue(snapshot))
+	if snapshot == "" {
+		return errors.New("oxide: snapshot is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/snapshots/" + url.PathEscape(string(snapshot)),
+		query:  query,
+	})
 }
 
-// SnapshotListParams holds query, header, and body parameters for
-// SnapshotsService.List.
+// SnapshotListParams holds the parameters for [SnapshotsService.List].
 type SnapshotListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -71,8 +77,9 @@ type SnapshotListParams struct {
 }
 
 // List lists snapshots.
+//
+// To iterate over all items, use [SnapshotsService.ListAll].
 func (s *SnapshotsService) List(ctx context.Context, params SnapshotListParams) (*Page[types.Snapshot], error) {
-	reqPath := "/v1/snapshots"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -81,32 +88,33 @@ func (s *SnapshotsService) List(ctx context.Context, params SnapshotListParams) 
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Snapshot]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/snapshots",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [SnapshotsService.List], starting
+// at params.PageToken. It stops after yielding the first error.
 func (s *SnapshotsService) ListAll(ctx context.Context, params SnapshotListParams) iter.Seq2[types.Snapshot, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Snapshot], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Snapshot], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// SnapshotViewParams holds query, header, and body parameters for
-// SnapshotsService.View.
+// SnapshotViewParams holds the parameters for [SnapshotsService.View].
 type SnapshotViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -114,14 +122,19 @@ type SnapshotViewParams struct {
 
 // View fetches snapshot.
 func (s *SnapshotsService) View(ctx context.Context, snapshot types.NameOrID, params SnapshotViewParams) (*types.Snapshot, error) {
-	reqPath := "/v1/snapshots/" + url.PathEscape(formatValue(snapshot))
+	if snapshot == "" {
+		return nil, errors.New("oxide: snapshot is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Snapshot
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/snapshots/" + url.PathEscape(string(snapshot)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

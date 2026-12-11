@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,7 @@ type SubnetPoolsService struct {
 	client *Client
 }
 
-// SubnetPoolListParams holds query, header, and body parameters for
-// SubnetPoolsService.List.
+// SubnetPoolListParams holds the parameters for [SubnetPoolsService.List].
 type SubnetPoolListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -28,8 +28,9 @@ type SubnetPoolListParams struct {
 }
 
 // List lists subnet pools.
+//
+// To iterate over all items, use [SubnetPoolsService.ListAll].
 func (s *SubnetPoolsService) List(ctx context.Context, params SubnetPoolListParams) (*Page[types.SiloSubnetPool], error) {
-	reqPath := "/v1/subnet-pools"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -38,34 +39,39 @@ func (s *SubnetPoolsService) List(ctx context.Context, params SubnetPoolListPara
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SiloSubnetPool]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/subnet-pools",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [SubnetPoolsService.List],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *SubnetPoolsService) ListAll(ctx context.Context, params SubnetPoolListParams) iter.Seq2[types.SiloSubnetPool, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SiloSubnetPool], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SiloSubnetPool], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
 // View fetches subnet pool.
 func (s *SubnetPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.SiloSubnetPool, error) {
-	reqPath := "/v1/subnet-pools/" + url.PathEscape(formatValue(pool))
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	var out types.SiloSubnetPool
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/subnet-pools/" + url.PathEscape(string(pool)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

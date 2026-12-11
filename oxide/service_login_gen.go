@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -22,40 +23,52 @@ type LoginService struct {
 // username/password (with SAML, IdPs provide the text). No authentication
 // required, so this endpoint can be called to show on login pages.
 func (s *LoginService) Agreement(ctx context.Context) (*types.SiloLoginAgreement, error) {
-	reqPath := "/v1/login-agreement"
-	var query url.Values
-	var headers http.Header
 	var out types.SiloLoginAgreement
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/login-agreement",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// LoginLocalParams holds query, header, and body parameters for
-// LoginService.Local.
+// LoginLocalParams holds the parameters for [LoginService.Local].
 type LoginLocalParams struct {
 	Body types.UsernamePasswordCredentials
 }
 
 // Local authenticates user via username and password.
 func (s *LoginService) Local(ctx context.Context, siloName types.Name, params LoginLocalParams) error {
-	reqPath := "/v1/login/" + url.PathEscape(formatValue(siloName)) + "/local"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	if siloName == "" {
+		return errors.New("oxide: silo_name is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/login/" + url.PathEscape(string(siloName)) + "/local",
+		jsonBody: params.Body,
+	})
 }
 
-// LoginSAMLParams holds query, header, and body parameters for
-// LoginService.SAML.
+// LoginSAMLParams holds the parameters for [LoginService.SAML].
 type LoginSAMLParams struct {
 	Body io.Reader
 }
 
 // SAML authenticates user via SAML.
 func (s *LoginService) SAML(ctx context.Context, siloName types.Name, providerName types.Name, params LoginSAMLParams) (*RedirectResponse, error) {
-	reqPath := "/login/" + url.PathEscape(formatValue(siloName)) + "/saml/" + url.PathEscape(formatValue(providerName))
-	var query url.Values
-	var headers http.Header
-	return s.client.doRedirect(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, rawBody: params.Body})
+	if siloName == "" {
+		return nil, errors.New("oxide: silo_name is required")
+	}
+	if providerName == "" {
+		return nil, errors.New("oxide: provider_name is required")
+	}
+	if params.Body == nil {
+		return nil, errors.New("oxide: request body is required")
+	}
+	return s.client.doRedirect(ctx, requestSpec{
+		method:  http.MethodPost,
+		path:    "/login/" + url.PathEscape(string(siloName)) + "/saml/" + url.PathEscape(string(providerName)),
+		rawBody: params.Body,
+	})
 }

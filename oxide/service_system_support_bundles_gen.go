@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -19,19 +20,20 @@ type SystemSupportBundlesService struct {
 	client *Client
 }
 
-// SupportBundleCreateParams holds query, header, and body parameters for
-// SystemSupportBundlesService.Create.
+// SupportBundleCreateParams holds the parameters for
+// [SystemSupportBundlesService.Create].
 type SupportBundleCreateParams struct {
 	Body types.SupportBundleCreate
 }
 
 // Create creates support bundle.
 func (s *SystemSupportBundlesService) Create(ctx context.Context, params SupportBundleCreateParams) (*types.SupportBundleInfo, error) {
-	reqPath := "/v1/system/support-bundles"
-	var query url.Values
-	var headers http.Header
 	var out types.SupportBundleInfo
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/support-bundles",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -42,14 +44,14 @@ func (s *SystemSupportBundlesService) Create(ctx context.Context, params Support
 // May also be used to cancel a support bundle which is currently being
 // collected, or to remove metadata for a support bundle that has failed.
 func (s *SystemSupportBundlesService) Delete(ctx context.Context, bundleID uuid.UUID) error {
-	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String())
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()),
+	})
 }
 
-// SupportBundleDownloadParams holds query, header, and body parameters for
-// SystemSupportBundlesService.Download.
+// SupportBundleDownloadParams holds the parameters for
+// [SystemSupportBundlesService.Download].
 type SupportBundleDownloadParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
@@ -59,18 +61,22 @@ type SupportBundleDownloadParams struct {
 }
 
 // Download downloads support bundle contents.
+//
+// The caller must close the response body.
 func (s *SystemSupportBundlesService) Download(ctx context.Context, bundleID uuid.UUID, params SupportBundleDownloadParams) (*RawResponse, error) {
-	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/download"
-	var query url.Values
 	headers := make(http.Header)
 	if params.Range != nil {
 		headers.Set("range", *params.Range)
 	}
-	return s.client.doRaw(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers})
+	return s.client.doRaw(ctx, requestSpec{
+		method:  http.MethodGet,
+		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/download",
+		headers: headers,
+	})
 }
 
-// SupportBundleDownloadFileParams holds query, header, and body parameters for
-// SystemSupportBundlesService.DownloadFile.
+// SupportBundleDownloadFileParams holds the parameters for
+// [SystemSupportBundlesService.DownloadFile].
 type SupportBundleDownloadFileParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
@@ -80,18 +86,25 @@ type SupportBundleDownloadFileParams struct {
 }
 
 // DownloadFile downloads file from support bundle.
+//
+// The caller must close the response body.
 func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, bundleID uuid.UUID, file string, params SupportBundleDownloadFileParams) (*RawResponse, error) {
-	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/download/" + url.PathEscape(file)
-	var query url.Values
+	if file == "" {
+		return nil, errors.New("oxide: file is required")
+	}
 	headers := make(http.Header)
 	if params.Range != nil {
 		headers.Set("range", *params.Range)
 	}
-	return s.client.doRaw(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers})
+	return s.client.doRaw(ctx, requestSpec{
+		method:  http.MethodGet,
+		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/download/" + url.PathEscape(file),
+		headers: headers,
+	})
 }
 
-// SupportBundleHeadParams holds query, header, and body parameters for
-// SystemSupportBundlesService.Head.
+// SupportBundleHeadParams holds the parameters for
+// [SystemSupportBundlesService.Head].
 type SupportBundleHeadParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
@@ -101,18 +114,22 @@ type SupportBundleHeadParams struct {
 }
 
 // Head downloads support bundle metadata.
+//
+// The caller must close the response body.
 func (s *SystemSupportBundlesService) Head(ctx context.Context, bundleID uuid.UUID, params SupportBundleHeadParams) (*RawResponse, error) {
-	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/download"
-	var query url.Values
 	headers := make(http.Header)
 	if params.Range != nil {
 		headers.Set("range", *params.Range)
 	}
-	return s.client.doRaw(ctx, requestSpec{method: http.MethodHead, path: reqPath, query: query, headers: headers})
+	return s.client.doRaw(ctx, requestSpec{
+		method:  http.MethodHead,
+		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/download",
+		headers: headers,
+	})
 }
 
-// SupportBundleHeadFileParams holds query, header, and body parameters for
-// SystemSupportBundlesService.HeadFile.
+// SupportBundleHeadFileParams holds the parameters for
+// [SystemSupportBundlesService.HeadFile].
 type SupportBundleHeadFileParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
@@ -122,18 +139,25 @@ type SupportBundleHeadFileParams struct {
 }
 
 // HeadFile downloads metadata of file in support bundle.
+//
+// The caller must close the response body.
 func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, bundleID uuid.UUID, file string, params SupportBundleHeadFileParams) (*RawResponse, error) {
-	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/download/" + url.PathEscape(file)
-	var query url.Values
+	if file == "" {
+		return nil, errors.New("oxide: file is required")
+	}
 	headers := make(http.Header)
 	if params.Range != nil {
 		headers.Set("range", *params.Range)
 	}
-	return s.client.doRaw(ctx, requestSpec{method: http.MethodHead, path: reqPath, query: query, headers: headers})
+	return s.client.doRaw(ctx, requestSpec{
+		method:  http.MethodHead,
+		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/download/" + url.PathEscape(file),
+		headers: headers,
+	})
 }
 
-// SupportBundleIndexParams holds query, header, and body parameters for
-// SystemSupportBundlesService.Index.
+// SupportBundleIndexParams holds the parameters for
+// [SystemSupportBundlesService.Index].
 type SupportBundleIndexParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
@@ -143,18 +167,22 @@ type SupportBundleIndexParams struct {
 }
 
 // Index downloads support bundle index.
+//
+// The caller must close the response body.
 func (s *SystemSupportBundlesService) Index(ctx context.Context, bundleID uuid.UUID, params SupportBundleIndexParams) (*RawResponse, error) {
-	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/index"
-	var query url.Values
 	headers := make(http.Header)
 	if params.Range != nil {
 		headers.Set("range", *params.Range)
 	}
-	return s.client.doRaw(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers})
+	return s.client.doRaw(ctx, requestSpec{
+		method:  http.MethodGet,
+		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/index",
+		headers: headers,
+	})
 }
 
-// SupportBundleListParams holds query, header, and body parameters for
-// SystemSupportBundlesService.List.
+// SupportBundleListParams holds the parameters for
+// [SystemSupportBundlesService.List].
 type SupportBundleListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -164,8 +192,9 @@ type SupportBundleListParams struct {
 }
 
 // List lists all support bundles.
+//
+// To iterate over all items, use [SystemSupportBundlesService.ListAll].
 func (s *SystemSupportBundlesService) List(ctx context.Context, params SupportBundleListParams) (*Page[types.SupportBundleInfo], error) {
-	reqPath := "/v1/system/support-bundles"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -174,40 +203,44 @@ func (s *SystemSupportBundlesService) List(ctx context.Context, params SupportBu
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SupportBundleInfo]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/support-bundles",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by
+// [SystemSupportBundlesService.List], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemSupportBundlesService) ListAll(ctx context.Context, params SupportBundleListParams) iter.Seq2[types.SupportBundleInfo, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SupportBundleInfo], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SupportBundleInfo], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// SupportBundleUpdateParams holds query, header, and body parameters for
-// SystemSupportBundlesService.Update.
+// SupportBundleUpdateParams holds the parameters for
+// [SystemSupportBundlesService.Update].
 type SupportBundleUpdateParams struct {
 	Body types.SupportBundleUpdate
 }
 
 // Update updates support bundle.
 func (s *SystemSupportBundlesService) Update(ctx context.Context, bundleID uuid.UUID, params SupportBundleUpdateParams) (*types.SupportBundleInfo, error) {
-	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.SupportBundleInfo
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()),
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -215,11 +248,11 @@ func (s *SystemSupportBundlesService) Update(ctx context.Context, bundleID uuid.
 
 // View views support bundle.
 func (s *SystemSupportBundlesService) View(ctx context.Context, bundleID uuid.UUID) (*types.SupportBundleInfo, error) {
-	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.SupportBundleInfo
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

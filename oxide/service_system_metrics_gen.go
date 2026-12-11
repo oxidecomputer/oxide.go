@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -19,8 +20,7 @@ type SystemMetricsService struct {
 	client *Client
 }
 
-// SystemMetricParams holds query, header, and body parameters for
-// SystemMetricsService.Metric.
+// SystemMetricParams holds the parameters for [SystemMetricsService.Metric].
 type SystemMetricParams struct {
 	// An exclusive end time of metrics.
 	EndTime *time.Time
@@ -39,48 +39,54 @@ type SystemMetricParams struct {
 // Metric views metrics.
 //
 // View CPU, memory, or storage utilization metrics at the fleet or silo level.
+//
+// To iterate over all items, use [SystemMetricsService.MetricAll].
 func (s *SystemMetricsService) Metric(ctx context.Context, metricName types.SystemMetricName, params SystemMetricParams) (*Page[types.Measurement], error) {
-	reqPath := "/v1/system/metrics/" + url.PathEscape(formatValue(metricName))
+	if metricName == "" {
+		return nil, errors.New("oxide: metric_name is required")
+	}
 	query := make(url.Values)
 	if params.EndTime != nil {
-		query.Set("end_time", (*params.EndTime).Format(time.RFC3339Nano))
+		query.Set("end_time", params.EndTime.Format(time.RFC3339Nano))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
 	if params.Order != nil {
-		query.Set("order", formatValue(*params.Order))
+		query.Set("order", string(*params.Order))
 	}
 	if params.PageToken != nil {
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Silo != nil {
-		query.Set("silo", formatValue(*params.Silo))
+		query.Set("silo", string(*params.Silo))
 	}
 	if params.StartTime != nil {
-		query.Set("start_time", (*params.StartTime).Format(time.RFC3339Nano))
+		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
 	}
-	var headers http.Header
 	var out Page[types.Measurement]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/metrics/" + url.PathEscape(string(metricName)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// MetricAll returns an iterator over all pages of Metric.
+// MetricAll iterates over the items returned by [SystemMetricsService.Metric],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemMetricsService) MetricAll(ctx context.Context, metricName types.SystemMetricName, params SystemMetricParams) iter.Seq2[types.Measurement, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Measurement], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Measurement], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.Metric(ctx, metricName, p)
 	})
 }
 
-// SystemTimeseriesQueryParams holds query, header, and body parameters for
-// SystemMetricsService.TimeseriesQuery.
+// SystemTimeseriesQueryParams holds the parameters for
+// [SystemMetricsService.TimeseriesQuery].
 type SystemTimeseriesQueryParams struct {
 	Body types.TimeseriesQuery
 }
@@ -89,18 +95,19 @@ type SystemTimeseriesQueryParams struct {
 //
 // Queries are written in OxQL.
 func (s *SystemMetricsService) TimeseriesQuery(ctx context.Context, params SystemTimeseriesQueryParams) (*types.OxqlQueryResult, error) {
-	reqPath := "/v1/system/timeseries/query"
-	var query url.Values
-	var headers http.Header
 	var out types.OxqlQueryResult
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/timeseries/query",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SystemTimeseriesSchemaListParams holds query, header, and body parameters for
-// SystemMetricsService.TimeseriesSchemaList.
+// SystemTimeseriesSchemaListParams holds the parameters for
+// [SystemMetricsService.TimeseriesSchemaList].
 type SystemTimeseriesSchemaListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -109,8 +116,10 @@ type SystemTimeseriesSchemaListParams struct {
 }
 
 // TimeseriesSchemaList lists timeseries schemas.
+//
+// To iterate over all items, use
+// [SystemMetricsService.TimeseriesSchemaListAll].
 func (s *SystemMetricsService) TimeseriesSchemaList(ctx context.Context, params SystemTimeseriesSchemaListParams) (*Page[types.TimeseriesSchema], error) {
-	reqPath := "/v1/system/timeseries/schemas"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -118,22 +127,24 @@ func (s *SystemMetricsService) TimeseriesSchemaList(ctx context.Context, params 
 	if params.PageToken != nil {
 		query.Set("page_token", *params.PageToken)
 	}
-	var headers http.Header
 	var out Page[types.TimeseriesSchema]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/timeseries/schemas",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// TimeseriesSchemaListAll returns an iterator over all pages of
-// TimeseriesSchemaList.
+// TimeseriesSchemaListAll iterates over the items returned by
+// [SystemMetricsService.TimeseriesSchemaList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemMetricsService) TimeseriesSchemaListAll(ctx context.Context, params SystemTimeseriesSchemaListParams) iter.Seq2[types.TimeseriesSchema, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.TimeseriesSchema], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.TimeseriesSchema], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.TimeseriesSchemaList(ctx, p)
 	})
 }

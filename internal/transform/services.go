@@ -3,6 +3,7 @@ package transform
 import (
 	"fmt"
 	"go/token"
+	"maps"
 	"slices"
 	"strings"
 
@@ -67,7 +68,9 @@ func buildServices(spec *ir.Spec, cfg *config.Config, namer *Namer) error {
 		return current
 	}
 
+	unused := maps.Clone(cfg.Services)
 	for _, op := range spec.Operations {
+		delete(unused, op.Tag)
 		svc := getOrCreate(op.Tag)
 		methodRaw := op.OperationID
 		if rule, ok := cfg.Services[op.Tag]; ok {
@@ -81,25 +84,17 @@ func buildServices(spec *ir.Spec, cfg *config.Config, namer *Namer) error {
 		op.GoMethodName = namer.Exported(methodRaw)
 		op.ParamsTypeName = namer.Exported(op.OperationID) + "Params"
 
-		var nonPathCount int
-		pathByRaw := make(map[string]*ir.Param)
 		for _, p := range op.Params {
 			p.GoName = namer.Exported(p.RawName)
-			if p.Location == ir.ParamPath {
-				pathByRaw[p.RawName] = p
-			} else {
-				nonPathCount++
-			}
 		}
-
-		// Order positional path parameters by their appearance in the URL template
-		// rather than OpenAPI's alphabetical parameter ordering.
-		op.PathParams = orderPathParams(op.Path, pathByRaw)
 		assignPathArgNames(op.PathParams, namer, cfg)
 
-		op.HasParams = nonPathCount > 0 || op.Body.Kind != ir.BodyNone || !cfg.OmitEmptyParams
+		op.HasParams = len(op.Params) > len(op.PathParams) || (op.Body.Kind != "" && op.Body.Kind != ir.BodyNone)
 
 		svc.Operations = append(svc.Operations, op)
+	}
+	if len(unused) != 0 {
+		return fmt.Errorf("services: no operations for tags %q", slices.Sorted(maps.Keys(unused)))
 	}
 
 	// Sort services, subservices, and operations deterministically.
@@ -171,47 +166,6 @@ func sanitizeFileSegment(s string) string {
 	return strings.ReplaceAll(strings.ToLower(s), "-", "_")
 }
 
-// orderPathParams extracts path parameters in the exact left-to-right order in
-// which their {name} placeholders appear in pathTemplate.
-func orderPathParams(pathTemplate string, byRaw map[string]*ir.Param) []*ir.Param {
-	if len(byRaw) == 0 {
-		return nil
-	}
-	ordered := make([]*ir.Param, 0, len(byRaw))
-	seen := make(map[string]bool, len(byRaw))
-	rest := pathTemplate
-	for {
-		open := strings.IndexByte(rest, '{')
-		if open == -1 {
-			break
-		}
-		closeIdx := strings.IndexByte(rest[open:], '}')
-		if closeIdx == -1 {
-			break
-		}
-		name := rest[open+1 : open+closeIdx]
-		if p, ok := byRaw[name]; ok && !seen[name] {
-			ordered = append(ordered, p)
-			seen[name] = true
-		}
-		rest = rest[open+closeIdx+1:]
-	}
-	// Append any path params not matched in the template deterministically.
-	if len(ordered) < len(byRaw) {
-		var leftovers []string
-		for k := range byRaw {
-			if !seen[k] {
-				leftovers = append(leftovers, k)
-			}
-		}
-		slices.Sort(leftovers)
-		for _, k := range leftovers {
-			ordered = append(ordered, byRaw[k])
-		}
-	}
-	return ordered
-}
-
 // assignPathArgNames populates safe Go parameter identifiers for positional
 // path arguments, avoiding Go keywords, generated local variables, and imported
 // package names.
@@ -221,7 +175,8 @@ func assignPathArgNames(params []*ir.Param, namer *Namer, cfg *config.Config) {
 		"ctx":        true,
 		"params":     true,
 		"dial":       true,
-		"reqPath":    true,
+		"errors":     true,
+		"string":     true,
 		"query":      true,
 		"headers":    true,
 		"formValues": true,
@@ -243,9 +198,7 @@ func assignPathArgNames(params []*ir.Param, namer *Namer, cfg *config.Config) {
 		"netip":      true,
 		"jsontext":   true,
 	}
-	if cfg.HasSeparateTypesPackage() {
-		used[cfg.TypesPackage] = true
-	}
+	used[cfg.TypesPackage] = true
 	for _, p := range params {
 		name := namer.Unexported(p.GoName)
 		if token.IsKeyword(name) || used[name] {

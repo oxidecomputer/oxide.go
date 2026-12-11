@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,8 @@ type DisksService struct {
 	client *Client
 }
 
-// DiskBulkWriteImportParams holds query, header, and body parameters for
-// DisksService.BulkWriteImport.
+// DiskBulkWriteImportParams holds the parameters for
+// [DisksService.BulkWriteImport].
 type DiskBulkWriteImportParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -27,17 +28,23 @@ type DiskBulkWriteImportParams struct {
 
 // BulkWriteImport imports blocks into disk.
 func (s *DisksService) BulkWriteImport(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportParams) error {
-	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk)) + "/bulk-write"
+	if disk == "" {
+		return errors.New("oxide: disk is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/disks/" + url.PathEscape(string(disk)) + "/bulk-write",
+		query:    query,
+		jsonBody: params.Body,
+	})
 }
 
-// DiskBulkWriteImportStartParams holds query, header, and body parameters for
-// DisksService.BulkWriteImportStart.
+// DiskBulkWriteImportStartParams holds the parameters for
+// [DisksService.BulkWriteImportStart].
 type DiskBulkWriteImportStartParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -47,17 +54,22 @@ type DiskBulkWriteImportStartParams struct {
 //
 // Start the process of importing blocks into a disk
 func (s *DisksService) BulkWriteImportStart(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportStartParams) error {
-	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk)) + "/bulk-write-start"
+	if disk == "" {
+		return errors.New("oxide: disk is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/disks/" + url.PathEscape(string(disk)) + "/bulk-write-start",
+		query:  query,
+	})
 }
 
-// DiskBulkWriteImportStopParams holds query, header, and body parameters for
-// DisksService.BulkWriteImportStop.
+// DiskBulkWriteImportStopParams holds the parameters for
+// [DisksService.BulkWriteImportStop].
 type DiskBulkWriteImportStopParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -67,17 +79,21 @@ type DiskBulkWriteImportStopParams struct {
 //
 // Stop the process of importing blocks into a disk
 func (s *DisksService) BulkWriteImportStop(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportStopParams) error {
-	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk)) + "/bulk-write-stop"
+	if disk == "" {
+		return errors.New("oxide: disk is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/disks/" + url.PathEscape(string(disk)) + "/bulk-write-stop",
+		query:  query,
+	})
 }
 
-// DiskCreateParams holds query, header, and body parameters for
-// DisksService.Create.
+// DiskCreateParams holds the parameters for [DisksService.Create].
 type DiskCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -86,19 +102,21 @@ type DiskCreateParams struct {
 
 // Create creates disk.
 func (s *DisksService) Create(ctx context.Context, params DiskCreateParams) (*types.Disk, error) {
-	reqPath := "/v1/disks"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.Disk
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/disks",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// DiskDeleteParams holds query, header, and body parameters for
-// DisksService.Delete.
+// DiskDeleteParams holds the parameters for [DisksService.Delete].
 type DiskDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -106,17 +124,22 @@ type DiskDeleteParams struct {
 
 // Delete deletes disk.
 func (s *DisksService) Delete(ctx context.Context, disk types.NameOrID, params DiskDeleteParams) error {
-	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk))
+	if disk == "" {
+		return errors.New("oxide: disk is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/disks/" + url.PathEscape(string(disk)),
+		query:  query,
+	})
 }
 
-// DiskFinalizeImportParams holds query, header, and body parameters for
-// DisksService.FinalizeImport.
+// DiskFinalizeImportParams holds the parameters for
+// [DisksService.FinalizeImport].
 type DiskFinalizeImportParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -125,17 +148,22 @@ type DiskFinalizeImportParams struct {
 
 // FinalizeImport confirms disk block import completion.
 func (s *DisksService) FinalizeImport(ctx context.Context, disk types.NameOrID, params DiskFinalizeImportParams) error {
-	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk)) + "/finalize"
+	if disk == "" {
+		return errors.New("oxide: disk is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/disks/" + url.PathEscape(string(disk)) + "/finalize",
+		query:    query,
+		jsonBody: params.Body,
+	})
 }
 
-// DiskListParams holds query, header, and body parameters for
-// DisksService.List.
+// DiskListParams holds the parameters for [DisksService.List].
 type DiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -147,8 +175,9 @@ type DiskListParams struct {
 }
 
 // List lists disks.
+//
+// To iterate over all items, use [DisksService.ListAll].
 func (s *DisksService) List(ctx context.Context, params DiskListParams) (*Page[types.Disk], error) {
-	reqPath := "/v1/disks"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -157,32 +186,33 @@ func (s *DisksService) List(ctx context.Context, params DiskListParams) (*Page[t
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Disk]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/disks",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [DisksService.List], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *DisksService) ListAll(ctx context.Context, params DiskListParams) iter.Seq2[types.Disk, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Disk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Disk], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// DiskViewParams holds query, header, and body parameters for
-// DisksService.View.
+// DiskViewParams holds the parameters for [DisksService.View].
 type DiskViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -190,14 +220,19 @@ type DiskViewParams struct {
 
 // View fetches disk.
 func (s *DisksService) View(ctx context.Context, disk types.NameOrID, params DiskViewParams) (*types.Disk, error) {
-	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk))
+	if disk == "" {
+		return nil, errors.New("oxide: disk is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Disk
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/disks/" + url.PathEscape(string(disk)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

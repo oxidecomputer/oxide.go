@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -19,8 +20,8 @@ type ExperimentalService struct {
 	client *Client
 }
 
-// AffinityGroupCreateParams holds query, header, and body parameters for
-// ExperimentalService.AffinityGroupCreate.
+// AffinityGroupCreateParams holds the parameters for
+// [ExperimentalService.AffinityGroupCreate].
 type AffinityGroupCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -29,19 +30,22 @@ type AffinityGroupCreateParams struct {
 
 // AffinityGroupCreate creates affinity group.
 func (s *ExperimentalService) AffinityGroupCreate(ctx context.Context, params AffinityGroupCreateParams) (*types.AffinityGroup, error) {
-	reqPath := "/v1/affinity-groups"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.AffinityGroup
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/affinity-groups",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AffinityGroupDeleteParams holds query, header, and body parameters for
-// ExperimentalService.AffinityGroupDelete.
+// AffinityGroupDeleteParams holds the parameters for
+// [ExperimentalService.AffinityGroupDelete].
 type AffinityGroupDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -49,17 +53,22 @@ type AffinityGroupDeleteParams struct {
 
 // AffinityGroupDelete deletes affinity group.
 func (s *ExperimentalService) AffinityGroupDelete(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupDeleteParams) error {
-	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup))
+	if affinityGroup == "" {
+		return errors.New("oxide: affinity_group is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)),
+		query:  query,
+	})
 }
 
-// AffinityGroupListParams holds query, header, and body parameters for
-// ExperimentalService.AffinityGroupList.
+// AffinityGroupListParams holds the parameters for
+// [ExperimentalService.AffinityGroupList].
 type AffinityGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -71,8 +80,9 @@ type AffinityGroupListParams struct {
 }
 
 // AffinityGroupList lists affinity groups.
+//
+// To iterate over all items, use [ExperimentalService.AffinityGroupListAll].
 func (s *ExperimentalService) AffinityGroupList(ctx context.Context, params AffinityGroupListParams) (*Page[types.AffinityGroup], error) {
-	reqPath := "/v1/affinity-groups"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -81,32 +91,35 @@ func (s *ExperimentalService) AffinityGroupList(ctx context.Context, params Affi
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.AffinityGroup]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/affinity-groups",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AffinityGroupListAll returns an iterator over all pages of AffinityGroupList.
+// AffinityGroupListAll iterates over the items returned by
+// [ExperimentalService.AffinityGroupList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *ExperimentalService) AffinityGroupListAll(ctx context.Context, params AffinityGroupListParams) iter.Seq2[types.AffinityGroup, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroup], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroup], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.AffinityGroupList(ctx, p)
 	})
 }
 
-// AffinityGroupMemberInstanceAddParams holds query, header, and body parameters
-// for ExperimentalService.AffinityGroupMemberInstanceAdd.
+// AffinityGroupMemberInstanceAddParams holds the parameters for
+// [ExperimentalService.AffinityGroupMemberInstanceAdd].
 type AffinityGroupMemberInstanceAddParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -114,21 +127,29 @@ type AffinityGroupMemberInstanceAddParams struct {
 
 // AffinityGroupMemberInstanceAdd adds member to affinity group.
 func (s *ExperimentalService) AffinityGroupMemberInstanceAdd(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceAddParams) (*types.AffinityGroupMember, error) {
-	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
+	if affinityGroup == "" {
+		return nil, errors.New("oxide: affinity_group is required")
+	}
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.AffinityGroupMember
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AffinityGroupMemberInstanceDeleteParams holds query, header, and body
-// parameters for ExperimentalService.AffinityGroupMemberInstanceDelete.
+// AffinityGroupMemberInstanceDeleteParams holds the parameters for
+// [ExperimentalService.AffinityGroupMemberInstanceDelete].
 type AffinityGroupMemberInstanceDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -136,17 +157,25 @@ type AffinityGroupMemberInstanceDeleteParams struct {
 
 // AffinityGroupMemberInstanceDelete removes member from affinity group.
 func (s *ExperimentalService) AffinityGroupMemberInstanceDelete(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceDeleteParams) error {
-	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
+	if affinityGroup == "" {
+		return errors.New("oxide: affinity_group is required")
+	}
+	if instance == "" {
+		return errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
+		query:  query,
+	})
 }
 
-// AffinityGroupMemberInstanceViewParams holds query, header, and body
-// parameters for ExperimentalService.AffinityGroupMemberInstanceView.
+// AffinityGroupMemberInstanceViewParams holds the parameters for
+// [ExperimentalService.AffinityGroupMemberInstanceView].
 type AffinityGroupMemberInstanceViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -154,21 +183,29 @@ type AffinityGroupMemberInstanceViewParams struct {
 
 // AffinityGroupMemberInstanceView fetches affinity group member.
 func (s *ExperimentalService) AffinityGroupMemberInstanceView(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceViewParams) (*types.AffinityGroupMember, error) {
-	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
+	if affinityGroup == "" {
+		return nil, errors.New("oxide: affinity_group is required")
+	}
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.AffinityGroupMember
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AffinityGroupMemberListParams holds query, header, and body parameters for
-// ExperimentalService.AffinityGroupMemberList.
+// AffinityGroupMemberListParams holds the parameters for
+// [ExperimentalService.AffinityGroupMemberList].
 type AffinityGroupMemberListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -180,8 +217,13 @@ type AffinityGroupMemberListParams struct {
 }
 
 // AffinityGroupMemberList lists affinity group members.
+//
+// To iterate over all items, use
+// [ExperimentalService.AffinityGroupMemberListAll].
 func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupMemberListParams) (*Page[types.AffinityGroupMember], error) {
-	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup)) + "/members"
+	if affinityGroup == "" {
+		return nil, errors.New("oxide: affinity_group is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -190,33 +232,35 @@ func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, affin
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.AffinityGroupMember]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)) + "/members",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AffinityGroupMemberListAll returns an iterator over all pages of
-// AffinityGroupMemberList.
+// AffinityGroupMemberListAll iterates over the items returned by
+// [ExperimentalService.AffinityGroupMemberList], starting at params.PageToken.
+// It stops after yielding the first error.
 func (s *ExperimentalService) AffinityGroupMemberListAll(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupMemberListParams) iter.Seq2[types.AffinityGroupMember, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroupMember], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroupMember], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.AffinityGroupMemberList(ctx, affinityGroup, p)
 	})
 }
 
-// AffinityGroupUpdateParams holds query, header, and body parameters for
-// ExperimentalService.AffinityGroupUpdate.
+// AffinityGroupUpdateParams holds the parameters for
+// [ExperimentalService.AffinityGroupUpdate].
 type AffinityGroupUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -225,21 +269,27 @@ type AffinityGroupUpdateParams struct {
 
 // AffinityGroupUpdate updates affinity group.
 func (s *ExperimentalService) AffinityGroupUpdate(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupUpdateParams) (*types.AffinityGroup, error) {
-	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup))
+	if affinityGroup == "" {
+		return nil, errors.New("oxide: affinity_group is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.AffinityGroup
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AffinityGroupViewParams holds query, header, and body parameters for
-// ExperimentalService.AffinityGroupView.
+// AffinityGroupViewParams holds the parameters for
+// [ExperimentalService.AffinityGroupView].
 type AffinityGroupViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -247,14 +297,19 @@ type AffinityGroupViewParams struct {
 
 // AffinityGroupView fetches affinity group.
 func (s *ExperimentalService) AffinityGroupView(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupViewParams) (*types.AffinityGroup, error) {
-	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup))
+	if affinityGroup == "" {
+		return nil, errors.New("oxide: affinity_group is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.AffinityGroup
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -276,18 +331,18 @@ func (s *ExperimentalService) AffinityGroupView(ctx context.Context, affinityGro
 // expunging it will not make things worse, so there's no need to use this API
 // in that case.
 func (s *ExperimentalService) ExpungePrecheckView(ctx context.Context) (*types.ExpungePrecheck, error) {
-	reqPath := "/v1/system/hardware/expunge-precheck"
-	var query url.Values
-	var headers http.Header
 	var out types.ExpungePrecheck
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/expunge-precheck",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceAffinityGroupListParams holds query, header, and body parameters for
-// ExperimentalService.InstanceAffinityGroupList.
+// InstanceAffinityGroupListParams holds the parameters for
+// [ExperimentalService.InstanceAffinityGroupList].
 type InstanceAffinityGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -299,8 +354,13 @@ type InstanceAffinityGroupListParams struct {
 }
 
 // InstanceAffinityGroupList lists affinity groups containing instance.
+//
+// To iterate over all items, use
+// [ExperimentalService.InstanceAffinityGroupListAll].
 func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, instance types.NameOrID, params InstanceAffinityGroupListParams) (*Page[types.AffinityGroup], error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/affinity-groups"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -309,33 +369,35 @@ func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, ins
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.AffinityGroup]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/affinity-groups",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceAffinityGroupListAll returns an iterator over all pages of
-// InstanceAffinityGroupList.
+// InstanceAffinityGroupListAll iterates over the items returned by
+// [ExperimentalService.InstanceAffinityGroupList], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *ExperimentalService) InstanceAffinityGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceAffinityGroupListParams) iter.Seq2[types.AffinityGroup, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroup], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroup], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.InstanceAffinityGroupList(ctx, instance, p)
 	})
 }
 
-// InstanceMulticastGroupJoinParams holds query, header, and body parameters for
-// ExperimentalService.InstanceMulticastGroupJoin.
+// InstanceMulticastGroupJoinParams holds the parameters for
+// [ExperimentalService.InstanceMulticastGroupJoin].
 type InstanceMulticastGroupJoinParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -354,21 +416,30 @@ type InstanceMulticastGroupJoinParams struct {
 // (232.0.0.0/8 for IPv4, ff3x::/32 for IPv6). Duplicate IPs in the request are
 // automatically deduplicated, with a maximum of 64 source IPs allowed.
 func (s *ExperimentalService) InstanceMulticastGroupJoin(ctx context.Context, instance types.NameOrID, multicastGroup types.MulticastGroupIdentifier, params InstanceMulticastGroupJoinParams) (*types.MulticastGroupMember, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/multicast-groups/" + url.PathEscape(formatValue(multicastGroup))
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
+	if multicastGroup == "" {
+		return nil, errors.New("oxide: multicast_group is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.MulticastGroupMember
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/instances/" + url.PathEscape(string(instance)) + "/multicast-groups/" + url.PathEscape(string(multicastGroup)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceMulticastGroupLeaveParams holds query, header, and body parameters
-// for ExperimentalService.InstanceMulticastGroupLeave.
+// InstanceMulticastGroupLeaveParams holds the parameters for
+// [ExperimentalService.InstanceMulticastGroupLeave].
 type InstanceMulticastGroupLeaveParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -377,17 +448,25 @@ type InstanceMulticastGroupLeaveParams struct {
 // InstanceMulticastGroupLeave leaves multicast group by name, IP address, or
 // UUID.
 func (s *ExperimentalService) InstanceMulticastGroupLeave(ctx context.Context, instance types.NameOrID, multicastGroup types.MulticastGroupIdentifier, params InstanceMulticastGroupLeaveParams) error {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/multicast-groups/" + url.PathEscape(formatValue(multicastGroup))
+	if instance == "" {
+		return errors.New("oxide: instance is required")
+	}
+	if multicastGroup == "" {
+		return errors.New("oxide: multicast_group is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/multicast-groups/" + url.PathEscape(string(multicastGroup)),
+		query:  query,
+	})
 }
 
-// InstanceMulticastGroupListParams holds query, header, and body parameters for
-// ExperimentalService.InstanceMulticastGroupList.
+// InstanceMulticastGroupListParams holds the parameters for
+// [ExperimentalService.InstanceMulticastGroupList].
 type InstanceMulticastGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -399,8 +478,13 @@ type InstanceMulticastGroupListParams struct {
 }
 
 // InstanceMulticastGroupList lists multicast groups for an instance.
+//
+// To iterate over all items, use
+// [ExperimentalService.InstanceMulticastGroupListAll].
 func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, instance types.NameOrID, params InstanceMulticastGroupListParams) (*Page[types.MulticastGroupMember], error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/multicast-groups"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -409,33 +493,35 @@ func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, in
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.MulticastGroupMember]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/multicast-groups",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceMulticastGroupListAll returns an iterator over all pages of
-// InstanceMulticastGroupList.
+// InstanceMulticastGroupListAll iterates over the items returned by
+// [ExperimentalService.InstanceMulticastGroupList], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *ExperimentalService) InstanceMulticastGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceMulticastGroupListParams) iter.Seq2[types.MulticastGroupMember, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroupMember], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroupMember], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.InstanceMulticastGroupList(ctx, instance, p)
 	})
 }
 
-// MulticastGroupListParams holds query, header, and body parameters for
-// ExperimentalService.MulticastGroupList.
+// MulticastGroupListParams holds the parameters for
+// [ExperimentalService.MulticastGroupList].
 type MulticastGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -445,8 +531,9 @@ type MulticastGroupListParams struct {
 }
 
 // MulticastGroupList lists multicast groups.
+//
+// To iterate over all items, use [ExperimentalService.MulticastGroupListAll].
 func (s *ExperimentalService) MulticastGroupList(ctx context.Context, params MulticastGroupListParams) (*Page[types.MulticastGroup], error) {
-	reqPath := "/v1/multicast-groups"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -455,30 +542,32 @@ func (s *ExperimentalService) MulticastGroupList(ctx context.Context, params Mul
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.MulticastGroup]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/multicast-groups",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// MulticastGroupListAll returns an iterator over all pages of
-// MulticastGroupList.
+// MulticastGroupListAll iterates over the items returned by
+// [ExperimentalService.MulticastGroupList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *ExperimentalService) MulticastGroupListAll(ctx context.Context, params MulticastGroupListParams) iter.Seq2[types.MulticastGroup, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroup], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroup], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.MulticastGroupList(ctx, p)
 	})
 }
 
-// MulticastGroupMemberListParams holds query, header, and body parameters for
-// ExperimentalService.MulticastGroupMemberList.
+// MulticastGroupMemberListParams holds the parameters for
+// [ExperimentalService.MulticastGroupMemberList].
 type MulticastGroupMemberListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -490,8 +579,13 @@ type MulticastGroupMemberListParams struct {
 // MulticastGroupMemberList lists members of multicast group.
 //
 // The group can be specified by name, UUID, or multicast IP address.
+//
+// To iterate over all items, use
+// [ExperimentalService.MulticastGroupMemberListAll].
 func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, multicastGroup types.MulticastGroupIdentifier, params MulticastGroupMemberListParams) (*Page[types.MulticastGroupMember], error) {
-	reqPath := "/v1/multicast-groups/" + url.PathEscape(formatValue(multicastGroup)) + "/members"
+	if multicastGroup == "" {
+		return nil, errors.New("oxide: multicast_group is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -500,24 +594,26 @@ func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, mult
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.MulticastGroupMember]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/multicast-groups/" + url.PathEscape(string(multicastGroup)) + "/members",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// MulticastGroupMemberListAll returns an iterator over all pages of
-// MulticastGroupMemberList.
+// MulticastGroupMemberListAll iterates over the items returned by
+// [ExperimentalService.MulticastGroupMemberList], starting at params.PageToken.
+// It stops after yielding the first error.
 func (s *ExperimentalService) MulticastGroupMemberListAll(ctx context.Context, multicastGroup types.MulticastGroupIdentifier, params MulticastGroupMemberListParams) iter.Seq2[types.MulticastGroupMember, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroupMember], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroupMember], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.MulticastGroupMemberList(ctx, multicastGroup, p)
 	})
 }
@@ -527,18 +623,20 @@ func (s *ExperimentalService) MulticastGroupMemberListAll(ctx context.Context, m
 // The group can be specified by name, UUID, or multicast IP address. (e.g.,
 // "224.1.2.3" or "ff38::1").
 func (s *ExperimentalService) MulticastGroupView(ctx context.Context, multicastGroup types.MulticastGroupIdentifier) (*types.MulticastGroup, error) {
-	reqPath := "/v1/multicast-groups/" + url.PathEscape(formatValue(multicastGroup))
-	var query url.Values
-	var headers http.Header
+	if multicastGroup == "" {
+		return nil, errors.New("oxide: multicast_group is required")
+	}
 	var out types.MulticastGroup
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/multicast-groups/" + url.PathEscape(string(multicastGroup)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ProbeCreateParams holds query, header, and body parameters for
-// ExperimentalService.ProbeCreate.
+// ProbeCreateParams holds the parameters for [ExperimentalService.ProbeCreate].
 type ProbeCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -547,19 +645,21 @@ type ProbeCreateParams struct {
 
 // ProbeCreate creates instrumentation probe.
 func (s *ExperimentalService) ProbeCreate(ctx context.Context, params ProbeCreateParams) (*types.Probe, error) {
-	reqPath := "/experimental/v1/probes"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.Probe
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/experimental/v1/probes",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ProbeDeleteParams holds query, header, and body parameters for
-// ExperimentalService.ProbeDelete.
+// ProbeDeleteParams holds the parameters for [ExperimentalService.ProbeDelete].
 type ProbeDeleteParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -567,15 +667,19 @@ type ProbeDeleteParams struct {
 
 // ProbeDelete deletes instrumentation probe.
 func (s *ExperimentalService) ProbeDelete(ctx context.Context, probe types.NameOrID, params ProbeDeleteParams) error {
-	reqPath := "/experimental/v1/probes/" + url.PathEscape(formatValue(probe))
+	if probe == "" {
+		return errors.New("oxide: probe is required")
+	}
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	query.Set("project", string(params.Project))
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/experimental/v1/probes/" + url.PathEscape(string(probe)),
+		query:  query,
+	})
 }
 
-// ProbeListParams holds query, header, and body parameters for
-// ExperimentalService.ProbeList.
+// ProbeListParams holds the parameters for [ExperimentalService.ProbeList].
 type ProbeListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -587,8 +691,9 @@ type ProbeListParams struct {
 }
 
 // ProbeList lists instrumentation probes.
+//
+// To iterate over all items, use [ExperimentalService.ProbeListAll].
 func (s *ExperimentalService) ProbeList(ctx context.Context, params ProbeListParams) (*Page[types.ProbeInfo], error) {
-	reqPath := "/experimental/v1/probes"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -597,32 +702,34 @@ func (s *ExperimentalService) ProbeList(ctx context.Context, params ProbeListPar
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.ProbeInfo]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/experimental/v1/probes",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ProbeListAll returns an iterator over all pages of ProbeList.
+// ProbeListAll iterates over the items returned by
+// [ExperimentalService.ProbeList], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *ExperimentalService) ProbeListAll(ctx context.Context, params ProbeListParams) iter.Seq2[types.ProbeInfo, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.ProbeInfo], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.ProbeInfo], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.ProbeList(ctx, p)
 	})
 }
 
-// ProbeViewParams holds query, header, and body parameters for
-// ExperimentalService.ProbeView.
+// ProbeViewParams holds the parameters for [ExperimentalService.ProbeView].
 type ProbeViewParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -630,19 +737,24 @@ type ProbeViewParams struct {
 
 // ProbeView views instrumentation probe.
 func (s *ExperimentalService) ProbeView(ctx context.Context, probe types.NameOrID, params ProbeViewParams) (*types.ProbeInfo, error) {
-	reqPath := "/experimental/v1/probes/" + url.PathEscape(formatValue(probe))
+	if probe == "" {
+		return nil, errors.New("oxide: probe is required")
+	}
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.ProbeInfo
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/experimental/v1/probes/" + url.PathEscape(string(probe)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RackMembershipAbortParams holds query, header, and body parameters for
-// ExperimentalService.RackMembershipAbort.
+// RackMembershipAbortParams holds the parameters for
+// [ExperimentalService.RackMembershipAbort].
 type RackMembershipAbortParams struct {
 	Version *types.RackMembershipVersion
 }
@@ -656,39 +768,42 @@ type RackMembershipAbortParams struct {
 // not be aborted, or that (if a version is specified) configuration has moved
 // past it.
 func (s *ExperimentalService) RackMembershipAbort(ctx context.Context, rackID uuid.UUID, params RackMembershipAbortParams) (*types.RackMembershipStatus, error) {
-	reqPath := "/v1/system/hardware/racks/" + url.PathEscape((rackID).String()) + "/membership/abort"
 	query := make(url.Values)
 	if params.Version != nil {
-		query.Set("version", formatValue(*params.Version))
+		query.Set("version", strconv.FormatUint(uint64(*params.Version), 10))
 	}
-	var headers http.Header
 	var out types.RackMembershipStatus
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/system/hardware/racks/" + url.PathEscape(rackID.String()) + "/membership/abort",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RackMembershipAddSledsParams holds query, header, and body parameters for
-// ExperimentalService.RackMembershipAddSleds.
+// RackMembershipAddSledsParams holds the parameters for
+// [ExperimentalService.RackMembershipAddSleds].
 type RackMembershipAddSledsParams struct {
 	Body types.RackMembershipAddSledsRequest
 }
 
 // RackMembershipAddSleds adds new sleds to rack membership.
 func (s *ExperimentalService) RackMembershipAddSleds(ctx context.Context, rackID uuid.UUID, params RackMembershipAddSledsParams) (*types.RackMembershipStatus, error) {
-	reqPath := "/v1/system/hardware/racks/" + url.PathEscape((rackID).String()) + "/membership/add"
-	var query url.Values
-	var headers http.Header
 	var out types.RackMembershipStatus
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/hardware/racks/" + url.PathEscape(rackID.String()) + "/membership/add",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RackMembershipStatusParams holds query, header, and body parameters for
-// ExperimentalService.RackMembershipStatus.
+// RackMembershipStatusParams holds the parameters for
+// [ExperimentalService.RackMembershipStatus].
 type RackMembershipStatusParams struct {
 	Version *types.RackMembershipVersion
 }
@@ -698,21 +813,23 @@ type RackMembershipStatusParams struct {
 // Returns the status for the most recent change, or a specific version if one
 // is specified.
 func (s *ExperimentalService) RackMembershipStatus(ctx context.Context, rackID uuid.UUID, params RackMembershipStatusParams) (*types.RackMembershipStatus, error) {
-	reqPath := "/v1/system/hardware/racks/" + url.PathEscape((rackID).String()) + "/membership"
 	query := make(url.Values)
 	if params.Version != nil {
-		query.Set("version", formatValue(*params.Version))
+		query.Set("version", strconv.FormatUint(uint64(*params.Version), 10))
 	}
-	var headers http.Header
 	var out types.RackMembershipStatus
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/racks/" + url.PathEscape(rackID.String()) + "/membership",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// TimeseriesQueryParams holds query, header, and body parameters for
-// ExperimentalService.TimeseriesQuery.
+// TimeseriesQueryParams holds the parameters for
+// [ExperimentalService.TimeseriesQuery].
 type TimeseriesQueryParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -725,12 +842,15 @@ type TimeseriesQueryParams struct {
 // query parameter. The OxQL query will only return timeseries data from the
 // specified project.
 func (s *ExperimentalService) TimeseriesQuery(ctx context.Context, params TimeseriesQueryParams) (*types.OxqlQueryResult, error) {
-	reqPath := "/v1/timeseries/query"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.OxqlQueryResult
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/timeseries/query",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

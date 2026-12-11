@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,7 @@ type CurrentUserService struct {
 	client *Client
 }
 
-// CurrentUserGroupsParams holds query, header, and body parameters for
-// CurrentUserService.Groups.
+// CurrentUserGroupsParams holds the parameters for [CurrentUserService.Groups].
 type CurrentUserGroupsParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -28,8 +28,9 @@ type CurrentUserGroupsParams struct {
 }
 
 // Groups fetches current user's groups.
+//
+// To iterate over all items, use [CurrentUserService.GroupsAll].
 func (s *CurrentUserService) Groups(ctx context.Context, params CurrentUserGroupsParams) (*Page[types.Group], error) {
-	reqPath := "/v1/me/groups"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -38,29 +39,31 @@ func (s *CurrentUserService) Groups(ctx context.Context, params CurrentUserGroup
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Group]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/me/groups",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// GroupsAll returns an iterator over all pages of Groups.
+// GroupsAll iterates over the items returned by [CurrentUserService.Groups],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *CurrentUserService) GroupsAll(ctx context.Context, params CurrentUserGroupsParams) iter.Seq2[types.Group, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Group], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Group], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.Groups(ctx, p)
 	})
 }
 
-// CurrentUserSSHKeyCreateParams holds query, header, and body parameters for
-// CurrentUserService.SSHKeyCreate.
+// CurrentUserSSHKeyCreateParams holds the parameters for
+// [CurrentUserService.SSHKeyCreate].
 type CurrentUserSSHKeyCreateParams struct {
 	Body types.SSHKeyCreate
 }
@@ -69,11 +72,12 @@ type CurrentUserSSHKeyCreateParams struct {
 //
 // Create an SSH public key for the currently authenticated user.
 func (s *CurrentUserService) SSHKeyCreate(ctx context.Context, params CurrentUserSSHKeyCreateParams) (*types.SSHKey, error) {
-	reqPath := "/v1/me/ssh-keys"
-	var query url.Values
-	var headers http.Header
 	var out types.SSHKey
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/me/ssh-keys",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -83,14 +87,17 @@ func (s *CurrentUserService) SSHKeyCreate(ctx context.Context, params CurrentUse
 //
 // Delete an SSH public key associated with the currently authenticated user.
 func (s *CurrentUserService) SSHKeyDelete(ctx context.Context, sshKey types.NameOrID) error {
-	reqPath := "/v1/me/ssh-keys/" + url.PathEscape(formatValue(sshKey))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if sshKey == "" {
+		return errors.New("oxide: ssh_key is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/me/ssh-keys/" + url.PathEscape(string(sshKey)),
+	})
 }
 
-// CurrentUserSSHKeyListParams holds query, header, and body parameters for
-// CurrentUserService.SSHKeyList.
+// CurrentUserSSHKeyListParams holds the parameters for
+// [CurrentUserService.SSHKeyList].
 type CurrentUserSSHKeyListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -102,8 +109,9 @@ type CurrentUserSSHKeyListParams struct {
 // SSHKeyList lists SSH public keys.
 //
 // Lists SSH public keys for the currently authenticated user.
+//
+// To iterate over all items, use [CurrentUserService.SSHKeyListAll].
 func (s *CurrentUserService) SSHKeyList(ctx context.Context, params CurrentUserSSHKeyListParams) (*Page[types.SSHKey], error) {
-	reqPath := "/v1/me/ssh-keys"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -112,23 +120,26 @@ func (s *CurrentUserService) SSHKeyList(ctx context.Context, params CurrentUserS
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SSHKey]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/me/ssh-keys",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SSHKeyListAll returns an iterator over all pages of SSHKeyList.
+// SSHKeyListAll iterates over the items returned by
+// [CurrentUserService.SSHKeyList], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *CurrentUserService) SSHKeyListAll(ctx context.Context, params CurrentUserSSHKeyListParams) iter.Seq2[types.SSHKey, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SSHKey], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SSHKey], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SSHKeyList(ctx, p)
 	})
 }
@@ -137,11 +148,14 @@ func (s *CurrentUserService) SSHKeyListAll(ctx context.Context, params CurrentUs
 //
 // Fetch SSH public key associated with the currently authenticated user.
 func (s *CurrentUserService) SSHKeyView(ctx context.Context, sshKey types.NameOrID) (*types.SSHKey, error) {
-	reqPath := "/v1/me/ssh-keys/" + url.PathEscape(formatValue(sshKey))
-	var query url.Values
-	var headers http.Header
+	if sshKey == "" {
+		return nil, errors.New("oxide: ssh_key is required")
+	}
 	var out types.SSHKey
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/me/ssh-keys/" + url.PathEscape(string(sshKey)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -149,11 +163,11 @@ func (s *CurrentUserService) SSHKeyView(ctx context.Context, sshKey types.NameOr
 
 // View fetches user for current session.
 func (s *CurrentUserService) View(ctx context.Context) (*types.CurrentUser, error) {
-	reqPath := "/v1/me"
-	var query url.Values
-	var headers http.Header
 	var out types.CurrentUser
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/me",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

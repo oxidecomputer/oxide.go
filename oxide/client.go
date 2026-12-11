@@ -10,13 +10,7 @@ import (
 
 const defaultUserAgent = "oxide.go"
 
-// Client communicates with the Oxide Region API.
-//
-// Client is safe for concurrent use by multiple goroutines once constructed
-// with NewClient.
-type Client struct {
-	clientServices
-
+type clientRuntime struct {
 	baseURL    *url.URL
 	token      string
 	httpClient *http.Client
@@ -24,9 +18,10 @@ type Client struct {
 }
 
 type clientConfig struct {
-	host              string
-	token             string
-	profile           string
+	// nil means omitted; an explicit empty value must not fall back to the environment.
+	host              *string
+	token             *string
+	profile           *string
 	useDefaultProfile bool
 	unauthenticated   bool
 	configDir         string
@@ -38,10 +33,11 @@ type clientConfig struct {
 type ClientOption func(*clientConfig)
 
 // WithHost sets the base URL of the Oxide API (for example, "https://api.oxide.computer").
+// A host without a scheme defaults to HTTPS.
 // Overrides OXIDE_HOST and conflicts with WithProfile or WithDefaultProfile.
 func WithHost(host string) ClientOption {
 	return func(c *clientConfig) {
-		c.host = host
+		c.host = &host
 	}
 }
 
@@ -49,7 +45,7 @@ func WithHost(host string) ClientOption {
 // Overrides OXIDE_TOKEN and conflicts with WithProfile or WithDefaultProfile.
 func WithToken(token string) ClientOption {
 	return func(c *clientConfig) {
-		c.token = token
+		c.token = &token
 	}
 }
 
@@ -57,11 +53,12 @@ func WithToken(token string) ClientOption {
 // Overrides OXIDE_PROFILE and conflicts with WithHost, WithToken, or WithDefaultProfile.
 func WithProfile(profile string) ClientOption {
 	return func(c *clientConfig) {
-		c.profile = profile
+		c.profile = &profile
 	}
 }
 
-// WithDefaultProfile loads the default-profile configured in the Oxide CLI config.toml file.
+// WithDefaultProfile uses OXIDE_PROFILE if set, otherwise the default-profile
+// configured in the Oxide CLI config.toml file.
 // Conflicts with WithHost, WithToken, or WithProfile.
 func WithDefaultProfile() ClientOption {
 	return func(c *clientConfig) {
@@ -86,6 +83,7 @@ func WithConfigDir(dir string) ClientOption {
 }
 
 // WithHTTPClient supplies a custom *http.Client for API requests.
+// The SDK uses a shallow copy with automatic redirects disabled.
 func WithHTTPClient(httpClient *http.Client) ClientOption {
 	return func(c *clientConfig) {
 		c.httpClient = httpClient
@@ -117,16 +115,22 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 		return nil, err
 	}
 
-	parsedURL, err := url.Parse(strings.TrimRight(creds.host, "/"))
-	if err != nil || parsedURL.Scheme == "" || parsedURL.Host == "" {
+	host := creds.host
+	if !strings.Contains(host, "://") {
+		host = "https://" + host
+	}
+	parsedURL, err := url.Parse(strings.TrimRight(host, "/"))
+	if err != nil || parsedURL.Hostname() == "" || (parsedURL.Scheme != "https" && parsedURL.Scheme != "http") {
 		return nil, fmt.Errorf("oxide: invalid host URL %q", creds.host)
 	}
 
-	httpClient := cfg.httpClient
-	if httpClient == nil {
-		httpClient = &http.Client{
-			Timeout: 600 * time.Second,
-		}
+	httpClient := http.Client{Timeout: 600 * time.Second}
+	if cfg.httpClient != nil {
+		httpClient = *cfg.httpClient
+	}
+	// Validate the original response, including SAML's 303, before any redirect.
+	httpClient.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
 	}
 
 	userAgent := cfg.userAgent
@@ -134,12 +138,12 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 		userAgent = defaultUserAgent
 	}
 
-	c := &Client{
+	c := &Client{clientRuntime: clientRuntime{
 		baseURL:    parsedURL,
 		token:      creds.token,
-		httpClient: httpClient,
+		httpClient: &httpClient,
 		userAgent:  userAgent,
-	}
+	}}
 	c.initServices()
 	return c, nil
 }

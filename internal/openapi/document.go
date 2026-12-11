@@ -30,6 +30,7 @@ type Tag struct {
 
 // PathItem holds the HTTP methods available on a single path.
 type PathItem struct {
+	Ref        string       `json:"$ref"`
 	Parameters []*Parameter `json:"parameters"`
 	Get        *Operation   `json:"get"`
 	Post       *Operation   `json:"post"`
@@ -94,12 +95,14 @@ func (o *Operation) IsWebSocket() bool {
 
 // Parameter describes a path, query, header, or cookie parameter.
 type Parameter struct {
-	Ref         string  `json:"$ref"`
-	Name        string  `json:"name"`
-	In          string  `json:"in"`
-	Description string  `json:"description"`
-	Required    bool    `json:"required"`
-	Schema      *Schema `json:"schema"`
+	Ref         string                `json:"$ref"`
+	Style       string                `json:"style"`
+	Content     map[string]*MediaType `json:"content"`
+	Name        string                `json:"name"`
+	In          string                `json:"in"`
+	Description string                `json:"description"`
+	Required    bool                  `json:"required"`
+	Schema      *Schema               `json:"schema"`
 }
 
 // RequestBody describes the HTTP request payload.
@@ -152,6 +155,7 @@ type Schema struct {
 	Items                *Schema            `json:"items"`
 	AdditionalProperties *AdditionalProps   `json:"additionalProperties"`
 	OneOf                []*Schema          `json:"oneOf"`
+	Not                  *Schema            `json:"not"`
 	AnyOf                []*Schema          `json:"anyOf"`
 	AllOf                []*Schema          `json:"allOf"`
 	Pattern              string             `json:"pattern"`

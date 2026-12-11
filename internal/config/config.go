@@ -12,25 +12,16 @@ import (
 
 // Config defines transformation and code generation rules applied to the IR.
 type Config struct {
-	Spec                 string                  `toml:"spec"`
-	Package              string                  `toml:"package"`
-	OutputDir            string                  `toml:"output_dir"`
-	TypesPackage         string                  `toml:"types_package"`
-	TypesImport          string                  `toml:"types_import"`
-	Omicron              OmicronConfig           `toml:"omicron"`
-	OmitEmptyParams      bool                    `toml:"omit_empty_params"`
-	CollapseResultsPages bool                    `toml:"collapse_results_pages"`
-	UnknownVariantSuffix string                  `toml:"unknown_variant_suffix"`
-	Initialisms          []string                `toml:"initialisms"`
-	Renames              map[string]string       `toml:"renames"`
-	TypeOverrides        map[string]TypeOverride `toml:"type_overrides"`
-	Services             map[string]ServiceRule  `toml:"services"`
-}
-
-// HasSeparateTypesPackage reports whether OpenAPI schema types are emitted into
-// a separate Go package from the client and services.
-func (c *Config) HasSeparateTypesPackage() bool {
-	return c.TypesPackage != "" && c.TypesPackage != c.Package
+	Spec          string                  `toml:"spec"`
+	Package       string                  `toml:"package"`
+	OutputDir     string                  `toml:"output_dir"`
+	TypesPackage  string                  `toml:"types_package"`
+	TypesImport   string                  `toml:"types_import"`
+	Omicron       OmicronConfig           `toml:"omicron"`
+	Initialisms   []string                `toml:"initialisms"`
+	Renames       map[string]string       `toml:"renames"`
+	TypeOverrides map[string]TypeOverride `toml:"type_overrides"`
+	Services      map[string]ServiceRule  `toml:"services"`
 }
 
 // OmicronConfig configures fetching the upstream OpenAPI document from
@@ -68,7 +59,6 @@ func Load(path string) (*Config, error) {
 // Parse decodes and validates TOML configuration bytes.
 func Parse(data []byte) (*Config, error) {
 	cfg := &Config{
-		UnknownVariantSuffix: "Unrecognized",
 		Omicron: OmicronConfig{
 			Repository: "oxidecomputer/omicron",
 			SpecDir:    "openapi/nexus",
@@ -93,11 +83,11 @@ func (c *Config) Validate() error {
 	if c.Package == "" {
 		return errors.New("config: package is required")
 	}
-	if c.HasSeparateTypesPackage() && c.TypesImport == "" {
-		return errors.New("config: types_import is required when types_package differs from package")
+	if c.TypesPackage == "" || c.TypesPackage == c.Package {
+		return errors.New("config: types_package is required and must differ from package")
 	}
-	if c.UnknownVariantSuffix == "" {
-		return errors.New("config: unknown_variant_suffix must not be empty")
+	if c.TypesImport == "" {
+		return errors.New("config: types_import is required")
 	}
 	if owner, repo, ok := strings.Cut(c.Omicron.Repository, "/"); !ok || owner == "" || repo == "" || strings.Contains(repo, "/") {
 		return fmt.Errorf("config: omicron.repository %q must be in owner/repo format", c.Omicron.Repository)

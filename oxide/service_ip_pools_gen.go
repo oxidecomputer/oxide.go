@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,7 @@ type IPPoolsService struct {
 	client *Client
 }
 
-// IPPoolListParams holds query, header, and body parameters for
-// IPPoolsService.List.
+// IPPoolListParams holds the parameters for [IPPoolsService.List].
 type IPPoolListParams struct {
 	IPVersion *types.IPVersion
 	// Maximum number of items returned by a single call
@@ -30,11 +30,12 @@ type IPPoolListParams struct {
 }
 
 // List lists IP pools.
+//
+// To iterate over all items, use [IPPoolsService.ListAll].
 func (s *IPPoolsService) List(ctx context.Context, params IPPoolListParams) (*Page[types.SiloIPPool], error) {
-	reqPath := "/v1/ip-pools"
 	query := make(url.Values)
 	if params.IPVersion != nil {
-		query.Set("ip_version", formatValue(*params.IPVersion))
+		query.Set("ip_version", string(*params.IPVersion))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -43,37 +44,42 @@ func (s *IPPoolsService) List(ctx context.Context, params IPPoolListParams) (*Pa
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.PoolType != nil {
-		query.Set("pool_type", formatValue(*params.PoolType))
+		query.Set("pool_type", string(*params.PoolType))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SiloIPPool]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/ip-pools",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [IPPoolsService.List], starting
+// at params.PageToken. It stops after yielding the first error.
 func (s *IPPoolsService) ListAll(ctx context.Context, params IPPoolListParams) iter.Seq2[types.SiloIPPool, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SiloIPPool], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SiloIPPool], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
 // View fetches IP pool.
 func (s *IPPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.SiloIPPool, error) {
-	reqPath := "/v1/ip-pools/" + url.PathEscape(formatValue(pool))
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	var out types.SiloIPPool
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/ip-pools/" + url.PathEscape(string(pool)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

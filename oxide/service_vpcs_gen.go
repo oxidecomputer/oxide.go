@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,7 @@ type VPCsService struct {
 	client *Client
 }
 
-// VPCCreateParams holds query, header, and body parameters for
-// VPCsService.Create.
+// VPCCreateParams holds the parameters for [VPCsService.Create].
 type VPCCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -27,19 +27,21 @@ type VPCCreateParams struct {
 
 // Create creates VPC.
 func (s *VPCsService) Create(ctx context.Context, params VPCCreateParams) (*types.VPC, error) {
-	reqPath := "/v1/vpcs"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.VPC
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/vpcs",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCDeleteParams holds query, header, and body parameters for
-// VPCsService.Delete.
+// VPCDeleteParams holds the parameters for [VPCsService.Delete].
 type VPCDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -47,17 +49,22 @@ type VPCDeleteParams struct {
 
 // Delete deletes VPC.
 func (s *VPCsService) Delete(ctx context.Context, vpc types.NameOrID, params VPCDeleteParams) error {
-	reqPath := "/v1/vpcs/" + url.PathEscape(formatValue(vpc))
+	if vpc == "" {
+		return errors.New("oxide: vpc is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/vpcs/" + url.PathEscape(string(vpc)),
+		query:  query,
+	})
 }
 
-// VPCFirewallRulesUpdateParams holds query, header, and body parameters for
-// VPCsService.FirewallRulesUpdate.
+// VPCFirewallRulesUpdateParams holds the parameters for
+// [VPCsService.FirewallRulesUpdate].
 type VPCFirewallRulesUpdateParams struct {
 	// Name or ID of the VPC
 	VPC types.NameOrID
@@ -81,22 +88,25 @@ type VPCFirewallRulesUpdateParams struct {
 // outbound rule). With multiple filters, the rule applies only to packets
 // matching ALL filters. The maximum number of each type of filter is 256.
 func (s *VPCsService) FirewallRulesUpdate(ctx context.Context, params VPCFirewallRulesUpdateParams) (*types.VPCFirewallRules, error) {
-	reqPath := "/v1/vpc-firewall-rules"
 	query := make(url.Values)
-	query.Set("vpc", formatValue(params.VPC))
+	query.Set("vpc", string(params.VPC))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.VPCFirewallRules
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/vpc-firewall-rules",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCFirewallRulesViewParams holds query, header, and body parameters for
-// VPCsService.FirewallRulesView.
+// VPCFirewallRulesViewParams holds the parameters for
+// [VPCsService.FirewallRulesView].
 type VPCFirewallRulesViewParams struct {
 	// Name or ID of the VPC
 	VPC types.NameOrID
@@ -106,22 +116,24 @@ type VPCFirewallRulesViewParams struct {
 
 // FirewallRulesView lists firewall rules.
 func (s *VPCsService) FirewallRulesView(ctx context.Context, params VPCFirewallRulesViewParams) (*types.VPCFirewallRules, error) {
-	reqPath := "/v1/vpc-firewall-rules"
 	query := make(url.Values)
-	query.Set("vpc", formatValue(params.VPC))
+	query.Set("vpc", string(params.VPC))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.VPCFirewallRules
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpc-firewall-rules",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InternetGatewayCreateParams holds query, header, and body parameters for
-// VPCsService.InternetGatewayCreate.
+// InternetGatewayCreateParams holds the parameters for
+// [VPCsService.InternetGatewayCreate].
 type InternetGatewayCreateParams struct {
 	// Name or ID of the VPC
 	VPC types.NameOrID
@@ -132,22 +144,25 @@ type InternetGatewayCreateParams struct {
 
 // InternetGatewayCreate creates VPC internet gateway.
 func (s *VPCsService) InternetGatewayCreate(ctx context.Context, params InternetGatewayCreateParams) (*types.InternetGateway, error) {
-	reqPath := "/v1/internet-gateways"
 	query := make(url.Values)
-	query.Set("vpc", formatValue(params.VPC))
+	query.Set("vpc", string(params.VPC))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.InternetGateway
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/internet-gateways",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InternetGatewayDeleteParams holds query, header, and body parameters for
-// VPCsService.InternetGatewayDelete.
+// InternetGatewayDeleteParams holds the parameters for
+// [VPCsService.InternetGatewayDelete].
 type InternetGatewayDeleteParams struct {
 	// Detach attached IP pools/addresses and delete any routes targeting this
 	// gateway. Without `cascade`, delete fails if the gateway has any IP pools or
@@ -161,23 +176,28 @@ type InternetGatewayDeleteParams struct {
 
 // InternetGatewayDelete deletes internet gateway.
 func (s *VPCsService) InternetGatewayDelete(ctx context.Context, gateway types.NameOrID, params InternetGatewayDeleteParams) error {
-	reqPath := "/v1/internet-gateways/" + url.PathEscape(formatValue(gateway))
+	if gateway == "" {
+		return errors.New("oxide: gateway is required")
+	}
 	query := make(url.Values)
 	if params.Cascade != nil {
 		query.Set("cascade", strconv.FormatBool(*params.Cascade))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/internet-gateways/" + url.PathEscape(string(gateway)),
+		query:  query,
+	})
 }
 
-// InternetGatewayIPAddressCreateParams holds query, header, and body parameters
-// for VPCsService.InternetGatewayIPAddressCreate.
+// InternetGatewayIPAddressCreateParams holds the parameters for
+// [VPCsService.InternetGatewayIPAddressCreate].
 type InternetGatewayIPAddressCreateParams struct {
 	// Name or ID of the internet gateway
 	Gateway types.NameOrID
@@ -190,25 +210,28 @@ type InternetGatewayIPAddressCreateParams struct {
 
 // InternetGatewayIPAddressCreate attaches IP address to internet gateway.
 func (s *VPCsService) InternetGatewayIPAddressCreate(ctx context.Context, params InternetGatewayIPAddressCreateParams) (*types.InternetGatewayIPAddress, error) {
-	reqPath := "/v1/internet-gateway-ip-addresses"
 	query := make(url.Values)
-	query.Set("gateway", formatValue(params.Gateway))
+	query.Set("gateway", string(params.Gateway))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.InternetGatewayIPAddress
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/internet-gateway-ip-addresses",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InternetGatewayIPAddressDeleteParams holds query, header, and body parameters
-// for VPCsService.InternetGatewayIPAddressDelete.
+// InternetGatewayIPAddressDeleteParams holds the parameters for
+// [VPCsService.InternetGatewayIPAddressDelete].
 type InternetGatewayIPAddressDeleteParams struct {
 	// Detach attached IP pools/addresses and delete any routes targeting this
 	// gateway. Without `cascade`, delete fails if the gateway has any IP pools or
@@ -224,26 +247,31 @@ type InternetGatewayIPAddressDeleteParams struct {
 
 // InternetGatewayIPAddressDelete detaches IP address from internet gateway.
 func (s *VPCsService) InternetGatewayIPAddressDelete(ctx context.Context, address types.NameOrID, params InternetGatewayIPAddressDeleteParams) error {
-	reqPath := "/v1/internet-gateway-ip-addresses/" + url.PathEscape(formatValue(address))
+	if address == "" {
+		return errors.New("oxide: address is required")
+	}
 	query := make(url.Values)
 	if params.Cascade != nil {
 		query.Set("cascade", strconv.FormatBool(*params.Cascade))
 	}
 	if params.Gateway != nil {
-		query.Set("gateway", formatValue(*params.Gateway))
+		query.Set("gateway", string(*params.Gateway))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/internet-gateway-ip-addresses/" + url.PathEscape(string(address)),
+		query:  query,
+	})
 }
 
-// InternetGatewayIPAddressListParams holds query, header, and body parameters
-// for VPCsService.InternetGatewayIPAddressList.
+// InternetGatewayIPAddressListParams holds the parameters for
+// [VPCsService.InternetGatewayIPAddressList].
 type InternetGatewayIPAddressListParams struct {
 	// Name or ID of the internet gateway
 	Gateway *types.NameOrID
@@ -259,11 +287,12 @@ type InternetGatewayIPAddressListParams struct {
 }
 
 // InternetGatewayIPAddressList lists IP addresses attached to internet gateway.
+//
+// To iterate over all items, use [VPCsService.InternetGatewayIPAddressListAll].
 func (s *VPCsService) InternetGatewayIPAddressList(ctx context.Context, params InternetGatewayIPAddressListParams) (*Page[types.InternetGatewayIPAddress], error) {
-	reqPath := "/v1/internet-gateway-ip-addresses"
 	query := make(url.Values)
 	if params.Gateway != nil {
-		query.Set("gateway", formatValue(*params.Gateway))
+		query.Set("gateway", string(*params.Gateway))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -272,36 +301,38 @@ func (s *VPCsService) InternetGatewayIPAddressList(ctx context.Context, params I
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out Page[types.InternetGatewayIPAddress]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/internet-gateway-ip-addresses",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InternetGatewayIPAddressListAll returns an iterator over all pages of
-// InternetGatewayIPAddressList.
+// InternetGatewayIPAddressListAll iterates over the items returned by
+// [VPCsService.InternetGatewayIPAddressList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *VPCsService) InternetGatewayIPAddressListAll(ctx context.Context, params InternetGatewayIPAddressListParams) iter.Seq2[types.InternetGatewayIPAddress, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.InternetGatewayIPAddress], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InternetGatewayIPAddress], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.InternetGatewayIPAddressList(ctx, p)
 	})
 }
 
-// InternetGatewayIPPoolCreateParams holds query, header, and body parameters
-// for VPCsService.InternetGatewayIPPoolCreate.
+// InternetGatewayIPPoolCreateParams holds the parameters for
+// [VPCsService.InternetGatewayIPPoolCreate].
 type InternetGatewayIPPoolCreateParams struct {
 	// Name or ID of the internet gateway
 	Gateway types.NameOrID
@@ -314,25 +345,28 @@ type InternetGatewayIPPoolCreateParams struct {
 
 // InternetGatewayIPPoolCreate attaches IP pool to internet gateway.
 func (s *VPCsService) InternetGatewayIPPoolCreate(ctx context.Context, params InternetGatewayIPPoolCreateParams) (*types.InternetGatewayIPPool, error) {
-	reqPath := "/v1/internet-gateway-ip-pools"
 	query := make(url.Values)
-	query.Set("gateway", formatValue(params.Gateway))
+	query.Set("gateway", string(params.Gateway))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.InternetGatewayIPPool
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/internet-gateway-ip-pools",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InternetGatewayIPPoolDeleteParams holds query, header, and body parameters
-// for VPCsService.InternetGatewayIPPoolDelete.
+// InternetGatewayIPPoolDeleteParams holds the parameters for
+// [VPCsService.InternetGatewayIPPoolDelete].
 type InternetGatewayIPPoolDeleteParams struct {
 	// Detach attached IP pools/addresses and delete any routes targeting this
 	// gateway. Without `cascade`, delete fails if the gateway has any IP pools or
@@ -348,26 +382,31 @@ type InternetGatewayIPPoolDeleteParams struct {
 
 // InternetGatewayIPPoolDelete detaches IP pool from internet gateway.
 func (s *VPCsService) InternetGatewayIPPoolDelete(ctx context.Context, pool types.NameOrID, params InternetGatewayIPPoolDeleteParams) error {
-	reqPath := "/v1/internet-gateway-ip-pools/" + url.PathEscape(formatValue(pool))
+	if pool == "" {
+		return errors.New("oxide: pool is required")
+	}
 	query := make(url.Values)
 	if params.Cascade != nil {
 		query.Set("cascade", strconv.FormatBool(*params.Cascade))
 	}
 	if params.Gateway != nil {
-		query.Set("gateway", formatValue(*params.Gateway))
+		query.Set("gateway", string(*params.Gateway))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/internet-gateway-ip-pools/" + url.PathEscape(string(pool)),
+		query:  query,
+	})
 }
 
-// InternetGatewayIPPoolListParams holds query, header, and body parameters for
-// VPCsService.InternetGatewayIPPoolList.
+// InternetGatewayIPPoolListParams holds the parameters for
+// [VPCsService.InternetGatewayIPPoolList].
 type InternetGatewayIPPoolListParams struct {
 	// Name or ID of the internet gateway
 	Gateway *types.NameOrID
@@ -383,11 +422,12 @@ type InternetGatewayIPPoolListParams struct {
 }
 
 // InternetGatewayIPPoolList lists IP pools attached to internet gateway.
+//
+// To iterate over all items, use [VPCsService.InternetGatewayIPPoolListAll].
 func (s *VPCsService) InternetGatewayIPPoolList(ctx context.Context, params InternetGatewayIPPoolListParams) (*Page[types.InternetGatewayIPPool], error) {
-	reqPath := "/v1/internet-gateway-ip-pools"
 	query := make(url.Values)
 	if params.Gateway != nil {
-		query.Set("gateway", formatValue(*params.Gateway))
+		query.Set("gateway", string(*params.Gateway))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -396,36 +436,38 @@ func (s *VPCsService) InternetGatewayIPPoolList(ctx context.Context, params Inte
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out Page[types.InternetGatewayIPPool]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/internet-gateway-ip-pools",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InternetGatewayIPPoolListAll returns an iterator over all pages of
-// InternetGatewayIPPoolList.
+// InternetGatewayIPPoolListAll iterates over the items returned by
+// [VPCsService.InternetGatewayIPPoolList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *VPCsService) InternetGatewayIPPoolListAll(ctx context.Context, params InternetGatewayIPPoolListParams) iter.Seq2[types.InternetGatewayIPPool, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.InternetGatewayIPPool], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InternetGatewayIPPool], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.InternetGatewayIPPoolList(ctx, p)
 	})
 }
 
-// InternetGatewayListParams holds query, header, and body parameters for
-// VPCsService.InternetGatewayList.
+// InternetGatewayListParams holds the parameters for
+// [VPCsService.InternetGatewayList].
 type InternetGatewayListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -439,8 +481,9 @@ type InternetGatewayListParams struct {
 }
 
 // InternetGatewayList lists internet gateways.
+//
+// To iterate over all items, use [VPCsService.InternetGatewayListAll].
 func (s *VPCsService) InternetGatewayList(ctx context.Context, params InternetGatewayListParams) (*Page[types.InternetGateway], error) {
-	reqPath := "/v1/internet-gateways"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -449,36 +492,38 @@ func (s *VPCsService) InternetGatewayList(ctx context.Context, params InternetGa
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out Page[types.InternetGateway]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/internet-gateways",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InternetGatewayListAll returns an iterator over all pages of
-// InternetGatewayList.
+// InternetGatewayListAll iterates over the items returned by
+// [VPCsService.InternetGatewayList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *VPCsService) InternetGatewayListAll(ctx context.Context, params InternetGatewayListParams) iter.Seq2[types.InternetGateway, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.InternetGateway], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InternetGateway], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.InternetGatewayList(ctx, p)
 	})
 }
 
-// InternetGatewayViewParams holds query, header, and body parameters for
-// VPCsService.InternetGatewayView.
+// InternetGatewayViewParams holds the parameters for
+// [VPCsService.InternetGatewayView].
 type InternetGatewayViewParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -488,23 +533,28 @@ type InternetGatewayViewParams struct {
 
 // InternetGatewayView fetches internet gateway.
 func (s *VPCsService) InternetGatewayView(ctx context.Context, gateway types.NameOrID, params InternetGatewayViewParams) (*types.InternetGateway, error) {
-	reqPath := "/v1/internet-gateways/" + url.PathEscape(formatValue(gateway))
+	if gateway == "" {
+		return nil, errors.New("oxide: gateway is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.InternetGateway
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/internet-gateways/" + url.PathEscape(string(gateway)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCListParams holds query, header, and body parameters for VPCsService.List.
+// VPCListParams holds the parameters for [VPCsService.List].
 type VPCListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -516,8 +566,9 @@ type VPCListParams struct {
 }
 
 // List lists VPCs.
+//
+// To iterate over all items, use [VPCsService.ListAll].
 func (s *VPCsService) List(ctx context.Context, params VPCListParams) (*Page[types.VPC], error) {
-	reqPath := "/v1/vpcs"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -526,32 +577,33 @@ func (s *VPCsService) List(ctx context.Context, params VPCListParams) (*Page[typ
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.VPC]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpcs",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [VPCsService.List], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *VPCsService) ListAll(ctx context.Context, params VPCListParams) iter.Seq2[types.VPC, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.VPC], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.VPC], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// VPCRouterCreateParams holds query, header, and body parameters for
-// VPCsService.RouterCreate.
+// VPCRouterCreateParams holds the parameters for [VPCsService.RouterCreate].
 type VPCRouterCreateParams struct {
 	// Name or ID of the VPC
 	VPC types.NameOrID
@@ -562,22 +614,24 @@ type VPCRouterCreateParams struct {
 
 // RouterCreate creates VPC router.
 func (s *VPCsService) RouterCreate(ctx context.Context, params VPCRouterCreateParams) (*types.VPCRouter, error) {
-	reqPath := "/v1/vpc-routers"
 	query := make(url.Values)
-	query.Set("vpc", formatValue(params.VPC))
+	query.Set("vpc", string(params.VPC))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.VPCRouter
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/vpc-routers",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCRouterDeleteParams holds query, header, and body parameters for
-// VPCsService.RouterDelete.
+// VPCRouterDeleteParams holds the parameters for [VPCsService.RouterDelete].
 type VPCRouterDeleteParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -587,20 +641,24 @@ type VPCRouterDeleteParams struct {
 
 // RouterDelete deletes router.
 func (s *VPCsService) RouterDelete(ctx context.Context, router types.NameOrID, params VPCRouterDeleteParams) error {
-	reqPath := "/v1/vpc-routers/" + url.PathEscape(formatValue(router))
+	if router == "" {
+		return errors.New("oxide: router is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/vpc-routers/" + url.PathEscape(string(router)),
+		query:  query,
+	})
 }
 
-// VPCRouterListParams holds query, header, and body parameters for
-// VPCsService.RouterList.
+// VPCRouterListParams holds the parameters for [VPCsService.RouterList].
 type VPCRouterListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -614,8 +672,9 @@ type VPCRouterListParams struct {
 }
 
 // RouterList lists routers.
+//
+// To iterate over all items, use [VPCsService.RouterListAll].
 func (s *VPCsService) RouterList(ctx context.Context, params VPCRouterListParams) (*Page[types.VPCRouter], error) {
-	reqPath := "/v1/vpc-routers"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -624,35 +683,37 @@ func (s *VPCsService) RouterList(ctx context.Context, params VPCRouterListParams
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out Page[types.VPCRouter]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpc-routers",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RouterListAll returns an iterator over all pages of RouterList.
+// RouterListAll iterates over the items returned by [VPCsService.RouterList],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *VPCsService) RouterListAll(ctx context.Context, params VPCRouterListParams) iter.Seq2[types.VPCRouter, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.VPCRouter], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.VPCRouter], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.RouterList(ctx, p)
 	})
 }
 
-// VPCRouterRouteCreateParams holds query, header, and body parameters for
-// VPCsService.RouterRouteCreate.
+// VPCRouterRouteCreateParams holds the parameters for
+// [VPCsService.RouterRouteCreate].
 type VPCRouterRouteCreateParams struct {
 	// Name or ID of the router
 	Router types.NameOrID
@@ -665,25 +726,28 @@ type VPCRouterRouteCreateParams struct {
 
 // RouterRouteCreate creates route.
 func (s *VPCsService) RouterRouteCreate(ctx context.Context, params VPCRouterRouteCreateParams) (*types.RouterRoute, error) {
-	reqPath := "/v1/vpc-router-routes"
 	query := make(url.Values)
-	query.Set("router", formatValue(params.Router))
+	query.Set("router", string(params.Router))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.RouterRoute
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/vpc-router-routes",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCRouterRouteDeleteParams holds query, header, and body parameters for
-// VPCsService.RouterRouteDelete.
+// VPCRouterRouteDeleteParams holds the parameters for
+// [VPCsService.RouterRouteDelete].
 type VPCRouterRouteDeleteParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -695,23 +759,28 @@ type VPCRouterRouteDeleteParams struct {
 
 // RouterRouteDelete deletes route.
 func (s *VPCsService) RouterRouteDelete(ctx context.Context, route types.NameOrID, params VPCRouterRouteDeleteParams) error {
-	reqPath := "/v1/vpc-router-routes/" + url.PathEscape(formatValue(route))
+	if route == "" {
+		return errors.New("oxide: route is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.Router != nil {
-		query.Set("router", formatValue(*params.Router))
+		query.Set("router", string(*params.Router))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/vpc-router-routes/" + url.PathEscape(string(route)),
+		query:  query,
+	})
 }
 
-// VPCRouterRouteListParams holds query, header, and body parameters for
-// VPCsService.RouterRouteList.
+// VPCRouterRouteListParams holds the parameters for
+// [VPCsService.RouterRouteList].
 type VPCRouterRouteListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -729,8 +798,9 @@ type VPCRouterRouteListParams struct {
 // RouterRouteList lists routes.
 //
 // List the routes associated with a router in a particular VPC.
+//
+// To iterate over all items, use [VPCsService.RouterRouteListAll].
 func (s *VPCsService) RouterRouteList(ctx context.Context, params VPCRouterRouteListParams) (*Page[types.RouterRoute], error) {
-	reqPath := "/v1/vpc-router-routes"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -739,38 +809,41 @@ func (s *VPCsService) RouterRouteList(ctx context.Context, params VPCRouterRoute
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.Router != nil {
-		query.Set("router", formatValue(*params.Router))
+		query.Set("router", string(*params.Router))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out Page[types.RouterRoute]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpc-router-routes",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RouterRouteListAll returns an iterator over all pages of RouterRouteList.
+// RouterRouteListAll iterates over the items returned by
+// [VPCsService.RouterRouteList], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *VPCsService) RouterRouteListAll(ctx context.Context, params VPCRouterRouteListParams) iter.Seq2[types.RouterRoute, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.RouterRoute], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.RouterRoute], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.RouterRouteList(ctx, p)
 	})
 }
 
-// VPCRouterRouteUpdateParams holds query, header, and body parameters for
-// VPCsService.RouterRouteUpdate.
+// VPCRouterRouteUpdateParams holds the parameters for
+// [VPCsService.RouterRouteUpdate].
 type VPCRouterRouteUpdateParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -783,27 +856,33 @@ type VPCRouterRouteUpdateParams struct {
 
 // RouterRouteUpdate updates route.
 func (s *VPCsService) RouterRouteUpdate(ctx context.Context, route types.NameOrID, params VPCRouterRouteUpdateParams) (*types.RouterRoute, error) {
-	reqPath := "/v1/vpc-router-routes/" + url.PathEscape(formatValue(route))
+	if route == "" {
+		return nil, errors.New("oxide: route is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.Router != nil {
-		query.Set("router", formatValue(*params.Router))
+		query.Set("router", string(*params.Router))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.RouterRoute
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/vpc-router-routes/" + url.PathEscape(string(route)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCRouterRouteViewParams holds query, header, and body parameters for
-// VPCsService.RouterRouteView.
+// VPCRouterRouteViewParams holds the parameters for
+// [VPCsService.RouterRouteView].
 type VPCRouterRouteViewParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -815,27 +894,31 @@ type VPCRouterRouteViewParams struct {
 
 // RouterRouteView fetches route.
 func (s *VPCsService) RouterRouteView(ctx context.Context, route types.NameOrID, params VPCRouterRouteViewParams) (*types.RouterRoute, error) {
-	reqPath := "/v1/vpc-router-routes/" + url.PathEscape(formatValue(route))
+	if route == "" {
+		return nil, errors.New("oxide: route is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.Router != nil {
-		query.Set("router", formatValue(*params.Router))
+		query.Set("router", string(*params.Router))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.RouterRoute
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpc-router-routes/" + url.PathEscape(string(route)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCRouterUpdateParams holds query, header, and body parameters for
-// VPCsService.RouterUpdate.
+// VPCRouterUpdateParams holds the parameters for [VPCsService.RouterUpdate].
 type VPCRouterUpdateParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -846,24 +929,29 @@ type VPCRouterUpdateParams struct {
 
 // RouterUpdate updates router.
 func (s *VPCsService) RouterUpdate(ctx context.Context, router types.NameOrID, params VPCRouterUpdateParams) (*types.VPCRouter, error) {
-	reqPath := "/v1/vpc-routers/" + url.PathEscape(formatValue(router))
+	if router == "" {
+		return nil, errors.New("oxide: router is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.VPCRouter
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/vpc-routers/" + url.PathEscape(string(router)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCRouterViewParams holds query, header, and body parameters for
-// VPCsService.RouterView.
+// VPCRouterViewParams holds the parameters for [VPCsService.RouterView].
 type VPCRouterViewParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -873,24 +961,28 @@ type VPCRouterViewParams struct {
 
 // RouterView fetches router.
 func (s *VPCsService) RouterView(ctx context.Context, router types.NameOrID, params VPCRouterViewParams) (*types.VPCRouter, error) {
-	reqPath := "/v1/vpc-routers/" + url.PathEscape(formatValue(router))
+	if router == "" {
+		return nil, errors.New("oxide: router is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.VPCRouter
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpc-routers/" + url.PathEscape(string(router)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCSubnetCreateParams holds query, header, and body parameters for
-// VPCsService.SubnetCreate.
+// VPCSubnetCreateParams holds the parameters for [VPCsService.SubnetCreate].
 type VPCSubnetCreateParams struct {
 	// Name or ID of the VPC
 	VPC types.NameOrID
@@ -901,22 +993,24 @@ type VPCSubnetCreateParams struct {
 
 // SubnetCreate creates subnet.
 func (s *VPCsService) SubnetCreate(ctx context.Context, params VPCSubnetCreateParams) (*types.VPCSubnet, error) {
-	reqPath := "/v1/vpc-subnets"
 	query := make(url.Values)
-	query.Set("vpc", formatValue(params.VPC))
+	query.Set("vpc", string(params.VPC))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.VPCSubnet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/vpc-subnets",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCSubnetDeleteParams holds query, header, and body parameters for
-// VPCsService.SubnetDelete.
+// VPCSubnetDeleteParams holds the parameters for [VPCsService.SubnetDelete].
 type VPCSubnetDeleteParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -926,20 +1020,24 @@ type VPCSubnetDeleteParams struct {
 
 // SubnetDelete deletes subnet.
 func (s *VPCsService) SubnetDelete(ctx context.Context, subnet types.NameOrID, params VPCSubnetDeleteParams) error {
-	reqPath := "/v1/vpc-subnets/" + url.PathEscape(formatValue(subnet))
+	if subnet == "" {
+		return errors.New("oxide: subnet is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/vpc-subnets/" + url.PathEscape(string(subnet)),
+		query:  query,
+	})
 }
 
-// VPCSubnetListParams holds query, header, and body parameters for
-// VPCsService.SubnetList.
+// VPCSubnetListParams holds the parameters for [VPCsService.SubnetList].
 type VPCSubnetListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -953,8 +1051,9 @@ type VPCSubnetListParams struct {
 }
 
 // SubnetList lists subnets.
+//
+// To iterate over all items, use [VPCsService.SubnetListAll].
 func (s *VPCsService) SubnetList(ctx context.Context, params VPCSubnetListParams) (*Page[types.VPCSubnet], error) {
-	reqPath := "/v1/vpc-subnets"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -963,35 +1062,37 @@ func (s *VPCsService) SubnetList(ctx context.Context, params VPCSubnetListParams
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out Page[types.VPCSubnet]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpc-subnets",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SubnetListAll returns an iterator over all pages of SubnetList.
+// SubnetListAll iterates over the items returned by [VPCsService.SubnetList],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *VPCsService) SubnetListAll(ctx context.Context, params VPCSubnetListParams) iter.Seq2[types.VPCSubnet, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.VPCSubnet], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.VPCSubnet], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SubnetList(ctx, p)
 	})
 }
 
-// VPCSubnetListNetworkInterfacesParams holds query, header, and body parameters
-// for VPCsService.SubnetListNetworkInterfaces.
+// VPCSubnetListNetworkInterfacesParams holds the parameters for
+// [VPCsService.SubnetListNetworkInterfaces].
 type VPCSubnetListNetworkInterfacesParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -1005,8 +1106,12 @@ type VPCSubnetListNetworkInterfacesParams struct {
 }
 
 // SubnetListNetworkInterfaces lists network interfaces.
+//
+// To iterate over all items, use [VPCsService.SubnetListNetworkInterfacesAll].
 func (s *VPCsService) SubnetListNetworkInterfaces(ctx context.Context, subnet types.NameOrID, params VPCSubnetListNetworkInterfacesParams) (*Page[types.InstanceNetworkInterface], error) {
-	reqPath := "/v1/vpc-subnets/" + url.PathEscape(formatValue(subnet)) + "/network-interfaces"
+	if subnet == "" {
+		return nil, errors.New("oxide: subnet is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -1015,36 +1120,37 @@ func (s *VPCsService) SubnetListNetworkInterfaces(ctx context.Context, subnet ty
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out Page[types.InstanceNetworkInterface]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpc-subnets/" + url.PathEscape(string(subnet)) + "/network-interfaces",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SubnetListNetworkInterfacesAll returns an iterator over all pages of
-// SubnetListNetworkInterfaces.
+// SubnetListNetworkInterfacesAll iterates over the items returned by
+// [VPCsService.SubnetListNetworkInterfaces], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *VPCsService) SubnetListNetworkInterfacesAll(ctx context.Context, subnet types.NameOrID, params VPCSubnetListNetworkInterfacesParams) iter.Seq2[types.InstanceNetworkInterface, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.InstanceNetworkInterface], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InstanceNetworkInterface], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SubnetListNetworkInterfaces(ctx, subnet, p)
 	})
 }
 
-// VPCSubnetUpdateParams holds query, header, and body parameters for
-// VPCsService.SubnetUpdate.
+// VPCSubnetUpdateParams holds the parameters for [VPCsService.SubnetUpdate].
 type VPCSubnetUpdateParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -1055,24 +1161,29 @@ type VPCSubnetUpdateParams struct {
 
 // SubnetUpdate updates subnet.
 func (s *VPCsService) SubnetUpdate(ctx context.Context, subnet types.NameOrID, params VPCSubnetUpdateParams) (*types.VPCSubnet, error) {
-	reqPath := "/v1/vpc-subnets/" + url.PathEscape(formatValue(subnet))
+	if subnet == "" {
+		return nil, errors.New("oxide: subnet is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.VPCSubnet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/vpc-subnets/" + url.PathEscape(string(subnet)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCSubnetViewParams holds query, header, and body parameters for
-// VPCsService.SubnetView.
+// VPCSubnetViewParams holds the parameters for [VPCsService.SubnetView].
 type VPCSubnetViewParams struct {
 	// Name or ID of the project, only required if `vpc` is provided as a `Name`
 	Project *types.NameOrID
@@ -1082,24 +1193,28 @@ type VPCSubnetViewParams struct {
 
 // SubnetView fetches subnet.
 func (s *VPCsService) SubnetView(ctx context.Context, subnet types.NameOrID, params VPCSubnetViewParams) (*types.VPCSubnet, error) {
-	reqPath := "/v1/vpc-subnets/" + url.PathEscape(formatValue(subnet))
+	if subnet == "" {
+		return nil, errors.New("oxide: subnet is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.VPC != nil {
-		query.Set("vpc", formatValue(*params.VPC))
+		query.Set("vpc", string(*params.VPC))
 	}
-	var headers http.Header
 	var out types.VPCSubnet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpc-subnets/" + url.PathEscape(string(subnet)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCUpdateParams holds query, header, and body parameters for
-// VPCsService.Update.
+// VPCUpdateParams holds the parameters for [VPCsService.Update].
 type VPCUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -1108,20 +1223,26 @@ type VPCUpdateParams struct {
 
 // Update updates VPC.
 func (s *VPCsService) Update(ctx context.Context, vpc types.NameOrID, params VPCUpdateParams) (*types.VPC, error) {
-	reqPath := "/v1/vpcs/" + url.PathEscape(formatValue(vpc))
+	if vpc == "" {
+		return nil, errors.New("oxide: vpc is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.VPC
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/vpcs/" + url.PathEscape(string(vpc)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// VPCViewParams holds query, header, and body parameters for VPCsService.View.
+// VPCViewParams holds the parameters for [VPCsService.View].
 type VPCViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -1129,14 +1250,19 @@ type VPCViewParams struct {
 
 // View fetches VPC.
 func (s *VPCsService) View(ctx context.Context, vpc types.NameOrID, params VPCViewParams) (*types.VPC, error) {
-	reqPath := "/v1/vpcs/" + url.PathEscape(formatValue(vpc))
+	if vpc == "" {
+		return nil, errors.New("oxide: vpc is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.VPC
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/vpcs/" + url.PathEscape(string(vpc)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

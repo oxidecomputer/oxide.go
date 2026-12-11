@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -22,14 +23,14 @@ type SystemHardwareService struct {
 // PhysicalDiskDisableAdoption disables adoption of a physical disk for general
 // use.
 func (s *SystemHardwareService) PhysicalDiskDisableAdoption(ctx context.Context, physicalDiskAdoptionReqID uuid.UUID) error {
-	reqPath := "/v1/system/hardware/disk-adoption-request/" + url.PathEscape((physicalDiskAdoptionReqID).String())
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/hardware/disk-adoption-request/" + url.PathEscape(physicalDiskAdoptionReqID.String()),
+	})
 }
 
-// PhysicalDiskEnableAdoptionParams holds query, header, and body parameters for
-// SystemHardwareService.PhysicalDiskEnableAdoption.
+// PhysicalDiskEnableAdoptionParams holds the parameters for
+// [SystemHardwareService.PhysicalDiskEnableAdoption].
 type PhysicalDiskEnableAdoptionParams struct {
 	Body types.PhysicalDiskManufacturerIdentity
 }
@@ -37,18 +38,19 @@ type PhysicalDiskEnableAdoptionParams struct {
 // PhysicalDiskEnableAdoption enables adoption of a physical disk for general
 // use.
 func (s *SystemHardwareService) PhysicalDiskEnableAdoption(ctx context.Context, params PhysicalDiskEnableAdoptionParams) (*types.PhysicalDiskAdoptionRequest, error) {
-	reqPath := "/v1/system/hardware/disk-adoption-request"
-	var query url.Values
-	var headers http.Header
 	var out types.PhysicalDiskAdoptionRequest
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/hardware/disk-adoption-request",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// PhysicalDiskListParams holds query, header, and body parameters for
-// SystemHardwareService.PhysicalDiskList.
+// PhysicalDiskListParams holds the parameters for
+// [SystemHardwareService.PhysicalDiskList].
 type PhysicalDiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -58,8 +60,9 @@ type PhysicalDiskListParams struct {
 }
 
 // PhysicalDiskList lists physical disks.
+//
+// To iterate over all items, use [SystemHardwareService.PhysicalDiskListAll].
 func (s *SystemHardwareService) PhysicalDiskList(ctx context.Context, params PhysicalDiskListParams) (*Page[types.PhysicalDisk], error) {
-	reqPath := "/v1/system/hardware/disks"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -68,29 +71,32 @@ func (s *SystemHardwareService) PhysicalDiskList(ctx context.Context, params Phy
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.PhysicalDisk]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/disks",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// PhysicalDiskListAll returns an iterator over all pages of PhysicalDiskList.
+// PhysicalDiskListAll iterates over the items returned by
+// [SystemHardwareService.PhysicalDiskList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemHardwareService) PhysicalDiskListAll(ctx context.Context, params PhysicalDiskListParams) iter.Seq2[types.PhysicalDisk, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDisk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDisk], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.PhysicalDiskList(ctx, p)
 	})
 }
 
-// PhysicalDiskListAdoptionRequestsParams holds query, header, and body
-// parameters for SystemHardwareService.PhysicalDiskListAdoptionRequests.
+// PhysicalDiskListAdoptionRequestsParams holds the parameters for
+// [SystemHardwareService.PhysicalDiskListAdoptionRequests].
 type PhysicalDiskListAdoptionRequestsParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -100,8 +106,10 @@ type PhysicalDiskListAdoptionRequestsParams struct {
 }
 
 // PhysicalDiskListAdoptionRequests lists physical disk adoption requests.
+//
+// To iterate over all items, use
+// [SystemHardwareService.PhysicalDiskListAdoptionRequestsAll].
 func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Context, params PhysicalDiskListAdoptionRequestsParams) (*Page[types.PhysicalDiskAdoptionRequest], error) {
-	reqPath := "/v1/system/hardware/disk-adoption-requests"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -110,30 +118,32 @@ func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Con
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.PhysicalDiskAdoptionRequest]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/disk-adoption-requests",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// PhysicalDiskListAdoptionRequestsAll returns an iterator over all pages of
-// PhysicalDiskListAdoptionRequests.
+// PhysicalDiskListAdoptionRequestsAll iterates over the items returned by
+// [SystemHardwareService.PhysicalDiskListAdoptionRequests], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *SystemHardwareService) PhysicalDiskListAdoptionRequestsAll(ctx context.Context, params PhysicalDiskListAdoptionRequestsParams) iter.Seq2[types.PhysicalDiskAdoptionRequest, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDiskAdoptionRequest], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDiskAdoptionRequest], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.PhysicalDiskListAdoptionRequests(ctx, p)
 	})
 }
 
-// PhysicalDiskListUnadoptedParams holds query, header, and body parameters for
-// SystemHardwareService.PhysicalDiskListUnadopted.
+// PhysicalDiskListUnadoptedParams holds the parameters for
+// [SystemHardwareService.PhysicalDiskListUnadopted].
 type PhysicalDiskListUnadoptedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -143,8 +153,10 @@ type PhysicalDiskListUnadoptedParams struct {
 
 // PhysicalDiskListUnadopted lists physical disks that have not yet been adopted
 // for use.
+//
+// To iterate over all items, use
+// [SystemHardwareService.PhysicalDiskListUnadoptedAll].
 func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, params PhysicalDiskListUnadoptedParams) (*Page[types.UnadoptedPhysicalDisk], error) {
-	reqPath := "/v1/system/hardware/disks-unadopted"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -152,58 +164,59 @@ func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, p
 	if params.PageToken != nil {
 		query.Set("page_token", *params.PageToken)
 	}
-	var headers http.Header
 	var out Page[types.UnadoptedPhysicalDisk]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/disks-unadopted",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// PhysicalDiskListUnadoptedAll returns an iterator over all pages of
-// PhysicalDiskListUnadopted.
+// PhysicalDiskListUnadoptedAll iterates over the items returned by
+// [SystemHardwareService.PhysicalDiskListUnadopted], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *SystemHardwareService) PhysicalDiskListUnadoptedAll(ctx context.Context, params PhysicalDiskListUnadoptedParams) iter.Seq2[types.UnadoptedPhysicalDisk, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.UnadoptedPhysicalDisk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.UnadoptedPhysicalDisk], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.PhysicalDiskListUnadopted(ctx, p)
 	})
 }
 
 // PhysicalDiskView gets physical disk.
 func (s *SystemHardwareService) PhysicalDiskView(ctx context.Context, diskID uuid.UUID) (*types.PhysicalDisk, error) {
-	reqPath := "/v1/system/hardware/disks/" + url.PathEscape((diskID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.PhysicalDisk
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/disks/" + url.PathEscape(diskID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RackAdoptParams holds query, header, and body parameters for
-// SystemHardwareService.RackAdopt.
+// RackAdoptParams holds the parameters for [SystemHardwareService.RackAdopt].
 type RackAdoptParams struct {
 	Body types.RackToAdopt
 }
 
 // RackAdopt adds an unadopted rack to the regional cluster.
 func (s *SystemHardwareService) RackAdopt(ctx context.Context, params RackAdoptParams) (*types.Rack, error) {
-	reqPath := "/v1/system/hardware/racks"
-	var query url.Values
-	var headers http.Header
 	var out types.Rack
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/hardware/racks",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RackListParams holds query, header, and body parameters for
-// SystemHardwareService.RackList.
+// RackListParams holds the parameters for [SystemHardwareService.RackList].
 type RackListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -213,8 +226,9 @@ type RackListParams struct {
 }
 
 // RackList lists racks.
+//
+// To iterate over all items, use [SystemHardwareService.RackListAll].
 func (s *SystemHardwareService) RackList(ctx context.Context, params RackListParams) (*Page[types.Rack], error) {
-	reqPath := "/v1/system/hardware/racks"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -223,29 +237,32 @@ func (s *SystemHardwareService) RackList(ctx context.Context, params RackListPar
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Rack]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/racks",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RackListAll returns an iterator over all pages of RackList.
+// RackListAll iterates over the items returned by
+// [SystemHardwareService.RackList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemHardwareService) RackListAll(ctx context.Context, params RackListParams) iter.Seq2[types.Rack, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Rack], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Rack], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.RackList(ctx, p)
 	})
 }
 
-// RackListUnadoptedParams holds query, header, and body parameters for
-// SystemHardwareService.RackListUnadopted.
+// RackListUnadoptedParams holds the parameters for
+// [SystemHardwareService.RackListUnadopted].
 type RackListUnadoptedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -258,8 +275,9 @@ type RackListUnadoptedParams struct {
 //
 // Lists racks that have joined the underlay network but have not yet been
 // adopted into the regional cluster.
+//
+// To iterate over all items, use [SystemHardwareService.RackListUnadoptedAll].
 func (s *SystemHardwareService) RackListUnadopted(ctx context.Context, params RackListUnadoptedParams) (*Page[types.UnadoptedRack], error) {
-	reqPath := "/v1/system/hardware/racks-unadopted"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -268,41 +286,44 @@ func (s *SystemHardwareService) RackListUnadopted(ctx context.Context, params Ra
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.UnadoptedRack]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/racks-unadopted",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RackListUnadoptedAll returns an iterator over all pages of RackListUnadopted.
+// RackListUnadoptedAll iterates over the items returned by
+// [SystemHardwareService.RackListUnadopted], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemHardwareService) RackListUnadoptedAll(ctx context.Context, params RackListUnadoptedParams) iter.Seq2[types.UnadoptedRack, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.UnadoptedRack], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.UnadoptedRack], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.RackListUnadopted(ctx, p)
 	})
 }
 
 // RackView fetches rack.
 func (s *SystemHardwareService) RackView(ctx context.Context, rackID uuid.UUID) (*types.Rack, error) {
-	reqPath := "/v1/system/hardware/racks/" + url.PathEscape((rackID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.Rack
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/racks/" + url.PathEscape(rackID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SledExpungeParams holds query, header, and body parameters for
-// SystemHardwareService.SledExpunge.
+// SledExpungeParams holds the parameters for
+// [SystemHardwareService.SledExpunge].
 type SledExpungeParams struct {
 	Body types.SledExpungeParams
 }
@@ -334,18 +355,19 @@ type SledExpungeParams struct {
 // support may be required to expunge disks with more storage resources or when
 // repairs are ongoing from a previous expungement.
 func (s *SystemHardwareService) SledExpunge(ctx context.Context, sledID uuid.UUID, params SledExpungeParams) (*types.SledExpungeResponse, error) {
-	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String()) + "/expunge"
-	var query url.Values
-	var headers http.Header
 	var out types.SledExpungeResponse
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()) + "/expunge",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SledExpungeRequestListParams holds query, header, and body parameters for
-// SystemHardwareService.SledExpungeRequestList.
+// SledExpungeRequestListParams holds the parameters for
+// [SystemHardwareService.SledExpungeRequestList].
 type SledExpungeRequestListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -357,8 +379,10 @@ type SledExpungeRequestListParams struct {
 // SledExpungeRequestList lists sled expunge requests.
 //
 // Requests in every state are listed, oldest first by default.
+//
+// To iterate over all items, use
+// [SystemHardwareService.SledExpungeRequestListAll].
 func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, params SledExpungeRequestListParams) (*Page[types.SledExpungeRequest], error) {
-	reqPath := "/v1/system/hardware/sled-expunge-requests"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -367,42 +391,44 @@ func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, para
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SledExpungeRequest]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/sled-expunge-requests",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SledExpungeRequestListAll returns an iterator over all pages of
-// SledExpungeRequestList.
+// SledExpungeRequestListAll iterates over the items returned by
+// [SystemHardwareService.SledExpungeRequestList], starting at params.PageToken.
+// It stops after yielding the first error.
 func (s *SystemHardwareService) SledExpungeRequestListAll(ctx context.Context, params SledExpungeRequestListParams) iter.Seq2[types.SledExpungeRequest, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SledExpungeRequest], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SledExpungeRequest], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SledExpungeRequestList(ctx, p)
 	})
 }
 
 // SledExpungeRequestView fetches sled expunge request.
 func (s *SystemHardwareService) SledExpungeRequestView(ctx context.Context, sledExpungeRequestID uuid.UUID) (*types.SledExpungeRequest, error) {
-	reqPath := "/v1/system/hardware/sled-expunge-requests/" + url.PathEscape((sledExpungeRequestID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.SledExpungeRequest
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/sled-expunge-requests/" + url.PathEscape(sledExpungeRequestID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SledInstanceListParams holds query, header, and body parameters for
-// SystemHardwareService.SledInstanceList.
+// SledInstanceListParams holds the parameters for
+// [SystemHardwareService.SledInstanceList].
 type SledInstanceListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -412,8 +438,9 @@ type SledInstanceListParams struct {
 }
 
 // SledInstanceList lists instances running on given sled.
+//
+// To iterate over all items, use [SystemHardwareService.SledInstanceListAll].
 func (s *SystemHardwareService) SledInstanceList(ctx context.Context, sledID uuid.UUID, params SledInstanceListParams) (*Page[types.SledInstance], error) {
-	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String()) + "/instances"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -422,29 +449,31 @@ func (s *SystemHardwareService) SledInstanceList(ctx context.Context, sledID uui
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SledInstance]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()) + "/instances",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SledInstanceListAll returns an iterator over all pages of SledInstanceList.
+// SledInstanceListAll iterates over the items returned by
+// [SystemHardwareService.SledInstanceList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemHardwareService) SledInstanceListAll(ctx context.Context, sledID uuid.UUID, params SledInstanceListParams) iter.Seq2[types.SledInstance, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SledInstance], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SledInstance], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SledInstanceList(ctx, sledID, p)
 	})
 }
 
-// SledListParams holds query, header, and body parameters for
-// SystemHardwareService.SledList.
+// SledListParams holds the parameters for [SystemHardwareService.SledList].
 type SledListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -454,8 +483,9 @@ type SledListParams struct {
 }
 
 // SledList lists sleds.
+//
+// To iterate over all items, use [SystemHardwareService.SledListAll].
 func (s *SystemHardwareService) SledList(ctx context.Context, params SledListParams) (*Page[types.Sled], error) {
-	reqPath := "/v1/system/hardware/sleds"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -464,29 +494,32 @@ func (s *SystemHardwareService) SledList(ctx context.Context, params SledListPar
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Sled]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/sleds",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SledListAll returns an iterator over all pages of SledList.
+// SledListAll iterates over the items returned by
+// [SystemHardwareService.SledList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemHardwareService) SledListAll(ctx context.Context, params SledListParams) iter.Seq2[types.Sled, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Sled], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Sled], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SledList(ctx, p)
 	})
 }
 
-// SledListUninitializedParams holds query, header, and body parameters for
-// SystemHardwareService.SledListUninitialized.
+// SledListUninitializedParams holds the parameters for
+// [SystemHardwareService.SledListUninitialized].
 type SledListUninitializedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -495,8 +528,10 @@ type SledListUninitializedParams struct {
 }
 
 // SledListUninitialized lists uninitialized sleds.
+//
+// To iterate over all items, use
+// [SystemHardwareService.SledListUninitializedAll].
 func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, params SledListUninitializedParams) (*Page[types.UninitializedSled], error) {
-	reqPath := "/v1/system/hardware/sleds-uninitialized"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -504,28 +539,30 @@ func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, param
 	if params.PageToken != nil {
 		query.Set("page_token", *params.PageToken)
 	}
-	var headers http.Header
 	var out Page[types.UninitializedSled]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/sleds-uninitialized",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SledListUninitializedAll returns an iterator over all pages of
-// SledListUninitialized.
+// SledListUninitializedAll iterates over the items returned by
+// [SystemHardwareService.SledListUninitialized], starting at params.PageToken.
+// It stops after yielding the first error.
 func (s *SystemHardwareService) SledListUninitializedAll(ctx context.Context, params SledListUninitializedParams) iter.Seq2[types.UninitializedSled, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.UninitializedSled], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.UninitializedSled], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SledListUninitialized(ctx, p)
 	})
 }
 
-// SledPhysicalDiskListParams holds query, header, and body parameters for
-// SystemHardwareService.SledPhysicalDiskList.
+// SledPhysicalDiskListParams holds the parameters for
+// [SystemHardwareService.SledPhysicalDiskList].
 type SledPhysicalDiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -535,8 +572,10 @@ type SledPhysicalDiskListParams struct {
 }
 
 // SledPhysicalDiskList lists physical disks attached to sleds.
+//
+// To iterate over all items, use
+// [SystemHardwareService.SledPhysicalDiskListAll].
 func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, sledID uuid.UUID, params SledPhysicalDiskListParams) (*Page[types.PhysicalDisk], error) {
-	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String()) + "/disks"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -545,41 +584,44 @@ func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, sledID
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.PhysicalDisk]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()) + "/disks",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SledPhysicalDiskListAll returns an iterator over all pages of
-// SledPhysicalDiskList.
+// SledPhysicalDiskListAll iterates over the items returned by
+// [SystemHardwareService.SledPhysicalDiskList], starting at params.PageToken.
+// It stops after yielding the first error.
 func (s *SystemHardwareService) SledPhysicalDiskListAll(ctx context.Context, sledID uuid.UUID, params SledPhysicalDiskListParams) iter.Seq2[types.PhysicalDisk, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDisk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDisk], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SledPhysicalDiskList(ctx, sledID, p)
 	})
 }
 
-// SledSetProvisionPolicyParams holds query, header, and body parameters for
-// SystemHardwareService.SledSetProvisionPolicy.
+// SledSetProvisionPolicyParams holds the parameters for
+// [SystemHardwareService.SledSetProvisionPolicy].
 type SledSetProvisionPolicyParams struct {
 	Body types.SledProvisionPolicyParams
 }
 
 // SledSetProvisionPolicy sets sled provision policy.
 func (s *SystemHardwareService) SledSetProvisionPolicy(ctx context.Context, sledID uuid.UUID, params SledSetProvisionPolicyParams) (*types.SledProvisionPolicyResponse, error) {
-	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String()) + "/provision-policy"
-	var query url.Values
-	var headers http.Header
 	var out types.SledProvisionPolicyResponse
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()) + "/provision-policy",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -587,18 +629,17 @@ func (s *SystemHardwareService) SledSetProvisionPolicy(ctx context.Context, sled
 
 // SledView fetches sled.
 func (s *SystemHardwareService) SledView(ctx context.Context, sledID uuid.UUID) (*types.Sled, error) {
-	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.Sled
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SwitchListParams holds query, header, and body parameters for
-// SystemHardwareService.SwitchList.
+// SwitchListParams holds the parameters for [SystemHardwareService.SwitchList].
 type SwitchListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -608,8 +649,9 @@ type SwitchListParams struct {
 }
 
 // SwitchList lists switches.
+//
+// To iterate over all items, use [SystemHardwareService.SwitchListAll].
 func (s *SystemHardwareService) SwitchList(ctx context.Context, params SwitchListParams) (*Page[types.Switch], error) {
-	reqPath := "/v1/system/hardware/switches"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -618,29 +660,32 @@ func (s *SystemHardwareService) SwitchList(ctx context.Context, params SwitchLis
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Switch]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/switches",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SwitchListAll returns an iterator over all pages of SwitchList.
+// SwitchListAll iterates over the items returned by
+// [SystemHardwareService.SwitchList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemHardwareService) SwitchListAll(ctx context.Context, params SwitchListParams) iter.Seq2[types.Switch, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Switch], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Switch], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SwitchList(ctx, p)
 	})
 }
 
-// NetworkingSwitchPortApplySettingsParams holds query, header, and body
-// parameters for SystemHardwareService.SwitchPortApplySettings.
+// NetworkingSwitchPortApplySettingsParams holds the parameters for
+// [SystemHardwareService.SwitchPortApplySettings].
 type NetworkingSwitchPortApplySettingsParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -651,16 +696,22 @@ type NetworkingSwitchPortApplySettingsParams struct {
 
 // SwitchPortApplySettings applies switch port settings.
 func (s *SystemHardwareService) SwitchPortApplySettings(ctx context.Context, port types.Name, params NetworkingSwitchPortApplySettingsParams) error {
-	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/settings"
+	if port == "" {
+		return errors.New("oxide: port is required")
+	}
 	query := make(url.Values)
-	query.Set("rack_id", (params.RackID).String())
-	query.Set("switch_slot", formatValue(params.SwitchSlot))
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	query.Set("rack_id", params.RackID.String())
+	query.Set("switch_slot", string(params.SwitchSlot))
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/settings",
+		query:    query,
+		jsonBody: params.Body,
+	})
 }
 
-// NetworkingSwitchPortClearSettingsParams holds query, header, and body
-// parameters for SystemHardwareService.SwitchPortClearSettings.
+// NetworkingSwitchPortClearSettingsParams holds the parameters for
+// [SystemHardwareService.SwitchPortClearSettings].
 type NetworkingSwitchPortClearSettingsParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -670,16 +721,21 @@ type NetworkingSwitchPortClearSettingsParams struct {
 
 // SwitchPortClearSettings clears switch port settings.
 func (s *SystemHardwareService) SwitchPortClearSettings(ctx context.Context, port types.Name, params NetworkingSwitchPortClearSettingsParams) error {
-	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/settings"
+	if port == "" {
+		return errors.New("oxide: port is required")
+	}
 	query := make(url.Values)
-	query.Set("rack_id", (params.RackID).String())
-	query.Set("switch_slot", formatValue(params.SwitchSlot))
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	query.Set("rack_id", params.RackID.String())
+	query.Set("switch_slot", string(params.SwitchSlot))
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/settings",
+		query:  query,
+	})
 }
 
-// NetworkingSwitchPortListParams holds query, header, and body parameters for
-// SystemHardwareService.SwitchPortList.
+// NetworkingSwitchPortListParams holds the parameters for
+// [SystemHardwareService.SwitchPortList].
 type NetworkingSwitchPortListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -691,8 +747,9 @@ type NetworkingSwitchPortListParams struct {
 }
 
 // SwitchPortList lists switch ports.
+//
+// To iterate over all items, use [SystemHardwareService.SwitchPortListAll].
 func (s *SystemHardwareService) SwitchPortList(ctx context.Context, params NetworkingSwitchPortListParams) (*Page[types.SwitchPort], error) {
-	reqPath := "/v1/system/hardware/switch-port"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -701,32 +758,35 @@ func (s *SystemHardwareService) SwitchPortList(ctx context.Context, params Netwo
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.SwitchPortID != nil {
-		query.Set("switch_port_id", (*params.SwitchPortID).String())
+		query.Set("switch_port_id", params.SwitchPortID.String())
 	}
-	var headers http.Header
 	var out Page[types.SwitchPort]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/switch-port",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SwitchPortListAll returns an iterator over all pages of SwitchPortList.
+// SwitchPortListAll iterates over the items returned by
+// [SystemHardwareService.SwitchPortList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemHardwareService) SwitchPortListAll(ctx context.Context, params NetworkingSwitchPortListParams) iter.Seq2[types.SwitchPort, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SwitchPort], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SwitchPort], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SwitchPortList(ctx, p)
 	})
 }
 
-// NetworkingSwitchPortStatusParams holds query, header, and body parameters for
-// SystemHardwareService.SwitchPortStatus.
+// NetworkingSwitchPortStatusParams holds the parameters for
+// [SystemHardwareService.SwitchPortStatus].
 type NetworkingSwitchPortStatusParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -736,13 +796,18 @@ type NetworkingSwitchPortStatusParams struct {
 
 // SwitchPortStatus gets switch port status.
 func (s *SystemHardwareService) SwitchPortStatus(ctx context.Context, port types.Name, params NetworkingSwitchPortStatusParams) (*types.SwitchLinkState, error) {
-	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/status"
+	if port == "" {
+		return nil, errors.New("oxide: port is required")
+	}
 	query := make(url.Values)
-	query.Set("rack_id", (params.RackID).String())
-	query.Set("switch_slot", formatValue(params.SwitchSlot))
-	var headers http.Header
+	query.Set("rack_id", params.RackID.String())
+	query.Set("switch_slot", string(params.SwitchSlot))
 	var out types.SwitchLinkState
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/status",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -750,11 +815,11 @@ func (s *SystemHardwareService) SwitchPortStatus(ctx context.Context, port types
 
 // SwitchView fetches switch.
 func (s *SystemHardwareService) SwitchView(ctx context.Context, switchID uuid.UUID) (*types.Switch, error) {
-	reqPath := "/v1/system/hardware/switches/" + url.PathEscape((switchID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.Switch
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/switches/" + url.PathEscape(switchID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

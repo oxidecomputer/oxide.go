@@ -5,7 +5,6 @@ package oxide
 import (
 	"context"
 	"net/http"
-	"net/url"
 
 	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
@@ -15,19 +14,19 @@ type PolicyService struct {
 	client *Client
 }
 
-// SystemPolicyUpdateParams holds query, header, and body parameters for
-// PolicyService.Update.
+// SystemPolicyUpdateParams holds the parameters for [PolicyService.Update].
 type SystemPolicyUpdateParams struct {
 	Body types.FleetRolePolicy
 }
 
 // Update updates top-level IAM policy.
 func (s *PolicyService) Update(ctx context.Context, params SystemPolicyUpdateParams) (*types.FleetRolePolicy, error) {
-	reqPath := "/v1/system/policy"
-	var query url.Values
-	var headers http.Header
 	var out types.FleetRolePolicy
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/policy",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -35,11 +34,11 @@ func (s *PolicyService) Update(ctx context.Context, params SystemPolicyUpdatePar
 
 // View fetches top-level IAM policy.
 func (s *PolicyService) View(ctx context.Context) (*types.FleetRolePolicy, error) {
-	reqPath := "/v1/system/policy"
-	var query url.Values
-	var headers http.Header
 	var out types.FleetRolePolicy
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/policy",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

@@ -22,14 +22,14 @@ type TokensService struct {
 //
 // Delete a device access token for the currently authenticated user.
 func (s *TokensService) Delete(ctx context.Context, tokenID uuid.UUID) error {
-	reqPath := "/v1/me/access-tokens/" + url.PathEscape((tokenID).String())
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/me/access-tokens/" + url.PathEscape(tokenID.String()),
+	})
 }
 
-// CurrentUserAccessTokenListParams holds query, header, and body parameters for
-// TokensService.List.
+// CurrentUserAccessTokenListParams holds the parameters for
+// [TokensService.List].
 type CurrentUserAccessTokenListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -41,8 +41,9 @@ type CurrentUserAccessTokenListParams struct {
 // List lists access tokens.
 //
 // List device access tokens for the currently authenticated user.
+//
+// To iterate over all items, use [TokensService.ListAll].
 func (s *TokensService) List(ctx context.Context, params CurrentUserAccessTokenListParams) (*Page[types.DeviceAccessToken], error) {
-	reqPath := "/v1/me/access-tokens"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -51,23 +52,25 @@ func (s *TokensService) List(ctx context.Context, params CurrentUserAccessTokenL
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.DeviceAccessToken]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/me/access-tokens",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [TokensService.List], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *TokensService) ListAll(ctx context.Context, params CurrentUserAccessTokenListParams) iter.Seq2[types.DeviceAccessToken, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.DeviceAccessToken], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.DeviceAccessToken], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }

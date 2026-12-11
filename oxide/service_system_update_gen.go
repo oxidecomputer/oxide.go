@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"encoding/json/jsontext"
+	"errors"
 	"io"
 	"iter"
 	"net/http"
@@ -21,8 +22,8 @@ type SystemUpdateService struct {
 	client *Client
 }
 
-// SystemUpdateRecoveryFinishParams holds query, header, and body parameters for
-// SystemUpdateService.RecoveryFinish.
+// SystemUpdateRecoveryFinishParams holds the parameters for
+// [SystemUpdateService.RecoveryFinish].
 type SystemUpdateRecoveryFinishParams struct {
 	Body types.SetTargetReleaseParams
 }
@@ -51,14 +52,15 @@ type SystemUpdateRecoveryFinishParams struct {
 //
 // This endpoint should only be called at the direction of Oxide support.
 func (s *SystemUpdateService) RecoveryFinish(ctx context.Context, params SystemUpdateRecoveryFinishParams) error {
-	reqPath := "/v1/system/update/recovery-finish"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/update/recovery-finish",
+		jsonBody: params.Body,
+	})
 }
 
-// SystemUpdateRepositoryListParams holds query, header, and body parameters for
-// SystemUpdateService.RepositoryList.
+// SystemUpdateRepositoryListParams holds the parameters for
+// [SystemUpdateService.RepositoryList].
 type SystemUpdateRepositoryListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -71,8 +73,9 @@ type SystemUpdateRepositoryListParams struct {
 //
 // Returns a paginated list of all TUF repositories ordered by system version
 // (newest first by default).
+//
+// To iterate over all items, use [SystemUpdateService.RepositoryListAll].
 func (s *SystemUpdateService) RepositoryList(ctx context.Context, params SystemUpdateRepositoryListParams) (*Page[types.TUFRepo], error) {
-	reqPath := "/v1/system/update/repositories"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -81,29 +84,32 @@ func (s *SystemUpdateService) RepositoryList(ctx context.Context, params SystemU
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.TUFRepo]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/update/repositories",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RepositoryListAll returns an iterator over all pages of RepositoryList.
+// RepositoryListAll iterates over the items returned by
+// [SystemUpdateService.RepositoryList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemUpdateService) RepositoryListAll(ctx context.Context, params SystemUpdateRepositoryListParams) iter.Seq2[types.TUFRepo, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.TUFRepo], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.TUFRepo], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.RepositoryList(ctx, p)
 	})
 }
 
-// SystemUpdateRepositoryUploadParams holds query, header, and body parameters
-// for SystemUpdateService.RepositoryUpload.
+// SystemUpdateRepositoryUploadParams holds the parameters for
+// [SystemUpdateService.RepositoryUpload].
 type SystemUpdateRepositoryUploadParams struct {
 	// The name of the uploaded file.
 	FileName string
@@ -114,12 +120,18 @@ type SystemUpdateRepositoryUploadParams struct {
 //
 // System release repositories are verified by the updates trust store.
 func (s *SystemUpdateService) RepositoryUpload(ctx context.Context, params SystemUpdateRepositoryUploadParams) (*types.TUFRepoUpload, error) {
-	reqPath := "/v1/system/update/repositories"
+	if params.Body == nil {
+		return nil, errors.New("oxide: request body is required")
+	}
 	query := make(url.Values)
 	query.Set("file_name", params.FileName)
-	var headers http.Header
 	var out types.TUFRepoUpload
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, rawBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:  http.MethodPut,
+		path:    "/v1/system/update/repositories",
+		query:   query,
+		rawBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -127,11 +139,14 @@ func (s *SystemUpdateService) RepositoryUpload(ctx context.Context, params Syste
 
 // RepositoryView fetches system release repository by version.
 func (s *SystemUpdateService) RepositoryView(ctx context.Context, systemVersion string) (*types.TUFRepo, error) {
-	reqPath := "/v1/system/update/repositories/" + url.PathEscape(systemVersion)
-	var query url.Values
-	var headers http.Header
+	if systemVersion == "" {
+		return nil, errors.New("oxide: system_version is required")
+	}
 	var out types.TUFRepo
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/update/repositories/" + url.PathEscape(systemVersion),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -142,18 +157,18 @@ func (s *SystemUpdateService) RepositoryView(ctx context.Context, systemVersion 
 // Returns information about the current target release and the progress of
 // system software updates.
 func (s *SystemUpdateService) Status(ctx context.Context) (*types.UpdateStatus, error) {
-	reqPath := "/v1/system/update/status"
-	var query url.Values
-	var headers http.Header
 	var out types.UpdateStatus
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/update/status",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// TargetReleaseUpdateParams holds query, header, and body parameters for
-// SystemUpdateService.TargetReleaseUpdate.
+// TargetReleaseUpdateParams holds the parameters for
+// [SystemUpdateService.TargetReleaseUpdate].
 type TargetReleaseUpdateParams struct {
 	Body types.SetTargetReleaseParams
 }
@@ -165,25 +180,27 @@ type TargetReleaseUpdateParams struct {
 // rack's software, and attempt to asynchronously update to that release. Use
 // the update status endpoint to view the current target release.
 func (s *SystemUpdateService) TargetReleaseUpdate(ctx context.Context, params TargetReleaseUpdateParams) error {
-	reqPath := "/v1/system/update/target-release"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/update/target-release",
+		jsonBody: params.Body,
+	})
 }
 
-// SystemUpdateTrustRootCreateParams holds query, header, and body parameters
-// for SystemUpdateService.TrustRootCreate.
+// SystemUpdateTrustRootCreateParams holds the parameters for
+// [SystemUpdateService.TrustRootCreate].
 type SystemUpdateTrustRootCreateParams struct {
 	Body jsontext.Value
 }
 
 // TrustRootCreate adds trusted root role to updates trust store.
 func (s *SystemUpdateService) TrustRootCreate(ctx context.Context, params SystemUpdateTrustRootCreateParams) (*types.UpdatesTrustRoot, error) {
-	reqPath := "/v1/system/update/trust-roots"
-	var query url.Values
-	var headers http.Header
 	var out types.UpdatesTrustRoot
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/update/trust-roots",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -195,14 +212,14 @@ func (s *SystemUpdateService) TrustRootCreate(ctx context.Context, params System
 // release repositories that would become untrusted after deleting the root
 // role.
 func (s *SystemUpdateService) TrustRootDelete(ctx context.Context, trustRootID uuid.UUID) error {
-	reqPath := "/v1/system/update/trust-roots/" + url.PathEscape((trustRootID).String())
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/update/trust-roots/" + url.PathEscape(trustRootID.String()),
+	})
 }
 
-// SystemUpdateTrustRootListParams holds query, header, and body parameters for
-// SystemUpdateService.TrustRootList.
+// SystemUpdateTrustRootListParams holds the parameters for
+// [SystemUpdateService.TrustRootList].
 type SystemUpdateTrustRootListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -217,8 +234,9 @@ type SystemUpdateTrustRootListParams struct {
 // trusted to sign system release repositories, as described by The Update
 // Framework. Uploading a repository requires its metadata to be signed by keys
 // trusted by the trust store.
+//
+// To iterate over all items, use [SystemUpdateService.TrustRootListAll].
 func (s *SystemUpdateService) TrustRootList(ctx context.Context, params SystemUpdateTrustRootListParams) (*Page[types.UpdatesTrustRoot], error) {
-	reqPath := "/v1/system/update/trust-roots"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -227,34 +245,37 @@ func (s *SystemUpdateService) TrustRootList(ctx context.Context, params SystemUp
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.UpdatesTrustRoot]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/update/trust-roots",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// TrustRootListAll returns an iterator over all pages of TrustRootList.
+// TrustRootListAll iterates over the items returned by
+// [SystemUpdateService.TrustRootList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemUpdateService) TrustRootListAll(ctx context.Context, params SystemUpdateTrustRootListParams) iter.Seq2[types.UpdatesTrustRoot, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.UpdatesTrustRoot], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.UpdatesTrustRoot], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.TrustRootList(ctx, p)
 	})
 }
 
 // TrustRootView fetches trusted root role.
 func (s *SystemUpdateService) TrustRootView(ctx context.Context, trustRootID uuid.UUID) (*types.UpdatesTrustRoot, error) {
-	reqPath := "/v1/system/update/trust-roots/" + url.PathEscape((trustRootID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.UpdatesTrustRoot
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/update/trust-roots/" + url.PathEscape(trustRootID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

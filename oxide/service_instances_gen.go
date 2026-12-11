@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,8 @@ type InstancesService struct {
 	client *Client
 }
 
-// InstanceAntiAffinityGroupListParams holds query, header, and body parameters
-// for InstancesService.AntiAffinityGroupList.
+// InstanceAntiAffinityGroupListParams holds the parameters for
+// [InstancesService.AntiAffinityGroupList].
 type InstanceAntiAffinityGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -30,8 +31,12 @@ type InstanceAntiAffinityGroupListParams struct {
 }
 
 // AntiAffinityGroupList lists anti-affinity groups containing instance.
+//
+// To iterate over all items, use [InstancesService.AntiAffinityGroupListAll].
 func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, instance types.NameOrID, params InstanceAntiAffinityGroupListParams) (*Page[types.AntiAffinityGroup], error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/anti-affinity-groups"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -40,33 +45,34 @@ func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, instance t
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.AntiAffinityGroup]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/anti-affinity-groups",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AntiAffinityGroupListAll returns an iterator over all pages of
-// AntiAffinityGroupList.
+// AntiAffinityGroupListAll iterates over the items returned by
+// [InstancesService.AntiAffinityGroupList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *InstancesService) AntiAffinityGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceAntiAffinityGroupListParams) iter.Seq2[types.AntiAffinityGroup, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroup], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroup], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.AntiAffinityGroupList(ctx, instance, p)
 	})
 }
 
-// InstanceCreateParams holds query, header, and body parameters for
-// InstancesService.Create.
+// InstanceCreateParams holds the parameters for [InstancesService.Create].
 type InstanceCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -75,19 +81,21 @@ type InstanceCreateParams struct {
 
 // Create creates instance.
 func (s *InstancesService) Create(ctx context.Context, params InstanceCreateParams) (*types.Instance, error) {
-	reqPath := "/v1/instances"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.Instance
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/instances",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceDeleteParams holds query, header, and body parameters for
-// InstancesService.Delete.
+// InstanceDeleteParams holds the parameters for [InstancesService.Delete].
 type InstanceDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -95,17 +103,22 @@ type InstanceDeleteParams struct {
 
 // Delete deletes instance.
 func (s *InstancesService) Delete(ctx context.Context, instance types.NameOrID, params InstanceDeleteParams) error {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance))
+	if instance == "" {
+		return errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)),
+		query:  query,
+	})
 }
 
-// InstanceDiskAttachParams holds query, header, and body parameters for
-// InstancesService.DiskAttach.
+// InstanceDiskAttachParams holds the parameters for
+// [InstancesService.DiskAttach].
 type InstanceDiskAttachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -114,21 +127,27 @@ type InstanceDiskAttachParams struct {
 
 // DiskAttach attaches disk to instance.
 func (s *InstancesService) DiskAttach(ctx context.Context, instance types.NameOrID, params InstanceDiskAttachParams) (*types.Disk, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/disks/attach"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Disk
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/instances/" + url.PathEscape(string(instance)) + "/disks/attach",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceDiskDetachParams holds query, header, and body parameters for
-// InstancesService.DiskDetach.
+// InstanceDiskDetachParams holds the parameters for
+// [InstancesService.DiskDetach].
 type InstanceDiskDetachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -137,21 +156,26 @@ type InstanceDiskDetachParams struct {
 
 // DiskDetach detaches disk from instance.
 func (s *InstancesService) DiskDetach(ctx context.Context, instance types.NameOrID, params InstanceDiskDetachParams) (*types.Disk, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/disks/detach"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Disk
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/instances/" + url.PathEscape(string(instance)) + "/disks/detach",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceDiskListParams holds query, header, and body parameters for
-// InstancesService.DiskList.
+// InstanceDiskListParams holds the parameters for [InstancesService.DiskList].
 type InstanceDiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -163,8 +187,12 @@ type InstanceDiskListParams struct {
 }
 
 // DiskList lists disks for instance.
+//
+// To iterate over all items, use [InstancesService.DiskListAll].
 func (s *InstancesService) DiskList(ctx context.Context, instance types.NameOrID, params InstanceDiskListParams) (*Page[types.Disk], error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/disks"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -173,32 +201,34 @@ func (s *InstancesService) DiskList(ctx context.Context, instance types.NameOrID
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Disk]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/disks",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// DiskListAll returns an iterator over all pages of DiskList.
+// DiskListAll iterates over the items returned by [InstancesService.DiskList],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *InstancesService) DiskListAll(ctx context.Context, instance types.NameOrID, params InstanceDiskListParams) iter.Seq2[types.Disk, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Disk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Disk], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.DiskList(ctx, instance, p)
 	})
 }
 
-// InstanceEphemeralIPAttachParams holds query, header, and body parameters for
-// InstancesService.EphemeralIPAttach.
+// InstanceEphemeralIPAttachParams holds the parameters for
+// [InstancesService.EphemeralIPAttach].
 type InstanceEphemeralIPAttachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -207,21 +237,27 @@ type InstanceEphemeralIPAttachParams struct {
 
 // EphemeralIPAttach allocates and attach ephemeral IP to instance.
 func (s *InstancesService) EphemeralIPAttach(ctx context.Context, instance types.NameOrID, params InstanceEphemeralIPAttachParams) (*types.ExternalIP, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/external-ips/ephemeral"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.ExternalIP
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/instances/" + url.PathEscape(string(instance)) + "/external-ips/ephemeral",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceEphemeralIPDetachParams holds query, header, and body parameters for
-// InstancesService.EphemeralIPDetach.
+// InstanceEphemeralIPDetachParams holds the parameters for
+// [InstancesService.EphemeralIPDetach].
 type InstanceEphemeralIPDetachParams struct {
 	// The IP version of the ephemeral IP to detach.
 	//
@@ -237,20 +273,25 @@ type InstanceEphemeralIPDetachParams struct {
 // When an instance has both IPv4 and IPv6 ephemeral IPs, the `ip_version` query
 // parameter must be specified to identify which IP to detach.
 func (s *InstancesService) EphemeralIPDetach(ctx context.Context, instance types.NameOrID, params InstanceEphemeralIPDetachParams) error {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/external-ips/ephemeral"
+	if instance == "" {
+		return errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.IPVersion != nil {
-		query.Set("ip_version", formatValue(*params.IPVersion))
+		query.Set("ip_version", string(*params.IPVersion))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/external-ips/ephemeral",
+		query:  query,
+	})
 }
 
-// InstanceExternalIPListParams holds query, header, and body parameters for
-// InstancesService.ExternalIPList.
+// InstanceExternalIPListParams holds the parameters for
+// [InstancesService.ExternalIPList].
 type InstanceExternalIPListParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -258,21 +299,26 @@ type InstanceExternalIPListParams struct {
 
 // ExternalIPList lists external IP addresses.
 func (s *InstancesService) ExternalIPList(ctx context.Context, instance types.NameOrID, params InstanceExternalIPListParams) (*Page[types.ExternalIP], error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/external-ips"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out Page[types.ExternalIP]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/external-ips",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceExternalSubnetListParams holds query, header, and body parameters for
-// InstancesService.ExternalSubnetList.
+// InstanceExternalSubnetListParams holds the parameters for
+// [InstancesService.ExternalSubnetList].
 type InstanceExternalSubnetListParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -280,21 +326,25 @@ type InstanceExternalSubnetListParams struct {
 
 // ExternalSubnetList lists external subnets attached to instance.
 func (s *InstancesService) ExternalSubnetList(ctx context.Context, instance types.NameOrID, params InstanceExternalSubnetListParams) (*Page[types.ExternalSubnet], error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/external-subnets"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out Page[types.ExternalSubnet]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/external-subnets",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceListParams holds query, header, and body parameters for
-// InstancesService.List.
+// InstanceListParams holds the parameters for [InstancesService.List].
 type InstanceListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -306,8 +356,9 @@ type InstanceListParams struct {
 }
 
 // List lists instances.
+//
+// To iterate over all items, use [InstancesService.ListAll].
 func (s *InstancesService) List(ctx context.Context, params InstanceListParams) (*Page[types.Instance], error) {
-	reqPath := "/v1/instances"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -316,32 +367,34 @@ func (s *InstancesService) List(ctx context.Context, params InstanceListParams) 
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Instance]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [InstancesService.List], starting
+// at params.PageToken. It stops after yielding the first error.
 func (s *InstancesService) ListAll(ctx context.Context, params InstanceListParams) iter.Seq2[types.Instance, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Instance], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Instance], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// InstanceNetworkInterfaceCreateParams holds query, header, and body parameters
-// for InstancesService.NetworkInterfaceCreate.
+// InstanceNetworkInterfaceCreateParams holds the parameters for
+// [InstancesService.NetworkInterfaceCreate].
 type InstanceNetworkInterfaceCreateParams struct {
 	// Name or ID of the instance
 	Instance types.NameOrID
@@ -353,22 +406,25 @@ type InstanceNetworkInterfaceCreateParams struct {
 
 // NetworkInterfaceCreate creates network interface.
 func (s *InstancesService) NetworkInterfaceCreate(ctx context.Context, params InstanceNetworkInterfaceCreateParams) (*types.InstanceNetworkInterface, error) {
-	reqPath := "/v1/network-interfaces"
 	query := make(url.Values)
-	query.Set("instance", formatValue(params.Instance))
+	query.Set("instance", string(params.Instance))
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.InstanceNetworkInterface
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/network-interfaces",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceNetworkInterfaceDeleteParams holds query, header, and body parameters
-// for InstancesService.NetworkInterfaceDelete.
+// InstanceNetworkInterfaceDeleteParams holds the parameters for
+// [InstancesService.NetworkInterfaceDelete].
 type InstanceNetworkInterfaceDeleteParams struct {
 	// Name or ID of the instance
 	Instance *types.NameOrID
@@ -384,20 +440,25 @@ type InstanceNetworkInterfaceDeleteParams struct {
 // first. The primary interface can be deleted if there are no secondary
 // interfaces.
 func (s *InstancesService) NetworkInterfaceDelete(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceDeleteParams) error {
-	reqPath := "/v1/network-interfaces/" + url.PathEscape(formatValue(interfaceParam))
+	if interfaceParam == "" {
+		return errors.New("oxide: interface is required")
+	}
 	query := make(url.Values)
 	if params.Instance != nil {
-		query.Set("instance", formatValue(*params.Instance))
+		query.Set("instance", string(*params.Instance))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/network-interfaces/" + url.PathEscape(string(interfaceParam)),
+		query:  query,
+	})
 }
 
-// InstanceNetworkInterfaceListParams holds query, header, and body parameters
-// for InstancesService.NetworkInterfaceList.
+// InstanceNetworkInterfaceListParams holds the parameters for
+// [InstancesService.NetworkInterfaceList].
 type InstanceNetworkInterfaceListParams struct {
 	// Name or ID of the instance
 	Instance *types.NameOrID
@@ -412,11 +473,12 @@ type InstanceNetworkInterfaceListParams struct {
 }
 
 // NetworkInterfaceList lists network interfaces.
+//
+// To iterate over all items, use [InstancesService.NetworkInterfaceListAll].
 func (s *InstancesService) NetworkInterfaceList(ctx context.Context, params InstanceNetworkInterfaceListParams) (*Page[types.InstanceNetworkInterface], error) {
-	reqPath := "/v1/network-interfaces"
 	query := make(url.Values)
 	if params.Instance != nil {
-		query.Set("instance", formatValue(*params.Instance))
+		query.Set("instance", string(*params.Instance))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -425,33 +487,35 @@ func (s *InstancesService) NetworkInterfaceList(ctx context.Context, params Inst
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.InstanceNetworkInterface]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/network-interfaces",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// NetworkInterfaceListAll returns an iterator over all pages of
-// NetworkInterfaceList.
+// NetworkInterfaceListAll iterates over the items returned by
+// [InstancesService.NetworkInterfaceList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *InstancesService) NetworkInterfaceListAll(ctx context.Context, params InstanceNetworkInterfaceListParams) iter.Seq2[types.InstanceNetworkInterface, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.InstanceNetworkInterface], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InstanceNetworkInterface], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.NetworkInterfaceList(ctx, p)
 	})
 }
 
-// InstanceNetworkInterfaceUpdateParams holds query, header, and body parameters
-// for InstancesService.NetworkInterfaceUpdate.
+// InstanceNetworkInterfaceUpdateParams holds the parameters for
+// [InstancesService.NetworkInterfaceUpdate].
 type InstanceNetworkInterfaceUpdateParams struct {
 	// Name or ID of the instance
 	Instance *types.NameOrID
@@ -463,24 +527,30 @@ type InstanceNetworkInterfaceUpdateParams struct {
 
 // NetworkInterfaceUpdate updates network interface.
 func (s *InstancesService) NetworkInterfaceUpdate(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceUpdateParams) (*types.InstanceNetworkInterface, error) {
-	reqPath := "/v1/network-interfaces/" + url.PathEscape(formatValue(interfaceParam))
+	if interfaceParam == "" {
+		return nil, errors.New("oxide: interface is required")
+	}
 	query := make(url.Values)
 	if params.Instance != nil {
-		query.Set("instance", formatValue(*params.Instance))
+		query.Set("instance", string(*params.Instance))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.InstanceNetworkInterface
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/network-interfaces/" + url.PathEscape(string(interfaceParam)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceNetworkInterfaceViewParams holds query, header, and body parameters
-// for InstancesService.NetworkInterfaceView.
+// InstanceNetworkInterfaceViewParams holds the parameters for
+// [InstancesService.NetworkInterfaceView].
 type InstanceNetworkInterfaceViewParams struct {
 	// Name or ID of the instance
 	Instance *types.NameOrID
@@ -491,24 +561,28 @@ type InstanceNetworkInterfaceViewParams struct {
 
 // NetworkInterfaceView fetches network interface.
 func (s *InstancesService) NetworkInterfaceView(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceViewParams) (*types.InstanceNetworkInterface, error) {
-	reqPath := "/v1/network-interfaces/" + url.PathEscape(formatValue(interfaceParam))
+	if interfaceParam == "" {
+		return nil, errors.New("oxide: interface is required")
+	}
 	query := make(url.Values)
 	if params.Instance != nil {
-		query.Set("instance", formatValue(*params.Instance))
+		query.Set("instance", string(*params.Instance))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.InstanceNetworkInterface
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/network-interfaces/" + url.PathEscape(string(interfaceParam)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceRebootParams holds query, header, and body parameters for
-// InstancesService.Reboot.
+// InstanceRebootParams holds the parameters for [InstancesService.Reboot].
 type InstanceRebootParams struct {
 	// Whether to override the instance's configured shutdown timeout, if any, and
 	// instead hard-stop the instance as part of a stop or reboot request.
@@ -519,24 +593,29 @@ type InstanceRebootParams struct {
 
 // Reboot reboots instance.
 func (s *InstancesService) Reboot(ctx context.Context, instance types.NameOrID, params InstanceRebootParams) (*types.Instance, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/reboot"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Force != nil {
 		query.Set("force", strconv.FormatBool(*params.Force))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Instance
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/reboot",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceSSHPublicKeyListParams holds query, header, and body parameters for
-// InstancesService.SSHPublicKeyList.
+// InstanceSSHPublicKeyListParams holds the parameters for
+// [InstancesService.SSHPublicKeyList].
 type InstanceSSHPublicKeyListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -552,8 +631,12 @@ type InstanceSSHPublicKeyListParams struct {
 // List SSH public keys injected via cloud-init during instance creation. Note
 // that this list is a snapshot in time and will not reflect updates made after
 // the instance is created.
+//
+// To iterate over all items, use [InstancesService.SSHPublicKeyListAll].
 func (s *InstancesService) SSHPublicKeyList(ctx context.Context, instance types.NameOrID, params InstanceSSHPublicKeyListParams) (*Page[types.SSHKey], error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/ssh-public-keys"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -562,32 +645,35 @@ func (s *InstancesService) SSHPublicKeyList(ctx context.Context, instance types.
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SSHKey]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/ssh-public-keys",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SSHPublicKeyListAll returns an iterator over all pages of SSHPublicKeyList.
+// SSHPublicKeyListAll iterates over the items returned by
+// [InstancesService.SSHPublicKeyList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *InstancesService) SSHPublicKeyListAll(ctx context.Context, instance types.NameOrID, params InstanceSSHPublicKeyListParams) iter.Seq2[types.SSHKey, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SSHKey], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SSHKey], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SSHPublicKeyList(ctx, instance, p)
 	})
 }
 
-// InstanceSerialConsoleParams holds query, header, and body parameters for
-// InstancesService.SerialConsole.
+// InstanceSerialConsoleParams holds the parameters for
+// [InstancesService.SerialConsole].
 type InstanceSerialConsoleParams struct {
 	// Character index in the serial buffer from which to read, counting the bytes
 	// output since instance start. If this is not provided, `most_recent` must be
@@ -608,7 +694,9 @@ type InstanceSerialConsoleParams struct {
 
 // SerialConsole fetches instance serial console.
 func (s *InstancesService) SerialConsole(ctx context.Context, instance types.NameOrID, params InstanceSerialConsoleParams) (*types.InstanceSerialConsoleData, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/serial-console"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.FromStart != nil {
 		query.Set("from_start", strconv.FormatUint(uint64(*params.FromStart), 10))
@@ -620,18 +708,21 @@ func (s *InstancesService) SerialConsole(ctx context.Context, instance types.Nam
 		query.Set("most_recent", strconv.FormatUint(uint64(*params.MostRecent), 10))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.InstanceSerialConsoleData
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/serial-console",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceSerialConsoleStreamParams holds query, header, and body parameters
-// for InstancesService.SerialConsoleStream.
+// InstanceSerialConsoleStreamParams holds the parameters for
+// [InstancesService.SerialConsoleStream].
 type InstanceSerialConsoleStreamParams struct {
 	// Character index in the serial buffer from which to read, counting *backward*
 	// from the most recently buffered data retrieved from the instance.
@@ -641,19 +732,20 @@ type InstanceSerialConsoleStreamParams struct {
 	Project *types.NameOrID
 }
 
-// SerialConsoleStreamRequest builds an authenticated WebSocket upgrade request
-// for /v1/instances/{instance}/serial-console/stream.
+// SerialConsoleStreamRequest builds a WebSocket upgrade request for
+// /v1/instances/{instance}/serial-console/stream.
 func (s *InstancesService) SerialConsoleStreamRequest(instance types.NameOrID, params InstanceSerialConsoleStreamParams) (WebSocketRequest, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/serial-console/stream"
+	if instance == "" {
+		return WebSocketRequest{}, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.MostRecent != nil {
 		query.Set("most_recent", strconv.FormatUint(uint64(*params.MostRecent), 10))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.buildWebSocketRequest(reqPath, query, headers)
+	return s.client.buildWebSocketRequest("/v1/instances/"+url.PathEscape(string(instance))+"/serial-console/stream", query, nil)
 }
 
 // SerialConsoleStream streams instance serial console.
@@ -661,16 +753,15 @@ func (s *InstancesService) SerialConsoleStreamRequest(instance types.NameOrID, p
 // Provide a dial callback using any WebSocket library (such as coder/websocket
 // or gorilla/websocket).
 func (s *InstancesService) SerialConsoleStream[Conn any](ctx context.Context, instance types.NameOrID, params InstanceSerialConsoleStreamParams, dial func(ctx context.Context, req WebSocketRequest) (Conn, error)) (Conn, error) {
-	var zero Conn
 	req, err := s.SerialConsoleStreamRequest(instance, params)
 	if err != nil {
+		var zero Conn
 		return zero, err
 	}
 	return dial(ctx, req)
 }
 
-// InstanceStartParams holds query, header, and body parameters for
-// InstancesService.Start.
+// InstanceStartParams holds the parameters for [InstancesService.Start].
 type InstanceStartParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -678,21 +769,25 @@ type InstanceStartParams struct {
 
 // Start boots instance.
 func (s *InstancesService) Start(ctx context.Context, instance types.NameOrID, params InstanceStartParams) (*types.Instance, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/start"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Instance
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/start",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceStopParams holds query, header, and body parameters for
-// InstancesService.Stop.
+// InstanceStopParams holds the parameters for [InstancesService.Stop].
 type InstanceStopParams struct {
 	// Whether to override the instance's configured shutdown timeout, if any, and
 	// instead hard-stop the instance as part of a stop or reboot request.
@@ -703,24 +798,28 @@ type InstanceStopParams struct {
 
 // Stop stops instance.
 func (s *InstancesService) Stop(ctx context.Context, instance types.NameOrID, params InstanceStopParams) (*types.Instance, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/stop"
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Force != nil {
 		query.Set("force", strconv.FormatBool(*params.Force))
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Instance
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/stop",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceUpdateParams holds query, header, and body parameters for
-// InstancesService.Update.
+// InstanceUpdateParams holds the parameters for [InstancesService.Update].
 type InstanceUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -729,21 +828,26 @@ type InstanceUpdateParams struct {
 
 // Update updates instance.
 func (s *InstancesService) Update(ctx context.Context, instance types.NameOrID, params InstanceUpdateParams) (*types.Instance, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance))
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Instance
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/instances/" + url.PathEscape(string(instance)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// InstanceViewParams holds query, header, and body parameters for
-// InstancesService.View.
+// InstanceViewParams holds the parameters for [InstancesService.View].
 type InstanceViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -751,14 +855,19 @@ type InstanceViewParams struct {
 
 // View fetches instance.
 func (s *InstancesService) View(ctx context.Context, instance types.NameOrID, params InstanceViewParams) (*types.Instance, error) {
-	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance))
+	if instance == "" {
+		return nil, errors.New("oxide: instance is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Instance
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/instances/" + url.PathEscape(string(instance)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

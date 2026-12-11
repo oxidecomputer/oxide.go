@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -18,37 +19,42 @@ type SystemIPPoolsService struct {
 	client *Client
 }
 
-// SystemIPPoolAssignParams holds query, header, and body parameters for
-// SystemIPPoolsService.Assign.
+// SystemIPPoolAssignParams holds the parameters for
+// [SystemIPPoolsService.Assign].
 type SystemIPPoolAssignParams struct {
 	Body types.IPPoolAssignParam
 }
 
 // Assign assigns IP pool.
 func (s *SystemIPPoolsService) Assign(ctx context.Context, pool types.NameOrID, params SystemIPPoolAssignParams) (*types.IPPool, error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/assignment"
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	var out types.IPPool
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/assignment",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SystemIPPoolCreateParams holds query, header, and body parameters for
-// SystemIPPoolsService.Create.
+// SystemIPPoolCreateParams holds the parameters for
+// [SystemIPPoolsService.Create].
 type SystemIPPoolCreateParams struct {
 	Body types.IPPoolCreate
 }
 
 // Create creates IP pool.
 func (s *SystemIPPoolsService) Create(ctx context.Context, params SystemIPPoolCreateParams) (*types.IPPool, error) {
-	reqPath := "/v1/system/ip-pools"
-	var query url.Values
-	var headers http.Header
 	var out types.IPPool
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/ip-pools",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -56,14 +62,16 @@ func (s *SystemIPPoolsService) Create(ctx context.Context, params SystemIPPoolCr
 
 // Delete deletes IP pool.
 func (s *SystemIPPoolsService) Delete(ctx context.Context, pool types.NameOrID) error {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if pool == "" {
+		return errors.New("oxide: pool is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)),
+	})
 }
 
-// SystemIPPoolListParams holds query, header, and body parameters for
-// SystemIPPoolsService.List.
+// SystemIPPoolListParams holds the parameters for [SystemIPPoolsService.List].
 type SystemIPPoolListParams struct {
 	Assignment *types.IPPoolAssignment
 	IPVersion  *types.IPVersion
@@ -76,14 +84,15 @@ type SystemIPPoolListParams struct {
 }
 
 // List lists IP pools.
+//
+// To iterate over all items, use [SystemIPPoolsService.ListAll].
 func (s *SystemIPPoolsService) List(ctx context.Context, params SystemIPPoolListParams) (*Page[types.IPPool], error) {
-	reqPath := "/v1/system/ip-pools"
 	query := make(url.Values)
 	if params.Assignment != nil {
-		query.Set("assignment", formatValue(*params.Assignment))
+		query.Set("assignment", string(*params.Assignment))
 	}
 	if params.IPVersion != nil {
-		query.Set("ip_version", formatValue(*params.IPVersion))
+		query.Set("ip_version", string(*params.IPVersion))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -92,32 +101,34 @@ func (s *SystemIPPoolsService) List(ctx context.Context, params SystemIPPoolList
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.PoolType != nil {
-		query.Set("pool_type", formatValue(*params.PoolType))
+		query.Set("pool_type", string(*params.PoolType))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.IPPool]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/ip-pools",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [SystemIPPoolsService.List],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemIPPoolsService) ListAll(ctx context.Context, params SystemIPPoolListParams) iter.Seq2[types.IPPool, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.IPPool], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.IPPool], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// SystemIPPoolRangeAddParams holds query, header, and body parameters for
-// SystemIPPoolsService.RangeAdd.
+// SystemIPPoolRangeAddParams holds the parameters for
+// [SystemIPPoolsService.RangeAdd].
 type SystemIPPoolRangeAddParams struct {
 	Body types.IPRange
 }
@@ -131,18 +142,22 @@ type SystemIPPoolRangeAddParams struct {
 // ASM: IPv4 addresses outside 232.0.0.0/8, IPv6 addresses with flag field != 3
 // SSM: IPv4 addresses in 232.0.0.0/8, IPv6 addresses with flag field = 3
 func (s *SystemIPPoolsService) RangeAdd(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeAddParams) (*types.IPPoolRange, error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/ranges/add"
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	var out types.IPPoolRange
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/ranges/add",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SystemIPPoolRangeListParams holds query, header, and body parameters for
-// SystemIPPoolsService.RangeList.
+// SystemIPPoolRangeListParams holds the parameters for
+// [SystemIPPoolsService.RangeList].
 type SystemIPPoolRangeListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -153,8 +168,12 @@ type SystemIPPoolRangeListParams struct {
 // RangeList lists ranges for IP pool.
 //
 // Ranges are ordered by their first address.
+//
+// To iterate over all items, use [SystemIPPoolsService.RangeListAll].
 func (s *SystemIPPoolsService) RangeList(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeListParams) (*Page[types.IPPoolRange], error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/ranges"
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -162,41 +181,48 @@ func (s *SystemIPPoolsService) RangeList(ctx context.Context, pool types.NameOrI
 	if params.PageToken != nil {
 		query.Set("page_token", *params.PageToken)
 	}
-	var headers http.Header
 	var out Page[types.IPPoolRange]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/ranges",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// RangeListAll returns an iterator over all pages of RangeList.
+// RangeListAll iterates over the items returned by
+// [SystemIPPoolsService.RangeList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemIPPoolsService) RangeListAll(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeListParams) iter.Seq2[types.IPPoolRange, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.IPPoolRange], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.IPPoolRange], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.RangeList(ctx, pool, p)
 	})
 }
 
-// SystemIPPoolRangeRemoveParams holds query, header, and body parameters for
-// SystemIPPoolsService.RangeRemove.
+// SystemIPPoolRangeRemoveParams holds the parameters for
+// [SystemIPPoolsService.RangeRemove].
 type SystemIPPoolRangeRemoveParams struct {
 	Body types.IPRange
 }
 
 // RangeRemove removes range from IP pool.
 func (s *SystemIPPoolsService) RangeRemove(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeRemoveParams) error {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/ranges/remove"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	if pool == "" {
+		return errors.New("oxide: pool is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/ranges/remove",
+		jsonBody: params.Body,
+	})
 }
 
-// SystemIPPoolSiloLinkParams holds query, header, and body parameters for
-// SystemIPPoolsService.SiloLink.
+// SystemIPPoolSiloLinkParams holds the parameters for
+// [SystemIPPoolsService.SiloLink].
 type SystemIPPoolSiloLinkParams struct {
 	Body types.IPPoolLinkSilo
 }
@@ -207,18 +233,22 @@ type SystemIPPoolSiloLinkParams struct {
 // instances. A silo can have at most one default pool. IPs are allocated from
 // the default pool when users ask for one without specifying a pool.
 func (s *SystemIPPoolsService) SiloLink(ctx context.Context, pool types.NameOrID, params SystemIPPoolSiloLinkParams) (*types.IPPoolSiloLink, error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/silos"
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	var out types.IPPoolSiloLink
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/silos",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SystemIPPoolSiloListParams holds query, header, and body parameters for
-// SystemIPPoolsService.SiloList.
+// SystemIPPoolSiloListParams holds the parameters for
+// [SystemIPPoolsService.SiloList].
 type SystemIPPoolSiloListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -228,8 +258,12 @@ type SystemIPPoolSiloListParams struct {
 }
 
 // SiloList lists IP pool's linked silos.
+//
+// To iterate over all items, use [SystemIPPoolsService.SiloListAll].
 func (s *SystemIPPoolsService) SiloList(ctx context.Context, pool types.NameOrID, params SystemIPPoolSiloListParams) (*Page[types.IPPoolSiloLink], error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/silos"
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -238,23 +272,26 @@ func (s *SystemIPPoolsService) SiloList(ctx context.Context, pool types.NameOrID
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.IPPoolSiloLink]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/silos",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SiloListAll returns an iterator over all pages of SiloList.
+// SiloListAll iterates over the items returned by
+// [SystemIPPoolsService.SiloList], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *SystemIPPoolsService) SiloListAll(ctx context.Context, pool types.NameOrID, params SystemIPPoolSiloListParams) iter.Seq2[types.IPPoolSiloLink, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.IPPoolSiloLink], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.IPPoolSiloLink], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SiloList(ctx, pool, p)
 	})
 }
@@ -263,14 +300,20 @@ func (s *SystemIPPoolsService) SiloListAll(ctx context.Context, pool types.NameO
 //
 // Will fail if there are any outstanding IPs allocated in the silo.
 func (s *SystemIPPoolsService) SiloUnlink(ctx context.Context, pool types.NameOrID, silo types.NameOrID) error {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/silos/" + url.PathEscape(formatValue(silo))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if pool == "" {
+		return errors.New("oxide: pool is required")
+	}
+	if silo == "" {
+		return errors.New("oxide: silo is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/silos/" + url.PathEscape(string(silo)),
+	})
 }
 
-// SystemIPPoolSiloUpdateParams holds query, header, and body parameters for
-// SystemIPPoolsService.SiloUpdate.
+// SystemIPPoolSiloUpdateParams holds the parameters for
+// [SystemIPPoolsService.SiloUpdate].
 type SystemIPPoolSiloUpdateParams struct {
 	Body types.IPPoolSiloUpdate
 }
@@ -282,29 +325,40 @@ type SystemIPPoolSiloUpdateParams struct {
 // pool is made the default for a silo, any existing default will remain linked
 // to the silo, but will no longer be the default.
 func (s *SystemIPPoolsService) SiloUpdate(ctx context.Context, pool types.NameOrID, silo types.NameOrID, params SystemIPPoolSiloUpdateParams) (*types.IPPoolSiloLink, error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/silos/" + url.PathEscape(formatValue(silo))
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
+	if silo == "" {
+		return nil, errors.New("oxide: silo is required")
+	}
 	var out types.IPPoolSiloLink
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/silos/" + url.PathEscape(string(silo)),
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SystemIPPoolUpdateParams holds query, header, and body parameters for
-// SystemIPPoolsService.Update.
+// SystemIPPoolUpdateParams holds the parameters for
+// [SystemIPPoolsService.Update].
 type SystemIPPoolUpdateParams struct {
 	Body types.IPPoolUpdate
 }
 
 // Update updates IP pool.
 func (s *SystemIPPoolsService) Update(ctx context.Context, pool types.NameOrID, params SystemIPPoolUpdateParams) (*types.IPPool, error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool))
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	var out types.IPPool
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)),
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -312,11 +366,14 @@ func (s *SystemIPPoolsService) Update(ctx context.Context, pool types.NameOrID, 
 
 // UtilizationView fetches IP pool utilization.
 func (s *SystemIPPoolsService) UtilizationView(ctx context.Context, pool types.NameOrID) (*types.IPPoolUtilization, error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/utilization"
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	var out types.IPPoolUtilization
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/utilization",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -324,11 +381,14 @@ func (s *SystemIPPoolsService) UtilizationView(ctx context.Context, pool types.N
 
 // View fetches IP pool.
 func (s *SystemIPPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.IPPool, error) {
-	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool))
-	var query url.Values
-	var headers http.Header
+	if pool == "" {
+		return nil, errors.New("oxide: pool is required")
+	}
 	var out types.IPPool
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

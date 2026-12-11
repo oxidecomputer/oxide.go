@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/netip"
@@ -20,8 +21,8 @@ type SystemNetworkingService struct {
 	client *Client
 }
 
-// NetworkingAddressLotBlockListParams holds query, header, and body parameters
-// for SystemNetworkingService.AddressLotBlockList.
+// NetworkingAddressLotBlockListParams holds the parameters for
+// [SystemNetworkingService.AddressLotBlockList].
 type NetworkingAddressLotBlockListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -31,8 +32,13 @@ type NetworkingAddressLotBlockListParams struct {
 }
 
 // AddressLotBlockList lists blocks in address lot.
+//
+// To iterate over all items, use
+// [SystemNetworkingService.AddressLotBlockListAll].
 func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, addressLot types.NameOrID, params NetworkingAddressLotBlockListParams) (*Page[types.AddressLotBlock], error) {
-	reqPath := "/v1/system/networking/address-lot/" + url.PathEscape(formatValue(addressLot)) + "/blocks"
+	if addressLot == "" {
+		return nil, errors.New("oxide: address_lot is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -41,41 +47,44 @@ func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, addre
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.AddressLotBlock]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/address-lot/" + url.PathEscape(string(addressLot)) + "/blocks",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AddressLotBlockListAll returns an iterator over all pages of
-// AddressLotBlockList.
+// AddressLotBlockListAll iterates over the items returned by
+// [SystemNetworkingService.AddressLotBlockList], starting at params.PageToken.
+// It stops after yielding the first error.
 func (s *SystemNetworkingService) AddressLotBlockListAll(ctx context.Context, addressLot types.NameOrID, params NetworkingAddressLotBlockListParams) iter.Seq2[types.AddressLotBlock, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AddressLotBlock], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AddressLotBlock], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.AddressLotBlockList(ctx, addressLot, p)
 	})
 }
 
-// NetworkingAddressLotCreateParams holds query, header, and body parameters for
-// SystemNetworkingService.AddressLotCreate.
+// NetworkingAddressLotCreateParams holds the parameters for
+// [SystemNetworkingService.AddressLotCreate].
 type NetworkingAddressLotCreateParams struct {
 	Body types.AddressLotCreate
 }
 
 // AddressLotCreate creates address lot.
 func (s *SystemNetworkingService) AddressLotCreate(ctx context.Context, params NetworkingAddressLotCreateParams) (*types.AddressLotCreateResponse, error) {
-	reqPath := "/v1/system/networking/address-lot"
-	var query url.Values
-	var headers http.Header
 	var out types.AddressLotCreateResponse
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/networking/address-lot",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -83,14 +92,17 @@ func (s *SystemNetworkingService) AddressLotCreate(ctx context.Context, params N
 
 // AddressLotDelete deletes address lot.
 func (s *SystemNetworkingService) AddressLotDelete(ctx context.Context, addressLot types.NameOrID) error {
-	reqPath := "/v1/system/networking/address-lot/" + url.PathEscape(formatValue(addressLot))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if addressLot == "" {
+		return errors.New("oxide: address_lot is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/networking/address-lot/" + url.PathEscape(string(addressLot)),
+	})
 }
 
-// NetworkingAddressLotListParams holds query, header, and body parameters for
-// SystemNetworkingService.AddressLotList.
+// NetworkingAddressLotListParams holds the parameters for
+// [SystemNetworkingService.AddressLotList].
 type NetworkingAddressLotListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -100,8 +112,9 @@ type NetworkingAddressLotListParams struct {
 }
 
 // AddressLotList lists address lots.
+//
+// To iterate over all items, use [SystemNetworkingService.AddressLotListAll].
 func (s *SystemNetworkingService) AddressLotList(ctx context.Context, params NetworkingAddressLotListParams) (*Page[types.AddressLot], error) {
-	reqPath := "/v1/system/networking/address-lot"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -110,52 +123,59 @@ func (s *SystemNetworkingService) AddressLotList(ctx context.Context, params Net
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.AddressLot]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/address-lot",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AddressLotListAll returns an iterator over all pages of AddressLotList.
+// AddressLotListAll iterates over the items returned by
+// [SystemNetworkingService.AddressLotList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemNetworkingService) AddressLotListAll(ctx context.Context, params NetworkingAddressLotListParams) iter.Seq2[types.AddressLot, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AddressLot], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AddressLot], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.AddressLotList(ctx, p)
 	})
 }
 
 // AddressLotView fetches address lot.
 func (s *SystemNetworkingService) AddressLotView(ctx context.Context, addressLot types.NameOrID) (*types.AddressLotViewResponse, error) {
-	reqPath := "/v1/system/networking/address-lot/" + url.PathEscape(formatValue(addressLot))
-	var query url.Values
-	var headers http.Header
+	if addressLot == "" {
+		return nil, errors.New("oxide: address_lot is required")
+	}
 	var out types.AddressLotViewResponse
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/address-lot/" + url.PathEscape(string(addressLot)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// NetworkingAllowListUpdateParams holds query, header, and body parameters for
-// SystemNetworkingService.AllowListUpdate.
+// NetworkingAllowListUpdateParams holds the parameters for
+// [SystemNetworkingService.AllowListUpdate].
 type NetworkingAllowListUpdateParams struct {
 	Body types.AllowListUpdate
 }
 
 // AllowListUpdate updates user-facing services IP allowlist.
 func (s *SystemNetworkingService) AllowListUpdate(ctx context.Context, params NetworkingAllowListUpdateParams) (*types.AllowList, error) {
-	reqPath := "/v1/system/networking/allow-list"
-	var query url.Values
-	var headers http.Header
 	var out types.AllowList
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/networking/allow-list",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -163,51 +183,53 @@ func (s *SystemNetworkingService) AllowListUpdate(ctx context.Context, params Ne
 
 // AllowListView gets user-facing services IP allowlist.
 func (s *SystemNetworkingService) AllowListView(ctx context.Context) (*types.AllowList, error) {
-	reqPath := "/v1/system/networking/allow-list"
-	var query url.Values
-	var headers http.Header
 	var out types.AllowList
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/allow-list",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// NetworkingBFDDisableParams holds query, header, and body parameters for
-// SystemNetworkingService.BFDDisable.
+// NetworkingBFDDisableParams holds the parameters for
+// [SystemNetworkingService.BFDDisable].
 type NetworkingBFDDisableParams struct {
 	Body types.BFDSessionDisable
 }
 
 // BFDDisable disables BFD session.
 func (s *SystemNetworkingService) BFDDisable(ctx context.Context, params NetworkingBFDDisableParams) error {
-	reqPath := "/v1/system/networking/bfd-disable"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/networking/bfd-disable",
+		jsonBody: params.Body,
+	})
 }
 
-// NetworkingBFDEnableParams holds query, header, and body parameters for
-// SystemNetworkingService.BFDEnable.
+// NetworkingBFDEnableParams holds the parameters for
+// [SystemNetworkingService.BFDEnable].
 type NetworkingBFDEnableParams struct {
 	Body types.BFDSessionEnable
 }
 
 // BFDEnable enables BFD session.
 func (s *SystemNetworkingService) BFDEnable(ctx context.Context, params NetworkingBFDEnableParams) error {
-	reqPath := "/v1/system/networking/bfd-enable"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/networking/bfd-enable",
+		jsonBody: params.Body,
+	})
 }
 
 // BFDStatus gets BFD status.
 func (s *SystemNetworkingService) BFDStatus(ctx context.Context) ([]types.BFDStatus, error) {
-	reqPath := "/v1/system/networking/bfd-status"
-	var query url.Values
-	var headers http.Header
 	var out []types.BFDStatus
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/bfd-status",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -215,14 +237,17 @@ func (s *SystemNetworkingService) BFDStatus(ctx context.Context) ([]types.BFDSta
 
 // BGPAnnounceSetDelete deletes BGP announce set.
 func (s *SystemNetworkingService) BGPAnnounceSetDelete(ctx context.Context, announceSet types.NameOrID) error {
-	reqPath := "/v1/system/networking/bgp-announce-set/" + url.PathEscape(formatValue(announceSet))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if announceSet == "" {
+		return errors.New("oxide: announce_set is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/networking/bgp-announce-set/" + url.PathEscape(string(announceSet)),
+	})
 }
 
-// NetworkingBGPAnnounceSetListParams holds query, header, and body parameters
-// for SystemNetworkingService.BGPAnnounceSetList.
+// NetworkingBGPAnnounceSetListParams holds the parameters for
+// [SystemNetworkingService.BGPAnnounceSetList].
 type NetworkingBGPAnnounceSetListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -233,7 +258,6 @@ type NetworkingBGPAnnounceSetListParams struct {
 
 // BGPAnnounceSetList lists BGP announce sets.
 func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params NetworkingBGPAnnounceSetListParams) ([]types.BGPAnnounceSet, error) {
-	reqPath := "/v1/system/networking/bgp-announce-set"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -242,18 +266,21 @@ func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out []types.BGPAnnounceSet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/bgp-announce-set",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// NetworkingBGPAnnounceSetUpdateParams holds query, header, and body parameters
-// for SystemNetworkingService.BGPAnnounceSetUpdate.
+// NetworkingBGPAnnounceSetUpdateParams holds the parameters for
+// [SystemNetworkingService.BGPAnnounceSetUpdate].
 type NetworkingBGPAnnounceSetUpdateParams struct {
 	Body types.BGPAnnounceSetCreate
 }
@@ -263,11 +290,12 @@ type NetworkingBGPAnnounceSetUpdateParams struct {
 // If the announce set exists, this endpoint replaces the existing announce set
 // with the one specified.
 func (s *SystemNetworkingService) BGPAnnounceSetUpdate(ctx context.Context, params NetworkingBGPAnnounceSetUpdateParams) (*types.BGPAnnounceSet, error) {
-	reqPath := "/v1/system/networking/bgp-announce-set"
-	var query url.Values
-	var headers http.Header
 	var out types.BGPAnnounceSet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/networking/bgp-announce-set",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -275,36 +303,40 @@ func (s *SystemNetworkingService) BGPAnnounceSetUpdate(ctx context.Context, para
 
 // BGPAnnouncementList gets originated routes for a specified BGP announce set.
 func (s *SystemNetworkingService) BGPAnnouncementList(ctx context.Context, announceSet types.NameOrID) ([]types.BGPAnnouncement, error) {
-	reqPath := "/v1/system/networking/bgp-announce-set/" + url.PathEscape(formatValue(announceSet)) + "/announcement"
-	var query url.Values
-	var headers http.Header
+	if announceSet == "" {
+		return nil, errors.New("oxide: announce_set is required")
+	}
 	var out []types.BGPAnnouncement
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/bgp-announce-set/" + url.PathEscape(string(announceSet)) + "/announcement",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// NetworkingBGPConfigCreateParams holds query, header, and body parameters for
-// SystemNetworkingService.BGPConfigCreate.
+// NetworkingBGPConfigCreateParams holds the parameters for
+// [SystemNetworkingService.BGPConfigCreate].
 type NetworkingBGPConfigCreateParams struct {
 	Body types.BGPConfigCreate
 }
 
 // BGPConfigCreate creates BGP configuration.
 func (s *SystemNetworkingService) BGPConfigCreate(ctx context.Context, params NetworkingBGPConfigCreateParams) (*types.BGPConfig, error) {
-	reqPath := "/v1/system/networking/bgp"
-	var query url.Values
-	var headers http.Header
 	var out types.BGPConfig
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/networking/bgp",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// NetworkingBGPConfigDeleteParams holds query, header, and body parameters for
-// SystemNetworkingService.BGPConfigDelete.
+// NetworkingBGPConfigDeleteParams holds the parameters for
+// [SystemNetworkingService.BGPConfigDelete].
 type NetworkingBGPConfigDeleteParams struct {
 	// A name or id to use when selecting BGP config.
 	NameOrID types.NameOrID
@@ -312,15 +344,17 @@ type NetworkingBGPConfigDeleteParams struct {
 
 // BGPConfigDelete deletes BGP configuration.
 func (s *SystemNetworkingService) BGPConfigDelete(ctx context.Context, params NetworkingBGPConfigDeleteParams) error {
-	reqPath := "/v1/system/networking/bgp"
 	query := make(url.Values)
-	query.Set("name_or_id", formatValue(params.NameOrID))
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	query.Set("name_or_id", string(params.NameOrID))
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/networking/bgp",
+		query:  query,
+	})
 }
 
-// NetworkingBGPConfigListParams holds query, header, and body parameters for
-// SystemNetworkingService.BGPConfigList.
+// NetworkingBGPConfigListParams holds the parameters for
+// [SystemNetworkingService.BGPConfigList].
 type NetworkingBGPConfigListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -330,8 +364,9 @@ type NetworkingBGPConfigListParams struct {
 }
 
 // BGPConfigList lists BGP configurations.
+//
+// To iterate over all items, use [SystemNetworkingService.BGPConfigListAll].
 func (s *SystemNetworkingService) BGPConfigList(ctx context.Context, params NetworkingBGPConfigListParams) (*Page[types.BGPConfig], error) {
-	reqPath := "/v1/system/networking/bgp"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -340,29 +375,32 @@ func (s *SystemNetworkingService) BGPConfigList(ctx context.Context, params Netw
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.BGPConfig]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/bgp",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// BGPConfigListAll returns an iterator over all pages of BGPConfigList.
+// BGPConfigListAll iterates over the items returned by
+// [SystemNetworkingService.BGPConfigList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemNetworkingService) BGPConfigListAll(ctx context.Context, params NetworkingBGPConfigListParams) iter.Seq2[types.BGPConfig, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.BGPConfig], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.BGPConfig], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.BGPConfigList(ctx, p)
 	})
 }
 
-// NetworkingBGPConfigUpdateParams holds query, header, and body parameters for
-// SystemNetworkingService.BGPConfigUpdate.
+// NetworkingBGPConfigUpdateParams holds the parameters for
+// [SystemNetworkingService.BGPConfigUpdate].
 type NetworkingBGPConfigUpdateParams struct {
 	// A name or id to use when selecting BGP config.
 	NameOrID types.NameOrID
@@ -374,12 +412,15 @@ type NetworkingBGPConfigUpdateParams struct {
 // The asn field is not updatable; to change the autonomous system number,
 // create a new BGP configuration object.
 func (s *SystemNetworkingService) BGPConfigUpdate(ctx context.Context, params NetworkingBGPConfigUpdateParams) (*types.BGPConfig, error) {
-	reqPath := "/v1/system/networking/bgp"
 	query := make(url.Values)
-	query.Set("name_or_id", formatValue(params.NameOrID))
-	var headers http.Header
+	query.Set("name_or_id", string(params.NameOrID))
 	var out types.BGPConfig
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/networking/bgp",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -387,18 +428,18 @@ func (s *SystemNetworkingService) BGPConfigUpdate(ctx context.Context, params Ne
 
 // BGPExported lists BGP exported routes.
 func (s *SystemNetworkingService) BGPExported(ctx context.Context) ([]types.BGPExported, error) {
-	reqPath := "/v1/system/networking/bgp-exported"
-	var query url.Values
-	var headers http.Header
 	var out []types.BGPExported
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/bgp-exported",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// NetworkingBGPImportedParams holds query, header, and body parameters for
-// SystemNetworkingService.BGPImported.
+// NetworkingBGPImportedParams holds the parameters for
+// [SystemNetworkingService.BGPImported].
 type NetworkingBGPImportedParams struct {
 	// The ASN to filter on. Required.
 	ASN uint32
@@ -406,19 +447,21 @@ type NetworkingBGPImportedParams struct {
 
 // BGPImported gets imported IPv4 BGP routes.
 func (s *SystemNetworkingService) BGPImported(ctx context.Context, params NetworkingBGPImportedParams) ([]types.BGPImported, error) {
-	reqPath := "/v1/system/networking/bgp-imported"
 	query := make(url.Values)
 	query.Set("asn", strconv.FormatUint(uint64(params.ASN), 10))
-	var headers http.Header
 	var out []types.BGPImported
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/bgp-imported",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// NetworkingBGPMessageHistoryParams holds query, header, and body parameters
-// for SystemNetworkingService.BGPMessageHistory.
+// NetworkingBGPMessageHistoryParams holds the parameters for
+// [SystemNetworkingService.BGPMessageHistory].
 type NetworkingBGPMessageHistoryParams struct {
 	// The ASN to filter on. Required.
 	ASN uint32
@@ -426,12 +469,14 @@ type NetworkingBGPMessageHistoryParams struct {
 
 // BGPMessageHistory gets BGP router message history.
 func (s *SystemNetworkingService) BGPMessageHistory(ctx context.Context, params NetworkingBGPMessageHistoryParams) (*types.AggregateBGPMessageHistory, error) {
-	reqPath := "/v1/system/networking/bgp-message-history"
 	query := make(url.Values)
 	query.Set("asn", strconv.FormatUint(uint64(params.ASN), 10))
-	var headers http.Header
 	var out types.AggregateBGPMessageHistory
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/bgp-message-history",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -439,56 +484,58 @@ func (s *SystemNetworkingService) BGPMessageHistory(ctx context.Context, params 
 
 // BGPStatus gets BGP peer status.
 func (s *SystemNetworkingService) BGPStatus(ctx context.Context) ([]types.BGPPeerStatus, error) {
-	reqPath := "/v1/system/networking/bgp-status"
-	var query url.Values
-	var headers http.Header
 	var out []types.BGPPeerStatus
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/bgp-status",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// NetworkingInboundICMPUpdateParams holds query, header, and body parameters
-// for SystemNetworkingService.InboundICMPUpdate.
+// NetworkingInboundICMPUpdateParams holds the parameters for
+// [SystemNetworkingService.InboundICMPUpdate].
 type NetworkingInboundICMPUpdateParams struct {
 	Body types.ServiceICMPConfig
 }
 
 // InboundICMPUpdate sets whether API services can receive limited ICMP traffic.
 func (s *SystemNetworkingService) InboundICMPUpdate(ctx context.Context, params NetworkingInboundICMPUpdateParams) error {
-	reqPath := "/v1/system/networking/inbound-icmp"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/networking/inbound-icmp",
+		jsonBody: params.Body,
+	})
 }
 
 // InboundICMPView returns whether API services can receive limited ICMP
 // traffic.
 func (s *SystemNetworkingService) InboundICMPView(ctx context.Context) (*types.ServiceICMPConfig, error) {
-	reqPath := "/v1/system/networking/inbound-icmp"
-	var query url.Values
-	var headers http.Header
 	var out types.ServiceICMPConfig
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/inbound-icmp",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// NetworkingLoopbackAddressCreateParams holds query, header, and body
-// parameters for SystemNetworkingService.LoopbackAddressCreate.
+// NetworkingLoopbackAddressCreateParams holds the parameters for
+// [SystemNetworkingService.LoopbackAddressCreate].
 type NetworkingLoopbackAddressCreateParams struct {
 	Body types.LoopbackAddressCreate
 }
 
 // LoopbackAddressCreate creates loopback address.
 func (s *SystemNetworkingService) LoopbackAddressCreate(ctx context.Context, params NetworkingLoopbackAddressCreateParams) (*types.LoopbackAddress, error) {
-	reqPath := "/v1/system/networking/loopback-address"
-	var query url.Values
-	var headers http.Header
 	var out types.LoopbackAddress
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/networking/loopback-address",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -496,14 +543,17 @@ func (s *SystemNetworkingService) LoopbackAddressCreate(ctx context.Context, par
 
 // LoopbackAddressDelete deletes loopback address.
 func (s *SystemNetworkingService) LoopbackAddressDelete(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, address netip.Addr, subnetMask uint8) error {
-	reqPath := "/v1/system/networking/loopback-address/" + url.PathEscape((rackID).String()) + "/" + url.PathEscape(formatValue(switchSlot)) + "/" + url.PathEscape((address).String()) + "/" + url.PathEscape(strconv.FormatUint(uint64(subnetMask), 10))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if switchSlot == "" {
+		return errors.New("oxide: switch_slot is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/networking/loopback-address/" + url.PathEscape(rackID.String()) + "/" + url.PathEscape(string(switchSlot)) + "/" + url.PathEscape(address.String()) + "/" + url.PathEscape(strconv.FormatUint(uint64(subnetMask), 10)),
+	})
 }
 
-// NetworkingLoopbackAddressListParams holds query, header, and body parameters
-// for SystemNetworkingService.LoopbackAddressList.
+// NetworkingLoopbackAddressListParams holds the parameters for
+// [SystemNetworkingService.LoopbackAddressList].
 type NetworkingLoopbackAddressListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -513,8 +563,10 @@ type NetworkingLoopbackAddressListParams struct {
 }
 
 // LoopbackAddressList lists loopback addresses.
+//
+// To iterate over all items, use
+// [SystemNetworkingService.LoopbackAddressListAll].
 func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, params NetworkingLoopbackAddressListParams) (*Page[types.LoopbackAddress], error) {
-	reqPath := "/v1/system/networking/loopback-address"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -523,41 +575,44 @@ func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, param
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.LoopbackAddress]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/loopback-address",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// LoopbackAddressListAll returns an iterator over all pages of
-// LoopbackAddressList.
+// LoopbackAddressListAll iterates over the items returned by
+// [SystemNetworkingService.LoopbackAddressList], starting at params.PageToken.
+// It stops after yielding the first error.
 func (s *SystemNetworkingService) LoopbackAddressListAll(ctx context.Context, params NetworkingLoopbackAddressListParams) iter.Seq2[types.LoopbackAddress, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.LoopbackAddress], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.LoopbackAddress], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.LoopbackAddressList(ctx, p)
 	})
 }
 
-// SystemNetworkingSettingsUpdateParams holds query, header, and body parameters
-// for SystemNetworkingService.SettingsUpdate.
+// SystemNetworkingSettingsUpdateParams holds the parameters for
+// [SystemNetworkingService.SettingsUpdate].
 type SystemNetworkingSettingsUpdateParams struct {
 	Body types.SystemNetworkingSettingsUpdate
 }
 
 // SettingsUpdate updates fleet-wide networking settings.
 func (s *SystemNetworkingService) SettingsUpdate(ctx context.Context, params SystemNetworkingSettingsUpdateParams) (*types.SystemNetworkingSettings, error) {
-	reqPath := "/v1/system/networking/settings"
-	var query url.Values
-	var headers http.Header
 	var out types.SystemNetworkingSettings
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/system/networking/settings",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -565,18 +620,18 @@ func (s *SystemNetworkingService) SettingsUpdate(ctx context.Context, params Sys
 
 // SettingsView fetches fleet-wide networking settings.
 func (s *SystemNetworkingService) SettingsView(ctx context.Context) (*types.SystemNetworkingSettings, error) {
-	reqPath := "/v1/system/networking/settings"
-	var query url.Values
-	var headers http.Header
 	var out types.SystemNetworkingSettings
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/settings",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// NetworkingSwitchPortLLDPConfigUpdateParams holds query, header, and body
-// parameters for SystemNetworkingService.SwitchPortLLDPConfigUpdate.
+// NetworkingSwitchPortLLDPConfigUpdateParams holds the parameters for
+// [SystemNetworkingService.SwitchPortLLDPConfigUpdate].
 type NetworkingSwitchPortLLDPConfigUpdateParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -587,16 +642,22 @@ type NetworkingSwitchPortLLDPConfigUpdateParams struct {
 
 // SwitchPortLLDPConfigUpdate updates LLDP configuration for switch port.
 func (s *SystemNetworkingService) SwitchPortLLDPConfigUpdate(ctx context.Context, port types.Name, params NetworkingSwitchPortLLDPConfigUpdateParams) error {
-	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/lldp/config"
+	if port == "" {
+		return errors.New("oxide: port is required")
+	}
 	query := make(url.Values)
-	query.Set("rack_id", (params.RackID).String())
-	query.Set("switch_slot", formatValue(params.SwitchSlot))
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
+	query.Set("rack_id", params.RackID.String())
+	query.Set("switch_slot", string(params.SwitchSlot))
+	return s.client.doEmpty(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/lldp/config",
+		query:    query,
+		jsonBody: params.Body,
+	})
 }
 
-// NetworkingSwitchPortLLDPConfigViewParams holds query, header, and body
-// parameters for SystemNetworkingService.SwitchPortLLDPConfigView.
+// NetworkingSwitchPortLLDPConfigViewParams holds the parameters for
+// [SystemNetworkingService.SwitchPortLLDPConfigView].
 type NetworkingSwitchPortLLDPConfigViewParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -606,20 +667,25 @@ type NetworkingSwitchPortLLDPConfigViewParams struct {
 
 // SwitchPortLLDPConfigView fetches LLDP configuration for switch port.
 func (s *SystemNetworkingService) SwitchPortLLDPConfigView(ctx context.Context, port types.Name, params NetworkingSwitchPortLLDPConfigViewParams) (*types.LLDPLinkConfig, error) {
-	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/lldp/config"
+	if port == "" {
+		return nil, errors.New("oxide: port is required")
+	}
 	query := make(url.Values)
-	query.Set("rack_id", (params.RackID).String())
-	query.Set("switch_slot", formatValue(params.SwitchSlot))
-	var headers http.Header
+	query.Set("rack_id", params.RackID.String())
+	query.Set("switch_slot", string(params.SwitchSlot))
 	var out types.LLDPLinkConfig
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/lldp/config",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// NetworkingSwitchPortLLDPNeighborsParams holds query, header, and body
-// parameters for SystemNetworkingService.SwitchPortLLDPNeighbors.
+// NetworkingSwitchPortLLDPNeighborsParams holds the parameters for
+// [SystemNetworkingService.SwitchPortLLDPNeighbors].
 type NetworkingSwitchPortLLDPNeighborsParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -629,8 +695,16 @@ type NetworkingSwitchPortLLDPNeighborsParams struct {
 }
 
 // SwitchPortLLDPNeighbors fetches LLDP neighbors for switch port.
+//
+// To iterate over all items, use
+// [SystemNetworkingService.SwitchPortLLDPNeighborsAll].
 func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, port types.Name, params NetworkingSwitchPortLLDPNeighborsParams) (*Page[types.LLDPNeighbor], error) {
-	reqPath := "/v1/system/hardware/rack-switch-port/" + url.PathEscape((rackID).String()) + "/" + url.PathEscape(formatValue(switchSlot)) + "/" + url.PathEscape(formatValue(port)) + "/lldp/neighbors"
+	if switchSlot == "" {
+		return nil, errors.New("oxide: switch_slot is required")
+	}
+	if port == "" {
+		return nil, errors.New("oxide: port is required")
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -639,48 +713,51 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, r
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.LLDPNeighbor]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/hardware/rack-switch-port/" + url.PathEscape(rackID.String()) + "/" + url.PathEscape(string(switchSlot)) + "/" + url.PathEscape(string(port)) + "/lldp/neighbors",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SwitchPortLLDPNeighborsAll returns an iterator over all pages of
-// SwitchPortLLDPNeighbors.
+// SwitchPortLLDPNeighborsAll iterates over the items returned by
+// [SystemNetworkingService.SwitchPortLLDPNeighbors], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *SystemNetworkingService) SwitchPortLLDPNeighborsAll(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, port types.Name, params NetworkingSwitchPortLLDPNeighborsParams) iter.Seq2[types.LLDPNeighbor, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.LLDPNeighbor], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.LLDPNeighbor], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SwitchPortLLDPNeighbors(ctx, rackID, switchSlot, port, p)
 	})
 }
 
-// NetworkingSwitchPortSettingsCreateParams holds query, header, and body
-// parameters for SystemNetworkingService.SwitchPortSettingsCreate.
+// NetworkingSwitchPortSettingsCreateParams holds the parameters for
+// [SystemNetworkingService.SwitchPortSettingsCreate].
 type NetworkingSwitchPortSettingsCreateParams struct {
 	Body types.SwitchPortSettingsCreate
 }
 
 // SwitchPortSettingsCreate creates switch port settings.
 func (s *SystemNetworkingService) SwitchPortSettingsCreate(ctx context.Context, params NetworkingSwitchPortSettingsCreateParams) (*types.SwitchPortSettings, error) {
-	reqPath := "/v1/system/networking/switch-port-settings"
-	var query url.Values
-	var headers http.Header
 	var out types.SwitchPortSettings
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/system/networking/switch-port-settings",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// NetworkingSwitchPortSettingsDeleteParams holds query, header, and body
-// parameters for SystemNetworkingService.SwitchPortSettingsDelete.
+// NetworkingSwitchPortSettingsDeleteParams holds the parameters for
+// [SystemNetworkingService.SwitchPortSettingsDelete].
 type NetworkingSwitchPortSettingsDeleteParams struct {
 	// An optional name or id to use when selecting port settings.
 	PortSettings *types.NameOrID
@@ -688,17 +765,19 @@ type NetworkingSwitchPortSettingsDeleteParams struct {
 
 // SwitchPortSettingsDelete deletes switch port settings.
 func (s *SystemNetworkingService) SwitchPortSettingsDelete(ctx context.Context, params NetworkingSwitchPortSettingsDeleteParams) error {
-	reqPath := "/v1/system/networking/switch-port-settings"
 	query := make(url.Values)
 	if params.PortSettings != nil {
-		query.Set("port_settings", formatValue(*params.PortSettings))
+		query.Set("port_settings", string(*params.PortSettings))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/system/networking/switch-port-settings",
+		query:  query,
+	})
 }
 
-// NetworkingSwitchPortSettingsListParams holds query, header, and body
-// parameters for SystemNetworkingService.SwitchPortSettingsList.
+// NetworkingSwitchPortSettingsListParams holds the parameters for
+// [SystemNetworkingService.SwitchPortSettingsList].
 type NetworkingSwitchPortSettingsListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -710,8 +789,10 @@ type NetworkingSwitchPortSettingsListParams struct {
 }
 
 // SwitchPortSettingsList lists switch port settings.
+//
+// To iterate over all items, use
+// [SystemNetworkingService.SwitchPortSettingsListAll].
 func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, params NetworkingSwitchPortSettingsListParams) (*Page[types.SwitchPortSettingsIdentity], error) {
-	reqPath := "/v1/system/networking/switch-port-settings"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -720,38 +801,43 @@ func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, pa
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.PortSettings != nil {
-		query.Set("port_settings", formatValue(*params.PortSettings))
+		query.Set("port_settings", string(*params.PortSettings))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SwitchPortSettingsIdentity]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/switch-port-settings",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SwitchPortSettingsListAll returns an iterator over all pages of
-// SwitchPortSettingsList.
+// SwitchPortSettingsListAll iterates over the items returned by
+// [SystemNetworkingService.SwitchPortSettingsList], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *SystemNetworkingService) SwitchPortSettingsListAll(ctx context.Context, params NetworkingSwitchPortSettingsListParams) iter.Seq2[types.SwitchPortSettingsIdentity, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SwitchPortSettingsIdentity], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SwitchPortSettingsIdentity], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SwitchPortSettingsList(ctx, p)
 	})
 }
 
 // SwitchPortSettingsView gets information about switch port.
 func (s *SystemNetworkingService) SwitchPortSettingsView(ctx context.Context, port types.NameOrID) (*types.SwitchPortSettings, error) {
-	reqPath := "/v1/system/networking/switch-port-settings/" + url.PathEscape(formatValue(port))
-	var query url.Values
-	var headers http.Header
+	if port == "" {
+		return nil, errors.New("oxide: port is required")
+	}
 	var out types.SwitchPortSettings
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/networking/switch-port-settings/" + url.PathEscape(string(port)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

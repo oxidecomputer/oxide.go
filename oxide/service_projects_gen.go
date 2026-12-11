@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,19 +18,19 @@ type ProjectsService struct {
 	client *Client
 }
 
-// ProjectCreateParams holds query, header, and body parameters for
-// ProjectsService.Create.
+// ProjectCreateParams holds the parameters for [ProjectsService.Create].
 type ProjectCreateParams struct {
 	Body types.ProjectCreate
 }
 
 // Create creates project.
 func (s *ProjectsService) Create(ctx context.Context, params ProjectCreateParams) (*types.Project, error) {
-	reqPath := "/v1/projects"
-	var query url.Values
-	var headers http.Header
 	var out types.Project
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/projects",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -37,14 +38,16 @@ func (s *ProjectsService) Create(ctx context.Context, params ProjectCreateParams
 
 // Delete deletes project.
 func (s *ProjectsService) Delete(ctx context.Context, project types.NameOrID) error {
-	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if project == "" {
+		return errors.New("oxide: project is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/projects/" + url.PathEscape(string(project)),
+	})
 }
 
-// ProjectListParams holds query, header, and body parameters for
-// ProjectsService.List.
+// ProjectListParams holds the parameters for [ProjectsService.List].
 type ProjectListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -54,8 +57,9 @@ type ProjectListParams struct {
 }
 
 // List lists projects.
+//
+// To iterate over all items, use [ProjectsService.ListAll].
 func (s *ProjectsService) List(ctx context.Context, params ProjectListParams) (*Page[types.Project], error) {
-	reqPath := "/v1/projects"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -64,40 +68,46 @@ func (s *ProjectsService) List(ctx context.Context, params ProjectListParams) (*
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Project]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/projects",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [ProjectsService.List], starting
+// at params.PageToken. It stops after yielding the first error.
 func (s *ProjectsService) ListAll(ctx context.Context, params ProjectListParams) iter.Seq2[types.Project, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Project], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Project], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// ProjectPolicyUpdateParams holds query, header, and body parameters for
-// ProjectsService.PolicyUpdate.
+// ProjectPolicyUpdateParams holds the parameters for
+// [ProjectsService.PolicyUpdate].
 type ProjectPolicyUpdateParams struct {
 	Body types.ProjectRolePolicy
 }
 
 // PolicyUpdate updates project's IAM policy.
 func (s *ProjectsService) PolicyUpdate(ctx context.Context, project types.NameOrID, params ProjectPolicyUpdateParams) (*types.ProjectRolePolicy, error) {
-	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project)) + "/policy"
-	var query url.Values
-	var headers http.Header
+	if project == "" {
+		return nil, errors.New("oxide: project is required")
+	}
 	var out types.ProjectRolePolicy
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/projects/" + url.PathEscape(string(project)) + "/policy",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -105,29 +115,35 @@ func (s *ProjectsService) PolicyUpdate(ctx context.Context, project types.NameOr
 
 // PolicyView fetches project's IAM policy.
 func (s *ProjectsService) PolicyView(ctx context.Context, project types.NameOrID) (*types.ProjectRolePolicy, error) {
-	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project)) + "/policy"
-	var query url.Values
-	var headers http.Header
+	if project == "" {
+		return nil, errors.New("oxide: project is required")
+	}
 	var out types.ProjectRolePolicy
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/projects/" + url.PathEscape(string(project)) + "/policy",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ProjectUpdateParams holds query, header, and body parameters for
-// ProjectsService.Update.
+// ProjectUpdateParams holds the parameters for [ProjectsService.Update].
 type ProjectUpdateParams struct {
 	Body types.ProjectUpdate
 }
 
 // Update updates project.
 func (s *ProjectsService) Update(ctx context.Context, project types.NameOrID, params ProjectUpdateParams) (*types.Project, error) {
-	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project))
-	var query url.Values
-	var headers http.Header
+	if project == "" {
+		return nil, errors.New("oxide: project is required")
+	}
 	var out types.Project
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/projects/" + url.PathEscape(string(project)),
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -135,11 +151,14 @@ func (s *ProjectsService) Update(ctx context.Context, project types.NameOrID, pa
 
 // View fetches project.
 func (s *ProjectsService) View(ctx context.Context, project types.NameOrID) (*types.Project, error) {
-	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project))
-	var query url.Values
-	var headers http.Header
+	if project == "" {
+		return nil, errors.New("oxide: project is required")
+	}
 	var out types.Project
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/projects/" + url.PathEscape(string(project)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

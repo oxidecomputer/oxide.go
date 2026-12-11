@@ -22,9 +22,8 @@ func (g *generator) emitClientServices() (GeneratedFile, error) {
 	var buf bytes.Buffer
 	imps := newImportSet()
 
-	// Embedded field group on Client so hand-written client.go stays clean.
-	writeDoc(&buf, "", "clientServices holds the generated top-level API service fields embedded in Client.")
-	buf.WriteString("type clientServices struct {\n")
+	writeDoc(&buf, "", "Client communicates with the Oxide Region API. Create one with [NewClient].\n\nA Client is safe for concurrent use by multiple goroutines.")
+	buf.WriteString("type Client struct {\nclientRuntime\n\n")
 	for _, svc := range g.spec.Services {
 		fmt.Fprintf(&buf, "\t%s *%s\n", svc.FieldName, svc.GoTypeName)
 	}

@@ -20,8 +20,8 @@ type SystemProblemsService struct {
 	client *Client
 }
 
-// ProblemAlertListParams holds query, header, and body parameters for
-// SystemProblemsService.AlertList.
+// ProblemAlertListParams holds the parameters for
+// [SystemProblemsService.AlertList].
 type ProblemAlertListParams struct {
 	// Optional alert class or glob pattern used to filter alerts.
 	//
@@ -53,14 +53,15 @@ type ProblemAlertListParams struct {
 //
 // Lists alerts associated with the requested problem. Alerts may be filtered by
 // alert class or alert class glob and by an inclusive creation time range.
+//
+// To iterate over all items, use [SystemProblemsService.AlertListAll].
 func (s *SystemProblemsService) AlertList(ctx context.Context, problemID uuid.UUID, params ProblemAlertListParams) (*Page[types.Alert], error) {
-	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/alerts"
 	query := make(url.Values)
 	if params.AlertClass != nil {
-		query.Set("alert_class", formatValue(*params.AlertClass))
+		query.Set("alert_class", string(*params.AlertClass))
 	}
 	if params.EndTime != nil {
-		query.Set("end_time", (*params.EndTime).Format(time.RFC3339Nano))
+		query.Set("end_time", params.EndTime.Format(time.RFC3339Nano))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -69,32 +70,35 @@ func (s *SystemProblemsService) AlertList(ctx context.Context, problemID uuid.UU
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.StartTime != nil {
-		query.Set("start_time", (*params.StartTime).Format(time.RFC3339Nano))
+		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
 	}
-	var headers http.Header
 	var out Page[types.Alert]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/alerts",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// AlertListAll returns an iterator over all pages of AlertList.
+// AlertListAll iterates over the items returned by
+// [SystemProblemsService.AlertList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemProblemsService) AlertListAll(ctx context.Context, problemID uuid.UUID, params ProblemAlertListParams) iter.Seq2[types.Alert, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Alert], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Alert], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.AlertList(ctx, problemID, p)
 	})
 }
 
-// ProblemCausesListParams holds query, header, and body parameters for
-// SystemProblemsService.CausesList.
+// ProblemCausesListParams holds the parameters for
+// [SystemProblemsService.CausesList].
 type ProblemCausesListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -110,8 +114,9 @@ type ProblemCausesListParams struct {
 //
 // Returns any other problems which are the causes of the specified problem. If
 // the specified problem has no causes, this list may be empty.
+//
+// To iterate over all items, use [SystemProblemsService.CausesListAll].
 func (s *SystemProblemsService) CausesList(ctx context.Context, problemID uuid.UUID, params ProblemCausesListParams) (*Page[types.RelatedProblem], error) {
-	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/causes"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -120,32 +125,35 @@ func (s *SystemProblemsService) CausesList(ctx context.Context, problemID uuid.U
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.State != nil {
-		query.Set("state", formatValue(*params.State))
+		query.Set("state", string(*params.State))
 	}
-	var headers http.Header
 	var out Page[types.RelatedProblem]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/causes",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// CausesListAll returns an iterator over all pages of CausesList.
+// CausesListAll iterates over the items returned by
+// [SystemProblemsService.CausesList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemProblemsService) CausesListAll(ctx context.Context, problemID uuid.UUID, params ProblemCausesListParams) iter.Seq2[types.RelatedProblem, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.RelatedProblem], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.RelatedProblem], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.CausesList(ctx, problemID, p)
 	})
 }
 
-// ProblemConsequencesListParams holds query, header, and body parameters for
-// SystemProblemsService.ConsequencesList.
+// ProblemConsequencesListParams holds the parameters for
+// [SystemProblemsService.ConsequencesList].
 type ProblemConsequencesListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -162,8 +170,9 @@ type ProblemConsequencesListParams struct {
 // Returns any other problems which are caused by the specified problem. If no
 // other problem is caused by the specified problem, then this list may be
 // empty.
+//
+// To iterate over all items, use [SystemProblemsService.ConsequencesListAll].
 func (s *SystemProblemsService) ConsequencesList(ctx context.Context, problemID uuid.UUID, params ProblemConsequencesListParams) (*Page[types.RelatedProblem], error) {
-	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/consequences"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -172,32 +181,35 @@ func (s *SystemProblemsService) ConsequencesList(ctx context.Context, problemID 
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.State != nil {
-		query.Set("state", formatValue(*params.State))
+		query.Set("state", string(*params.State))
 	}
-	var headers http.Header
 	var out Page[types.RelatedProblem]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/consequences",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ConsequencesListAll returns an iterator over all pages of ConsequencesList.
+// ConsequencesListAll iterates over the items returned by
+// [SystemProblemsService.ConsequencesList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemProblemsService) ConsequencesListAll(ctx context.Context, problemID uuid.UUID, params ProblemConsequencesListParams) iter.Seq2[types.RelatedProblem, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.RelatedProblem], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.RelatedProblem], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.ConsequencesList(ctx, problemID, p)
 	})
 }
 
-// ProblemImpactListParams holds query, header, and body parameters for
-// SystemProblemsService.ImpactList.
+// ProblemImpactListParams holds the parameters for
+// [SystemProblemsService.ImpactList].
 type ProblemImpactListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -210,8 +222,9 @@ type ProblemImpactListParams struct {
 }
 
 // ImpactList lists resources impacted by problem.
+//
+// To iterate over all items, use [SystemProblemsService.ImpactListAll].
 func (s *SystemProblemsService) ImpactList(ctx context.Context, problemID uuid.UUID, params ProblemImpactListParams) (*Page[types.ProblemImpact], error) {
-	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/impacts"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -220,32 +233,34 @@ func (s *SystemProblemsService) ImpactList(ctx context.Context, problemID uuid.U
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.State != nil {
-		query.Set("state", formatValue(*params.State))
+		query.Set("state", string(*params.State))
 	}
-	var headers http.Header
 	var out Page[types.ProblemImpact]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/impacts",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ImpactListAll returns an iterator over all pages of ImpactList.
+// ImpactListAll iterates over the items returned by
+// [SystemProblemsService.ImpactList], starting at params.PageToken. It stops
+// after yielding the first error.
 func (s *SystemProblemsService) ImpactListAll(ctx context.Context, problemID uuid.UUID, params ProblemImpactListParams) iter.Seq2[types.ProblemImpact, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.ProblemImpact], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.ProblemImpact], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.ImpactList(ctx, problemID, p)
 	})
 }
 
-// ProblemListParams holds query, header, and body parameters for
-// SystemProblemsService.List.
+// ProblemListParams holds the parameters for [SystemProblemsService.List].
 type ProblemListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -261,8 +276,9 @@ type ProblemListParams struct {
 //
 // Problems are sorted by the time at which they were detected, and may be
 // filtered by state.
+//
+// To iterate over all items, use [SystemProblemsService.ListAll].
 func (s *SystemProblemsService) List(ctx context.Context, params ProblemListParams) (*Page[types.Problem], error) {
-	reqPath := "/v1/system/problems"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -271,32 +287,34 @@ func (s *SystemProblemsService) List(ctx context.Context, params ProblemListPara
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
 	if params.State != nil {
-		query.Set("state", formatValue(*params.State))
+		query.Set("state", string(*params.State))
 	}
-	var headers http.Header
 	var out Page[types.Problem]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/problems",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [SystemProblemsService.List],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemProblemsService) ListAll(ctx context.Context, params ProblemListParams) iter.Seq2[types.Problem, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Problem], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Problem], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// ProblemSupportBundlesListParams holds query, header, and body parameters for
-// SystemProblemsService.SupportBundlesList.
+// ProblemSupportBundlesListParams holds the parameters for
+// [SystemProblemsService.SupportBundlesList].
 type ProblemSupportBundlesListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -306,8 +324,9 @@ type ProblemSupportBundlesListParams struct {
 }
 
 // SupportBundlesList lists support bundles attached to problem.
+//
+// To iterate over all items, use [SystemProblemsService.SupportBundlesListAll].
 func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, problemID uuid.UUID, params ProblemSupportBundlesListParams) (*Page[types.SupportBundleInfo], error) {
-	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/support-bundles"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -316,35 +335,37 @@ func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, problemI
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.SupportBundleInfo]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/support-bundles",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// SupportBundlesListAll returns an iterator over all pages of
-// SupportBundlesList.
+// SupportBundlesListAll iterates over the items returned by
+// [SystemProblemsService.SupportBundlesList], starting at params.PageToken. It
+// stops after yielding the first error.
 func (s *SystemProblemsService) SupportBundlesListAll(ctx context.Context, problemID uuid.UUID, params ProblemSupportBundlesListParams) iter.Seq2[types.SupportBundleInfo, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SupportBundleInfo], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SupportBundleInfo], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.SupportBundlesList(ctx, problemID, p)
 	})
 }
 
 // View fetches problem.
 func (s *SystemProblemsService) View(ctx context.Context, problemID uuid.UUID) (*types.Problem, error) {
-	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.Problem
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

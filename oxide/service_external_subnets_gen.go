@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -18,8 +19,8 @@ type ExternalSubnetsService struct {
 	client *Client
 }
 
-// ExternalSubnetAttachParams holds query, header, and body parameters for
-// ExternalSubnetsService.Attach.
+// ExternalSubnetAttachParams holds the parameters for
+// [ExternalSubnetsService.Attach].
 type ExternalSubnetAttachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -28,21 +29,27 @@ type ExternalSubnetAttachParams struct {
 
 // Attach attaches external subnet to instance.
 func (s *ExternalSubnetsService) Attach(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetAttachParams) (*types.ExternalSubnet, error) {
-	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet)) + "/attach"
+	if externalSubnet == "" {
+		return nil, errors.New("oxide: external_subnet is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.ExternalSubnet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)) + "/attach",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ExternalSubnetCreateParams holds query, header, and body parameters for
-// ExternalSubnetsService.Create.
+// ExternalSubnetCreateParams holds the parameters for
+// [ExternalSubnetsService.Create].
 type ExternalSubnetCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -51,19 +58,22 @@ type ExternalSubnetCreateParams struct {
 
 // Create creates external subnet.
 func (s *ExternalSubnetsService) Create(ctx context.Context, params ExternalSubnetCreateParams) (*types.ExternalSubnet, error) {
-	reqPath := "/v1/external-subnets"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.ExternalSubnet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/external-subnets",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ExternalSubnetDeleteParams holds query, header, and body parameters for
-// ExternalSubnetsService.Delete.
+// ExternalSubnetDeleteParams holds the parameters for
+// [ExternalSubnetsService.Delete].
 type ExternalSubnetDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -71,17 +81,22 @@ type ExternalSubnetDeleteParams struct {
 
 // Delete deletes external subnet.
 func (s *ExternalSubnetsService) Delete(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetDeleteParams) error {
-	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet))
+	if externalSubnet == "" {
+		return errors.New("oxide: external_subnet is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)),
+		query:  query,
+	})
 }
 
-// ExternalSubnetDetachParams holds query, header, and body parameters for
-// ExternalSubnetsService.Detach.
+// ExternalSubnetDetachParams holds the parameters for
+// [ExternalSubnetsService.Detach].
 type ExternalSubnetDetachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -89,21 +104,26 @@ type ExternalSubnetDetachParams struct {
 
 // Detach detaches external subnet from instance.
 func (s *ExternalSubnetsService) Detach(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetDetachParams) (*types.ExternalSubnet, error) {
-	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet)) + "/detach"
+	if externalSubnet == "" {
+		return nil, errors.New("oxide: external_subnet is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.ExternalSubnet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)) + "/detach",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ExternalSubnetListParams holds query, header, and body parameters for
-// ExternalSubnetsService.List.
+// ExternalSubnetListParams holds the parameters for
+// [ExternalSubnetsService.List].
 type ExternalSubnetListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -115,8 +135,9 @@ type ExternalSubnetListParams struct {
 }
 
 // List lists external subnets.
+//
+// To iterate over all items, use [ExternalSubnetsService.ListAll].
 func (s *ExternalSubnetsService) List(ctx context.Context, params ExternalSubnetListParams) (*Page[types.ExternalSubnet], error) {
-	reqPath := "/v1/external-subnets"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -125,32 +146,34 @@ func (s *ExternalSubnetsService) List(ctx context.Context, params ExternalSubnet
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.ExternalSubnet]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/external-subnets",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [ExternalSubnetsService.List],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *ExternalSubnetsService) ListAll(ctx context.Context, params ExternalSubnetListParams) iter.Seq2[types.ExternalSubnet, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.ExternalSubnet], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.ExternalSubnet], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// ExternalSubnetUpdateParams holds query, header, and body parameters for
-// ExternalSubnetsService.Update.
+// ExternalSubnetUpdateParams holds the parameters for
+// [ExternalSubnetsService.Update].
 type ExternalSubnetUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -159,21 +182,27 @@ type ExternalSubnetUpdateParams struct {
 
 // Update updates external subnet.
 func (s *ExternalSubnetsService) Update(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetUpdateParams) (*types.ExternalSubnet, error) {
-	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet))
+	if externalSubnet == "" {
+		return nil, errors.New("oxide: external_subnet is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.ExternalSubnet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ExternalSubnetViewParams holds query, header, and body parameters for
-// ExternalSubnetsService.View.
+// ExternalSubnetViewParams holds the parameters for
+// [ExternalSubnetsService.View].
 type ExternalSubnetViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -181,14 +210,19 @@ type ExternalSubnetViewParams struct {
 
 // View fetches external subnet.
 func (s *ExternalSubnetsService) View(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetViewParams) (*types.ExternalSubnet, error) {
-	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet))
+	if externalSubnet == "" {
+		return nil, errors.New("oxide: external_subnet is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.ExternalSubnet
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

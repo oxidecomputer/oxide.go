@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,7 @@ type ImagesService struct {
 	client *Client
 }
 
-// ImageCreateParams holds query, header, and body parameters for
-// ImagesService.Create.
+// ImageCreateParams holds the parameters for [ImagesService.Create].
 type ImageCreateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -29,21 +29,23 @@ type ImageCreateParams struct {
 //
 // Create a new image in a project.
 func (s *ImagesService) Create(ctx context.Context, params ImageCreateParams) (*types.Image, error) {
-	reqPath := "/v1/images"
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Image
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/images",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ImageDeleteParams holds query, header, and body parameters for
-// ImagesService.Delete.
+// ImageDeleteParams holds the parameters for [ImagesService.Delete].
 type ImageDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -55,17 +57,21 @@ type ImageDeleteParams struct {
 // Any instances in the project using the image will continue to run, however
 // new instances can not be created with this image.
 func (s *ImagesService) Delete(ctx context.Context, image types.NameOrID, params ImageDeleteParams) error {
-	reqPath := "/v1/images/" + url.PathEscape(formatValue(image))
+	if image == "" {
+		return errors.New("oxide: image is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/images/" + url.PathEscape(string(image)),
+		query:  query,
+	})
 }
 
-// ImageDemoteParams holds query, header, and body parameters for
-// ImagesService.Demote.
+// ImageDemoteParams holds the parameters for [ImagesService.Demote].
 type ImageDemoteParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -75,19 +81,23 @@ type ImageDemoteParams struct {
 //
 // Demote silo image to be visible only to a specified project
 func (s *ImagesService) Demote(ctx context.Context, image types.NameOrID, params ImageDemoteParams) (*types.Image, error) {
-	reqPath := "/v1/images/" + url.PathEscape(formatValue(image)) + "/demote"
+	if image == "" {
+		return nil, errors.New("oxide: image is required")
+	}
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.Image
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/images/" + url.PathEscape(string(image)) + "/demote",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ImageListParams holds query, header, and body parameters for
-// ImagesService.List.
+// ImageListParams holds the parameters for [ImagesService.List].
 type ImageListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -103,8 +113,9 @@ type ImageListParams struct {
 // List images which are global or scoped to the specified project. The images
 // are returned sorted by creation date, with the most recent images appearing
 // first.
+//
+// To iterate over all items, use [ImagesService.ListAll].
 func (s *ImagesService) List(ctx context.Context, params ImageListParams) (*Page[types.Image], error) {
-	reqPath := "/v1/images"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -113,32 +124,33 @@ func (s *ImagesService) List(ctx context.Context, params ImageListParams) (*Page
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Image]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/images",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [ImagesService.List], starting at
+// params.PageToken. It stops after yielding the first error.
 func (s *ImagesService) ListAll(ctx context.Context, params ImageListParams) iter.Seq2[types.Image, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Image], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Image], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// ImagePromoteParams holds query, header, and body parameters for
-// ImagesService.Promote.
+// ImagePromoteParams holds the parameters for [ImagesService.Promote].
 type ImagePromoteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -148,21 +160,25 @@ type ImagePromoteParams struct {
 //
 // Promote project image to be visible to all projects in the silo
 func (s *ImagesService) Promote(ctx context.Context, image types.NameOrID, params ImagePromoteParams) (*types.Image, error) {
-	reqPath := "/v1/images/" + url.PathEscape(formatValue(image)) + "/promote"
+	if image == "" {
+		return nil, errors.New("oxide: image is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Image
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/images/" + url.PathEscape(string(image)) + "/promote",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ImageViewParams holds query, header, and body parameters for
-// ImagesService.View.
+// ImageViewParams holds the parameters for [ImagesService.View].
 type ImageViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -172,14 +188,19 @@ type ImageViewParams struct {
 //
 // Fetch the details for a specific image in a project.
 func (s *ImagesService) View(ctx context.Context, image types.NameOrID, params ImageViewParams) (*types.Image, error) {
-	reqPath := "/v1/images/" + url.PathEscape(formatValue(image))
+	if image == "" {
+		return nil, errors.New("oxide: image is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.Image
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/images/" + url.PathEscape(string(image)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

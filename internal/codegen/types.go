@@ -13,17 +13,8 @@ func (g *generator) emitTypes() (GeneratedFile, error) {
 
 	for _, td := range g.spec.Types {
 		switch td.Kind {
-		case ir.TypeDefExternal, ir.TypeDefUnion:
+		case ir.TypeDefExternal, ir.TypeDefUnion, ir.TypeDefResultsPage:
 			continue
-		case ir.TypeDefResultsPage:
-			if g.cfg.CollapseResultsPages {
-				continue
-			}
-			writeDoc(&buf, "", td.Description)
-			fmt.Fprintf(&buf, "type %s struct {\n", td.GoName)
-			fmt.Fprintf(&buf, "\tItems []%s `json:\"items\"`\n", g.goType(td.PageItem, imps))
-			fmt.Fprintf(&buf, "\tNextPage *string `json:\"next_page,omitzero\"`\n")
-			buf.WriteString("}\n\n")
 
 		case ir.TypeDefRawJSON:
 			writeDoc(&buf, "", td.Description)

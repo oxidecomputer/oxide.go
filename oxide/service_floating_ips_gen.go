@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -17,8 +18,7 @@ type FloatingIPsService struct {
 	client *Client
 }
 
-// FloatingIPAttachParams holds query, header, and body parameters for
-// FloatingIPsService.Attach.
+// FloatingIPAttachParams holds the parameters for [FloatingIPsService.Attach].
 type FloatingIPAttachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -29,21 +29,26 @@ type FloatingIPAttachParams struct {
 //
 // Attach floating IP to an instance or other resource.
 func (s *FloatingIPsService) Attach(ctx context.Context, floatingIP types.NameOrID, params FloatingIPAttachParams) (*types.FloatingIP, error) {
-	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP)) + "/attach"
+	if floatingIP == "" {
+		return nil, errors.New("oxide: floating_ip is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.FloatingIP
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/floating-ips/" + url.PathEscape(string(floatingIP)) + "/attach",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// FloatingIPCreateParams holds query, header, and body parameters for
-// FloatingIPsService.Create.
+// FloatingIPCreateParams holds the parameters for [FloatingIPsService.Create].
 type FloatingIPCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
@@ -55,19 +60,21 @@ type FloatingIPCreateParams struct {
 // A specific IP address can be reserved, or an IP can be auto-allocated from a
 // specific pool or the silo's default pool.
 func (s *FloatingIPsService) Create(ctx context.Context, params FloatingIPCreateParams) (*types.FloatingIP, error) {
-	reqPath := "/v1/floating-ips"
 	query := make(url.Values)
-	query.Set("project", formatValue(params.Project))
-	var headers http.Header
+	query.Set("project", string(params.Project))
 	var out types.FloatingIP
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/floating-ips",
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// FloatingIPDeleteParams holds query, header, and body parameters for
-// FloatingIPsService.Delete.
+// FloatingIPDeleteParams holds the parameters for [FloatingIPsService.Delete].
 type FloatingIPDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -75,17 +82,21 @@ type FloatingIPDeleteParams struct {
 
 // Delete deletes floating IP.
 func (s *FloatingIPsService) Delete(ctx context.Context, floatingIP types.NameOrID, params FloatingIPDeleteParams) error {
-	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP))
+	if floatingIP == "" {
+		return errors.New("oxide: floating_ip is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/floating-ips/" + url.PathEscape(string(floatingIP)),
+		query:  query,
+	})
 }
 
-// FloatingIPDetachParams holds query, header, and body parameters for
-// FloatingIPsService.Detach.
+// FloatingIPDetachParams holds the parameters for [FloatingIPsService.Detach].
 type FloatingIPDetachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -93,21 +104,25 @@ type FloatingIPDetachParams struct {
 
 // Detach detaches floating IP.
 func (s *FloatingIPsService) Detach(ctx context.Context, floatingIP types.NameOrID, params FloatingIPDetachParams) (*types.FloatingIP, error) {
-	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP)) + "/detach"
+	if floatingIP == "" {
+		return nil, errors.New("oxide: floating_ip is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.FloatingIP
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/floating-ips/" + url.PathEscape(string(floatingIP)) + "/detach",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// FloatingIPListParams holds query, header, and body parameters for
-// FloatingIPsService.List.
+// FloatingIPListParams holds the parameters for [FloatingIPsService.List].
 type FloatingIPListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -119,8 +134,9 @@ type FloatingIPListParams struct {
 }
 
 // List lists floating IPs.
+//
+// To iterate over all items, use [FloatingIPsService.ListAll].
 func (s *FloatingIPsService) List(ctx context.Context, params FloatingIPListParams) (*Page[types.FloatingIP], error) {
-	reqPath := "/v1/floating-ips"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -129,32 +145,33 @@ func (s *FloatingIPsService) List(ctx context.Context, params FloatingIPListPara
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.FloatingIP]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/floating-ips",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// ListAll returns an iterator over all pages of List.
+// ListAll iterates over the items returned by [FloatingIPsService.List],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *FloatingIPsService) ListAll(ctx context.Context, params FloatingIPListParams) iter.Seq2[types.FloatingIP, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.FloatingIP], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.FloatingIP], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.List(ctx, p)
 	})
 }
 
-// FloatingIPUpdateParams holds query, header, and body parameters for
-// FloatingIPsService.Update.
+// FloatingIPUpdateParams holds the parameters for [FloatingIPsService.Update].
 type FloatingIPUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -163,21 +180,26 @@ type FloatingIPUpdateParams struct {
 
 // Update updates floating IP.
 func (s *FloatingIPsService) Update(ctx context.Context, floatingIP types.NameOrID, params FloatingIPUpdateParams) (*types.FloatingIP, error) {
-	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP))
+	if floatingIP == "" {
+		return nil, errors.New("oxide: floating_ip is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.FloatingIP
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/floating-ips/" + url.PathEscape(string(floatingIP)),
+		query:    query,
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// FloatingIPViewParams holds query, header, and body parameters for
-// FloatingIPsService.View.
+// FloatingIPViewParams holds the parameters for [FloatingIPsService.View].
 type FloatingIPViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
@@ -185,14 +207,19 @@ type FloatingIPViewParams struct {
 
 // View fetches floating IP.
 func (s *FloatingIPsService) View(ctx context.Context, floatingIP types.NameOrID, params FloatingIPViewParams) (*types.FloatingIP, error) {
-	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP))
+	if floatingIP == "" {
+		return nil, errors.New("oxide: floating_ip is required")
+	}
 	query := make(url.Values)
 	if params.Project != nil {
-		query.Set("project", formatValue(*params.Project))
+		query.Set("project", string(*params.Project))
 	}
-	var headers http.Header
 	var out types.FloatingIP
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/floating-ips/" + url.PathEscape(string(floatingIP)),
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil

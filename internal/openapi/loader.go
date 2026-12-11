@@ -42,7 +42,7 @@ func RefName(ref string) (string, bool) {
 	return "", false
 }
 
-// ResolveSchema resolves a local schema $ref (or single-element allOf wrapper)
+// ResolveSchema resolves a local schema $ref
 // against doc.Components.Schemas, returning the resolved schema and its ref name if any.
 func (d *Document) ResolveSchema(s *Schema) (*Schema, string, error) {
 	if s == nil {
@@ -53,8 +53,8 @@ func (d *Document) ResolveSchema(s *Schema) (*Schema, string, error) {
 		if !ok {
 			return nil, "", fmt.Errorf("unsupported schema $ref %q", s.Ref)
 		}
-		target, exists := d.Components.Schemas[name]
-		if !exists {
+		target := d.Components.Schemas[name]
+		if target == nil {
 			return nil, "", fmt.Errorf("schema $ref %q not found", s.Ref)
 		}
 		return target, name, nil
@@ -64,7 +64,10 @@ func (d *Document) ResolveSchema(s *Schema) (*Schema, string, error) {
 
 // ResolveParameter resolves a local parameter $ref if present.
 func (d *Document) ResolveParameter(p *Parameter) (*Parameter, error) {
-	if p == nil || p.Ref == "" {
+	if p == nil {
+		return nil, fmt.Errorf("missing parameter definition")
+	}
+	if p.Ref == "" {
 		return p, nil
 	}
 	const prefix = "#/components/parameters/"
@@ -72,16 +75,22 @@ func (d *Document) ResolveParameter(p *Parameter) (*Parameter, error) {
 		return nil, fmt.Errorf("unsupported parameter $ref %q", p.Ref)
 	}
 	name := strings.TrimPrefix(p.Ref, prefix)
-	target, ok := d.Components.Parameters[name]
-	if !ok {
+	target := d.Components.Parameters[name]
+	if target == nil {
 		return nil, fmt.Errorf("parameter $ref %q not found", p.Ref)
+	}
+	if target.Ref != "" {
+		return nil, fmt.Errorf("unsupported chained parameter $ref %q", p.Ref)
 	}
 	return target, nil
 }
 
 // ResolveResponse resolves a local response $ref if present.
 func (d *Document) ResolveResponse(r *Response) (*Response, error) {
-	if r == nil || r.Ref == "" {
+	if r == nil {
+		return nil, fmt.Errorf("missing response definition")
+	}
+	if r.Ref == "" {
 		return r, nil
 	}
 	const prefix = "#/components/responses/"
@@ -89,9 +98,12 @@ func (d *Document) ResolveResponse(r *Response) (*Response, error) {
 		return nil, fmt.Errorf("unsupported response $ref %q", r.Ref)
 	}
 	name := strings.TrimPrefix(r.Ref, prefix)
-	target, ok := d.Components.Responses[name]
-	if !ok {
+	target := d.Components.Responses[name]
+	if target == nil {
 		return nil, fmt.Errorf("response $ref %q not found", r.Ref)
+	}
+	if target.Ref != "" {
+		return nil, fmt.Errorf("unsupported chained response $ref %q", r.Ref)
 	}
 	return target, nil
 }

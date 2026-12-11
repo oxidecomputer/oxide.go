@@ -7,13 +7,12 @@ import (
 	"github.com/oxidecomputer/oxide.go/internal/ir"
 )
 
-// applyOverrides transforms IR TypeDefs according to cfg.TypeOverrides and
-// collapses *ResultsPage definitions when cfg.CollapseResultsPages is enabled.
-func applyOverrides(spec *ir.Spec, cfg *config.Config) error {
-	for _, td := range spec.Types {
-		ov, ok := cfg.TypeOverrides[td.RawName]
+// applyOverrides replaces schema definitions before resolving their references.
+func applyOverrides(byRaw map[string]*ir.TypeDef, cfg *config.Config) error {
+	for name, ov := range cfg.TypeOverrides {
+		td, ok := byRaw[name]
 		if !ok {
-			continue
+			return fmt.Errorf("type_overrides.%s: unknown schema", name)
 		}
 		switch ov.Kind {
 		case "named_scalar":
@@ -63,12 +62,7 @@ func scalarFromOverride(goType, imp string) ir.TypeRef {
 
 // resolveRefs updates every TypeRef in the Spec to carry its resolved GoName,
 // external Go type, or collapsed Page[T] reference.
-func resolveRefs(spec *ir.Spec, cfg *config.Config) error {
-	byRaw := make(map[string]*ir.TypeDef, len(spec.Types))
-	for _, td := range spec.Types {
-		byRaw[td.RawName] = td
-	}
-
+func resolveRefs(spec *ir.Spec, byRaw map[string]*ir.TypeDef) error {
 	var resolve func(tr *ir.TypeRef) error
 	resolve = func(tr *ir.TypeRef) error {
 		if tr == nil {
@@ -87,17 +81,11 @@ func resolveRefs(spec *ir.Spec, cfg *config.Config) error {
 				tr.Import = td.ExternalImport
 				tr.GoName = td.ExternalGoType
 			case ir.TypeDefResultsPage:
-				if cfg.CollapseResultsPages {
-					item := td.PageItem
-					if err := resolve(&item); err != nil {
-						return err
-					}
-					tr.Kind = ir.TypeRefPage
-					tr.Elem = &item
-					tr.GoName = ""
-				} else {
-					tr.GoName = td.GoName
+				item := td.PageItem
+				if err := resolve(&item); err != nil {
+					return err
 				}
+				*tr = ir.TypeRef{Kind: ir.TypeRefPage, Elem: &item}
 			default:
 				tr.GoName = td.GoName
 			}
@@ -107,17 +95,30 @@ func resolveRefs(spec *ir.Spec, cfg *config.Config) error {
 		return nil
 	}
 
+	// A named slice, map or raw JSON value already distinguishes nil from empty.
+	needsPointer := func(tr ir.TypeRef, required, nullable bool) bool {
+		if required && !nullable {
+			return false
+		}
+		if tr.Kind == ir.TypeRefNamed {
+			td := byRaw[tr.Named]
+			switch td.Kind {
+			case ir.TypeDefRawJSON:
+				return false
+			case ir.TypeDefScalar:
+				return !td.BaseType.IsReferenceType()
+			}
+		}
+		return !tr.IsReferenceType()
+	}
+
 	resolveFields := func(fields []*ir.Field) error {
 		for _, f := range fields {
 			if err := resolve(&f.Type); err != nil {
 				return err
 			}
-			// Recompute Pointer if a named ref resolved to a raw JSON or map/slice type.
-			if f.Type.Kind == ir.TypeRefNamed {
-				if td := byRaw[f.Type.Named]; td != nil && (td.Kind == ir.TypeDefRawJSON || (td.Kind == ir.TypeDefScalar && td.BaseType.IsReferenceType())) {
-					f.Pointer = false
-				}
-			}
+			f.Pointer = needsPointer(f.Type, f.Required, f.Nullable)
+			f.OmitZero = !f.Required
 		}
 		return nil
 	}
@@ -142,6 +143,13 @@ func resolveRefs(spec *ir.Spec, cfg *config.Config) error {
 				if err := resolve(v.ValueType); err != nil {
 					return fmt.Errorf("union %q variant %q value: %w", td.RawName, v.TagValue, err)
 				}
+				if v.ValueType != nil {
+					v.ValuePointer = needsPointer(*v.ValueType, v.ValueRequired, v.ValueNullable)
+					v.ValueOmitZero = !v.ValueRequired
+				} else if v.Shape == ir.VariantAdjacentObject {
+					v.ValuePointer = !v.ValueRequired || v.ValueNullable
+					v.ValueOmitZero = !v.ValueRequired
+				}
 			}
 		}
 	}
@@ -151,6 +159,11 @@ func resolveRefs(spec *ir.Spec, cfg *config.Config) error {
 			if err := resolve(&p.Type); err != nil {
 				return fmt.Errorf("op %q param %q: %w", op.OperationID, p.RawName, err)
 			}
+			if p.Type.Kind == ir.TypeRefNamed && byRaw[p.Type.Named].Kind == ir.TypeDefUnion {
+				return fmt.Errorf("op %q param %q: union %q needs a scalar type override", op.OperationID, p.RawName, p.Type.Named)
+			}
+			// URL and header parameters have no JSON null representation.
+			p.Pointer = needsPointer(p.Type, p.Required, false)
 		}
 		if op.Body.Kind == ir.BodyJSON || op.Body.Kind == ir.BodyForm {
 			if err := resolve(&op.Body.Type); err != nil {
@@ -166,15 +179,7 @@ func resolveRefs(spec *ir.Spec, cfg *config.Config) error {
 			if err := resolve(&op.Response.PageItem); err != nil {
 				return fmt.Errorf("op %q page item: %w", op.OperationID, err)
 			}
-			if cfg.CollapseResultsPages {
-				item := op.Response.PageItem
-				op.Response.Type = ir.TypeRef{
-					Kind: ir.TypeRefPage,
-					Elem: &item,
-				}
-			} else if err := resolve(&op.Response.Type); err != nil {
-				return fmt.Errorf("op %q response: %w", op.OperationID, err)
-			}
+			op.Response.Type = ir.TypeRef{Kind: ir.TypeRefPage, Elem: &op.Response.PageItem}
 		}
 	}
 

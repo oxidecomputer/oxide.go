@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/oxidecomputer/oxide.go/internal/atomicfile"
 	"github.com/oxidecomputer/oxide.go/internal/codegen"
 	"github.com/oxidecomputer/oxide.go/internal/config"
 	"github.com/oxidecomputer/oxide.go/internal/ir"
@@ -124,7 +125,7 @@ func runFetch(args []string) error {
 		return err
 	}
 
-	if err := openapi.WriteFileAtomic(specPath, res.Data, 0o644); err != nil {
+	if err := atomicfile.Write(specPath, res.Data, 0o644); err != nil {
 		return fmt.Errorf("write spec %q: %w", specPath, err)
 	}
 

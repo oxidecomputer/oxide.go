@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"net/http"
 	"net/url"
@@ -18,19 +19,20 @@ type SilosService struct {
 	client *Client
 }
 
-// AuthSettingsUpdateParams holds query, header, and body parameters for
-// SilosService.AuthSettingsUpdate.
+// AuthSettingsUpdateParams holds the parameters for
+// [SilosService.AuthSettingsUpdate].
 type AuthSettingsUpdateParams struct {
 	Body types.SiloAuthSettingsUpdate
 }
 
 // AuthSettingsUpdate updates current silo's auth settings.
 func (s *SilosService) AuthSettingsUpdate(ctx context.Context, params AuthSettingsUpdateParams) (*types.SiloAuthSettings, error) {
-	reqPath := "/v1/auth-settings"
-	var query url.Values
-	var headers http.Header
 	var out types.SiloAuthSettings
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/auth-settings",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -38,18 +40,18 @@ func (s *SilosService) AuthSettingsUpdate(ctx context.Context, params AuthSettin
 
 // AuthSettingsView fetches current silo's auth settings.
 func (s *SilosService) AuthSettingsView(ctx context.Context) (*types.SiloAuthSettings, error) {
-	reqPath := "/v1/auth-settings"
-	var query url.Values
-	var headers http.Header
 	var out types.SiloAuthSettings
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/auth-settings",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// CertificateCreateParams holds query, header, and body parameters for
-// SilosService.CertificateCreate.
+// CertificateCreateParams holds the parameters for
+// [SilosService.CertificateCreate].
 type CertificateCreateParams struct {
 	Body types.CertificateCreate
 }
@@ -59,11 +61,12 @@ type CertificateCreateParams struct {
 // This certificate is automatically used by the Oxide control plane to serve
 // API requests.
 func (s *SilosService) CertificateCreate(ctx context.Context, params CertificateCreateParams) (*types.Certificate, error) {
-	reqPath := "/v1/certificates"
-	var query url.Values
-	var headers http.Header
 	var out types.Certificate
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPost,
+		path:     "/v1/certificates",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -74,14 +77,17 @@ func (s *SilosService) CertificateCreate(ctx context.Context, params Certificate
 // The silo's last certificate cannot be deleted. Create another certificate
 // first.
 func (s *SilosService) CertificateDelete(ctx context.Context, certificate types.NameOrID) error {
-	reqPath := "/v1/certificates/" + url.PathEscape(formatValue(certificate))
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
+	if certificate == "" {
+		return errors.New("oxide: certificate is required")
+	}
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodDelete,
+		path:   "/v1/certificates/" + url.PathEscape(string(certificate)),
+	})
 }
 
-// CertificateListParams holds query, header, and body parameters for
-// SilosService.CertificateList.
+// CertificateListParams holds the parameters for
+// [SilosService.CertificateList].
 type CertificateListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -91,8 +97,9 @@ type CertificateListParams struct {
 }
 
 // CertificateList lists TLS certificates in current silo.
+//
+// To iterate over all items, use [SilosService.CertificateListAll].
 func (s *SilosService) CertificateList(ctx context.Context, params CertificateListParams) (*Page[types.Certificate], error) {
-	reqPath := "/v1/certificates"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -101,41 +108,46 @@ func (s *SilosService) CertificateList(ctx context.Context, params CertificateLi
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Certificate]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/certificates",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// CertificateListAll returns an iterator over all pages of CertificateList.
+// CertificateListAll iterates over the items returned by
+// [SilosService.CertificateList], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *SilosService) CertificateListAll(ctx context.Context, params CertificateListParams) iter.Seq2[types.Certificate, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Certificate], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Certificate], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.CertificateList(ctx, p)
 	})
 }
 
 // CertificateView fetches TLS certificate in current silo.
 func (s *SilosService) CertificateView(ctx context.Context, certificate types.NameOrID) (*types.Certificate, error) {
-	reqPath := "/v1/certificates/" + url.PathEscape(formatValue(certificate))
-	var query url.Values
-	var headers http.Header
+	if certificate == "" {
+		return nil, errors.New("oxide: certificate is required")
+	}
 	var out types.Certificate
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/certificates/" + url.PathEscape(string(certificate)),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// GroupListParams holds query, header, and body parameters for
-// SilosService.GroupList.
+// GroupListParams holds the parameters for [SilosService.GroupList].
 type GroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -145,8 +157,9 @@ type GroupListParams struct {
 }
 
 // GroupList lists groups.
+//
+// To iterate over all items, use [SilosService.GroupListAll].
 func (s *SilosService) GroupList(ctx context.Context, params GroupListParams) (*Page[types.Group], error) {
-	reqPath := "/v1/groups"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -155,52 +168,54 @@ func (s *SilosService) GroupList(ctx context.Context, params GroupListParams) (*
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.Group]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/groups",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// GroupListAll returns an iterator over all pages of GroupList.
+// GroupListAll iterates over the items returned by [SilosService.GroupList],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *SilosService) GroupListAll(ctx context.Context, params GroupListParams) iter.Seq2[types.Group, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.Group], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Group], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.GroupList(ctx, p)
 	})
 }
 
 // GroupView fetches group.
 func (s *SilosService) GroupView(ctx context.Context, groupID uuid.UUID) (*types.Group, error) {
-	reqPath := "/v1/groups/" + url.PathEscape((groupID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.Group
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/groups/" + url.PathEscape(groupID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// PolicyUpdateParams holds query, header, and body parameters for
-// SilosService.PolicyUpdate.
+// PolicyUpdateParams holds the parameters for [SilosService.PolicyUpdate].
 type PolicyUpdateParams struct {
 	Body types.SiloRolePolicy
 }
 
 // PolicyUpdate updates current silo's IAM policy.
 func (s *SilosService) PolicyUpdate(ctx context.Context, params PolicyUpdateParams) (*types.SiloRolePolicy, error) {
-	reqPath := "/v1/policy"
-	var query url.Values
-	var headers http.Header
 	var out types.SiloRolePolicy
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method:   http.MethodPut,
+		path:     "/v1/policy",
+		jsonBody: params.Body,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -208,18 +223,17 @@ func (s *SilosService) PolicyUpdate(ctx context.Context, params PolicyUpdatePara
 
 // PolicyView fetches current silo's IAM policy.
 func (s *SilosService) PolicyView(ctx context.Context) (*types.SiloRolePolicy, error) {
-	reqPath := "/v1/policy"
-	var query url.Values
-	var headers http.Header
 	var out types.SiloRolePolicy
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/policy",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// UserListParams holds query, header, and body parameters for
-// SilosService.UserList.
+// UserListParams holds the parameters for [SilosService.UserList].
 type UserListParams struct {
 	Group *uuid.UUID
 	// Maximum number of items returned by a single call
@@ -230,11 +244,12 @@ type UserListParams struct {
 }
 
 // UserList lists users.
+//
+// To iterate over all items, use [SilosService.UserListAll].
 func (s *SilosService) UserList(ctx context.Context, params UserListParams) (*Page[types.User], error) {
-	reqPath := "/v1/users"
 	query := make(url.Values)
 	if params.Group != nil {
-		query.Set("group", (*params.Group).String())
+		query.Set("group", params.Group.String())
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -243,23 +258,25 @@ func (s *SilosService) UserList(ctx context.Context, params UserListParams) (*Pa
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.User]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/users",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// UserListAll returns an iterator over all pages of UserList.
+// UserListAll iterates over the items returned by [SilosService.UserList],
+// starting at params.PageToken. It stops after yielding the first error.
 func (s *SilosService) UserListAll(ctx context.Context, params UserListParams) iter.Seq2[types.User, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.User], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.User], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.UserList(ctx, p)
 	})
 }
@@ -269,14 +286,14 @@ func (s *SilosService) UserListAll(ctx context.Context, params UserListParams) i
 // Silo admins can use this endpoint to log the specified user out by deleting
 // all of their tokens AND sessions. This cannot be undone.
 func (s *SilosService) UserLogout(ctx context.Context, userID uuid.UUID) error {
-	reqPath := "/v1/users/" + url.PathEscape((userID).String()) + "/logout"
-	var query url.Values
-	var headers http.Header
-	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers})
+	return s.client.doEmpty(ctx, requestSpec{
+		method: http.MethodPost,
+		path:   "/v1/users/" + url.PathEscape(userID.String()) + "/logout",
+	})
 }
 
-// UserSessionListParams holds query, header, and body parameters for
-// SilosService.UserSessionList.
+// UserSessionListParams holds the parameters for
+// [SilosService.UserSessionList].
 type UserSessionListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -286,8 +303,9 @@ type UserSessionListParams struct {
 }
 
 // UserSessionList lists user's console sessions.
+//
+// To iterate over all items, use [SilosService.UserSessionListAll].
 func (s *SilosService) UserSessionList(ctx context.Context, userID uuid.UUID, params UserSessionListParams) (*Page[types.ConsoleSession], error) {
-	reqPath := "/v1/users/" + url.PathEscape((userID).String()) + "/sessions"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -296,29 +314,31 @@ func (s *SilosService) UserSessionList(ctx context.Context, userID uuid.UUID, pa
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.ConsoleSession]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/users/" + url.PathEscape(userID.String()) + "/sessions",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// UserSessionListAll returns an iterator over all pages of UserSessionList.
+// UserSessionListAll iterates over the items returned by
+// [SilosService.UserSessionList], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *SilosService) UserSessionListAll(ctx context.Context, userID uuid.UUID, params UserSessionListParams) iter.Seq2[types.ConsoleSession, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.ConsoleSession], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.ConsoleSession], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.UserSessionList(ctx, userID, p)
 	})
 }
 
-// UserTokenListParams holds query, header, and body parameters for
-// SilosService.UserTokenList.
+// UserTokenListParams holds the parameters for [SilosService.UserTokenList].
 type UserTokenListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -328,8 +348,9 @@ type UserTokenListParams struct {
 }
 
 // UserTokenList lists user's access tokens.
+//
+// To iterate over all items, use [SilosService.UserTokenListAll].
 func (s *SilosService) UserTokenList(ctx context.Context, userID uuid.UUID, params UserTokenListParams) (*Page[types.DeviceAccessToken], error) {
-	reqPath := "/v1/users/" + url.PathEscape((userID).String()) + "/access-tokens"
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -338,34 +359,37 @@ func (s *SilosService) UserTokenList(ctx context.Context, userID uuid.UUID, para
 		query.Set("page_token", *params.PageToken)
 	}
 	if params.SortBy != nil {
-		query.Set("sort_by", formatValue(*params.SortBy))
+		query.Set("sort_by", string(*params.SortBy))
 	}
-	var headers http.Header
 	var out Page[types.DeviceAccessToken]
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/users/" + url.PathEscape(userID.String()) + "/access-tokens",
+		query:  query,
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
-// UserTokenListAll returns an iterator over all pages of UserTokenList.
+// UserTokenListAll iterates over the items returned by
+// [SilosService.UserTokenList], starting at params.PageToken. It stops after
+// yielding the first error.
 func (s *SilosService) UserTokenListAll(ctx context.Context, userID uuid.UUID, params UserTokenListParams) iter.Seq2[types.DeviceAccessToken, error] {
-	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.DeviceAccessToken], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.DeviceAccessToken], error) {
 		p := params
-		if pageToken != nil {
-			p.PageToken = pageToken
-		}
+		p.PageToken = pageToken
 		return s.UserTokenList(ctx, userID, p)
 	})
 }
 
 // UserView fetches user.
 func (s *SilosService) UserView(ctx context.Context, userID uuid.UUID) (*types.User, error) {
-	reqPath := "/v1/users/" + url.PathEscape((userID).String())
-	var query url.Values
-	var headers http.Header
 	var out types.User
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/users/" + url.PathEscape(userID.String()),
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -373,11 +397,11 @@ func (s *SilosService) UserView(ctx context.Context, userID uuid.UUID) (*types.U
 
 // UtilizationView fetches resource utilization for user's current silo.
 func (s *SilosService) UtilizationView(ctx context.Context) (*types.Utilization, error) {
-	reqPath := "/v1/utilization"
-	var query url.Values
-	var headers http.Header
 	var out types.Utilization
-	if err := s.client.doJSON(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers}, &out); err != nil {
+	if err := s.client.doJSON(ctx, requestSpec{
+		method: http.MethodGet,
+		path:   "/v1/utilization",
+	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
