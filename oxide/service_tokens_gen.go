@@ -4,12 +4,13 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // TokensService provides access to the "tokens" Oxide API endpoints.
@@ -17,7 +18,7 @@ type TokensService struct {
 	client *Client
 }
 
-// Delete: Delete access token
+// Delete deletes access token.
 //
 // Delete a device access token for the currently authenticated user.
 func (s *TokensService) Delete(ctx context.Context, tokenID uuid.UUID) error {
@@ -27,7 +28,8 @@ func (s *TokensService) Delete(ctx context.Context, tokenID uuid.UUID) error {
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// CurrentUserAccessTokenListParams holds query, header, and body parameters for TokensService.List.
+// CurrentUserAccessTokenListParams holds query, header, and body parameters for
+// TokensService.List.
 type CurrentUserAccessTokenListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -36,7 +38,7 @@ type CurrentUserAccessTokenListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// List: List access tokens
+// List lists access tokens.
 //
 // List device access tokens for the currently authenticated user.
 func (s *TokensService) List(ctx context.Context, params CurrentUserAccessTokenListParams) (*Page[types.DeviceAccessToken], error) {

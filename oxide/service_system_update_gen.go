@@ -5,32 +5,49 @@ package oxide
 import (
 	"context"
 	"encoding/json/jsontext"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"io"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemUpdateService provides access to the "system/update" Oxide API endpoints.
+// SystemUpdateService provides access to the "system/update" Oxide API
+// endpoints.
 type SystemUpdateService struct {
 	client *Client
 }
 
-// SystemUpdateRecoveryFinishParams holds query, header, and body parameters for SystemUpdateService.RecoveryFinish.
+// SystemUpdateRecoveryFinishParams holds query, header, and body parameters for
+// SystemUpdateService.RecoveryFinish.
 type SystemUpdateRecoveryFinishParams struct {
 	Body types.SetTargetReleaseParams
 }
 
-// RecoveryFinish: Clear system recovery status
+// RecoveryFinish clears system recovery status.
 //
-// Instructs the system that a system recovery operation ("mupdate") was completed using the software in the specified release.
+// Instructs the system that a system recovery operation ("mupdate") was
+// completed using the software in the specified release.
 //
-// The system recovery operation is used to bypass the control plane to deploy known-working software when the control plane itself is not functioning or otherwise unable to update itself.  When the control plane detects this, it stops making any changes to deployed software to avoid reverting the recovery itself.  This operation puts the control plane back in charge of determining what software should be deployed, instructing it that the specified software (which is also what's currently running) is what's supposed to be deployed.
+// The system recovery operation is used to bypass the control plane to deploy
+// known-working software when the control plane itself is not functioning or
+// otherwise unable to update itself. When the control plane detects this, it
+// stops making any changes to deployed software to avoid reverting the recovery
+// itself. This operation puts the control plane back in charge of determining
+// what software should be deployed, instructing it that the specified software
+// (which is also what's currently running) is what's supposed to be deployed.
 //
-// If the control plane knows the version of all running software (e.g., a single sled was recovered to the same version as the rest of the rack), requests where the provided version does not match what's currently running will fail. If the control plane does not know the version of all running software (e.g., the entire rack was mupdated to a new release), requests with an incorrect provided version will succeed, but the control plane will continue to avoid changing deployed software until this operation is invoked with the correct version.
+// If the control plane knows the version of all running software (e.g., a
+// single sled was recovered to the same version as the rest of the rack),
+// requests where the provided version does not match what's currently running
+// will fail. If the control plane does not know the version of all running
+// software (e.g., the entire rack was mupdated to a new release), requests with
+// an incorrect provided version will succeed, but the control plane will
+// continue to avoid changing deployed software until this operation is invoked
+// with the correct version.
 //
 // This endpoint should only be called at the direction of Oxide support.
 func (s *SystemUpdateService) RecoveryFinish(ctx context.Context, params SystemUpdateRecoveryFinishParams) error {
@@ -40,7 +57,8 @@ func (s *SystemUpdateService) RecoveryFinish(ctx context.Context, params SystemU
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// SystemUpdateRepositoryListParams holds query, header, and body parameters for SystemUpdateService.RepositoryList.
+// SystemUpdateRepositoryListParams holds query, header, and body parameters for
+// SystemUpdateService.RepositoryList.
 type SystemUpdateRepositoryListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -49,9 +67,10 @@ type SystemUpdateRepositoryListParams struct {
 	SortBy    *types.VersionSortMode
 }
 
-// RepositoryList: List all TUF repositories
+// RepositoryList lists all TUF repositories.
 //
-// Returns a paginated list of all TUF repositories ordered by system version (newest first by default).
+// Returns a paginated list of all TUF repositories ordered by system version
+// (newest first by default).
 func (s *SystemUpdateService) RepositoryList(ctx context.Context, params SystemUpdateRepositoryListParams) (*Page[types.TUFRepo], error) {
 	reqPath := "/v1/system/update/repositories"
 	query := make(url.Values)
@@ -83,14 +102,15 @@ func (s *SystemUpdateService) RepositoryListAll(ctx context.Context, params Syst
 	})
 }
 
-// SystemUpdateRepositoryUploadParams holds query, header, and body parameters for SystemUpdateService.RepositoryUpload.
+// SystemUpdateRepositoryUploadParams holds query, header, and body parameters
+// for SystemUpdateService.RepositoryUpload.
 type SystemUpdateRepositoryUploadParams struct {
 	// The name of the uploaded file.
 	FileName string
 	Body     io.Reader
 }
 
-// RepositoryUpload: Upload system release repository
+// RepositoryUpload uploads system release repository.
 //
 // System release repositories are verified by the updates trust store.
 func (s *SystemUpdateService) RepositoryUpload(ctx context.Context, params SystemUpdateRepositoryUploadParams) (*types.TUFRepoUpload, error) {
@@ -105,7 +125,7 @@ func (s *SystemUpdateService) RepositoryUpload(ctx context.Context, params Syste
 	return &out, nil
 }
 
-// RepositoryView: Fetch system release repository by version
+// RepositoryView fetches system release repository by version.
 func (s *SystemUpdateService) RepositoryView(ctx context.Context, systemVersion string) (*types.TUFRepo, error) {
 	reqPath := "/v1/system/update/repositories/" + url.PathEscape(systemVersion)
 	var query url.Values
@@ -117,9 +137,10 @@ func (s *SystemUpdateService) RepositoryView(ctx context.Context, systemVersion 
 	return &out, nil
 }
 
-// Status: Fetch system update status
+// Status fetches system update status.
 //
-// Returns information about the current target release and the progress of system software updates.
+// Returns information about the current target release and the progress of
+// system software updates.
 func (s *SystemUpdateService) Status(ctx context.Context) (*types.UpdateStatus, error) {
 	reqPath := "/v1/system/update/status"
 	var query url.Values
@@ -131,14 +152,18 @@ func (s *SystemUpdateService) Status(ctx context.Context) (*types.UpdateStatus, 
 	return &out, nil
 }
 
-// TargetReleaseUpdateParams holds query, header, and body parameters for SystemUpdateService.TargetReleaseUpdate.
+// TargetReleaseUpdateParams holds query, header, and body parameters for
+// SystemUpdateService.TargetReleaseUpdate.
 type TargetReleaseUpdateParams struct {
 	Body types.SetTargetReleaseParams
 }
 
-// TargetReleaseUpdate: Set target release
+// TargetReleaseUpdate sets target release.
 //
-// Set the current target release of the rack's system software. The rack reconfigurator will treat the software specified here as a goal state for the rack's software, and attempt to asynchronously update to that release. Use the update status endpoint to view the current target release.
+// Set the current target release of the rack's system software. The rack
+// reconfigurator will treat the software specified here as a goal state for the
+// rack's software, and attempt to asynchronously update to that release. Use
+// the update status endpoint to view the current target release.
 func (s *SystemUpdateService) TargetReleaseUpdate(ctx context.Context, params TargetReleaseUpdateParams) error {
 	reqPath := "/v1/system/update/target-release"
 	var query url.Values
@@ -146,12 +171,13 @@ func (s *SystemUpdateService) TargetReleaseUpdate(ctx context.Context, params Ta
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// SystemUpdateTrustRootCreateParams holds query, header, and body parameters for SystemUpdateService.TrustRootCreate.
+// SystemUpdateTrustRootCreateParams holds query, header, and body parameters
+// for SystemUpdateService.TrustRootCreate.
 type SystemUpdateTrustRootCreateParams struct {
 	Body jsontext.Value
 }
 
-// TrustRootCreate: Add trusted root role to updates trust store
+// TrustRootCreate adds trusted root role to updates trust store.
 func (s *SystemUpdateService) TrustRootCreate(ctx context.Context, params SystemUpdateTrustRootCreateParams) (*types.UpdatesTrustRoot, error) {
 	reqPath := "/v1/system/update/trust-roots"
 	var query url.Values
@@ -163,9 +189,11 @@ func (s *SystemUpdateService) TrustRootCreate(ctx context.Context, params System
 	return &out, nil
 }
 
-// TrustRootDelete: Delete trusted root role
+// TrustRootDelete deletes trusted root role.
 //
-// Note that this method does not currently check for any uploaded system release repositories that would become untrusted after deleting the root role.
+// Note that this method does not currently check for any uploaded system
+// release repositories that would become untrusted after deleting the root
+// role.
 func (s *SystemUpdateService) TrustRootDelete(ctx context.Context, trustRootID uuid.UUID) error {
 	reqPath := "/v1/system/update/trust-roots/" + url.PathEscape((trustRootID).String())
 	var query url.Values
@@ -173,7 +201,8 @@ func (s *SystemUpdateService) TrustRootDelete(ctx context.Context, trustRootID u
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SystemUpdateTrustRootListParams holds query, header, and body parameters for SystemUpdateService.TrustRootList.
+// SystemUpdateTrustRootListParams holds query, header, and body parameters for
+// SystemUpdateService.TrustRootList.
 type SystemUpdateTrustRootListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -182,9 +211,12 @@ type SystemUpdateTrustRootListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// TrustRootList: List root roles in the updates trust store
+// TrustRootList lists root roles in the updates trust store.
 //
-// A root role is a JSON document describing the cryptographic keys that are trusted to sign system release repositories, as described by The Update Framework. Uploading a repository requires its metadata to be signed by keys trusted by the trust store.
+// A root role is a JSON document describing the cryptographic keys that are
+// trusted to sign system release repositories, as described by The Update
+// Framework. Uploading a repository requires its metadata to be signed by keys
+// trusted by the trust store.
 func (s *SystemUpdateService) TrustRootList(ctx context.Context, params SystemUpdateTrustRootListParams) (*Page[types.UpdatesTrustRoot], error) {
 	reqPath := "/v1/system/update/trust-roots"
 	query := make(url.Values)
@@ -216,7 +248,7 @@ func (s *SystemUpdateService) TrustRootListAll(ctx context.Context, params Syste
 	})
 }
 
-// TrustRootView: Fetch trusted root role
+// TrustRootView fetches trusted root role.
 func (s *SystemUpdateService) TrustRootView(ctx context.Context, trustRootID uuid.UUID) (*types.UpdatesTrustRoot, error) {
 	reqPath := "/v1/system/update/trust-roots/" + url.PathEscape((trustRootID).String())
 	var query url.Values

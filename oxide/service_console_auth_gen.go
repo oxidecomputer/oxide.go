@@ -4,10 +4,11 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // ConsoleAuthService provides access to the "console-auth" Oxide API endpoints.
@@ -15,14 +16,16 @@ type ConsoleAuthService struct {
 	client *Client
 }
 
-// DeviceAccessTokenParams holds query, header, and body parameters for ConsoleAuthService.DeviceAccessToken.
+// DeviceAccessTokenParams holds query, header, and body parameters for
+// ConsoleAuthService.DeviceAccessToken.
 type DeviceAccessTokenParams struct {
 	Body types.DeviceAccessTokenRequest
 }
 
-// DeviceAccessToken: Request a device access token
+// DeviceAccessToken requests a device access token.
 //
-// This endpoint should be polled by the client until the user code is verified and the grant is confirmed.
+// This endpoint should be polled by the client until the user code is verified
+// and the grant is confirmed.
 func (s *ConsoleAuthService) DeviceAccessToken(ctx context.Context, params DeviceAccessTokenParams) (*RawResponse, error) {
 	reqPath := "/device/token"
 	var query url.Values
@@ -34,16 +37,25 @@ func (s *ConsoleAuthService) DeviceAccessToken(ctx context.Context, params Devic
 	return s.client.doRaw(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, formBody: formValues})
 }
 
-// DeviceAuthConfirmParams holds query, header, and body parameters for ConsoleAuthService.DeviceAuthConfirm.
+// DeviceAuthConfirmParams holds query, header, and body parameters for
+// ConsoleAuthService.DeviceAuthConfirm.
 type DeviceAuthConfirmParams struct {
 	Body types.DeviceAuthVerify
 }
 
-// DeviceAuthConfirm: Confirm an OAuth 2.0 Device Authorization Grant
+// DeviceAuthConfirm confirms an OAuth 2.0 Device Authorization Grant.
 //
-// This endpoint is designed to be accessed by the user agent (browser), not the client requesting the token. So we do not actually return the token here; it will be returned in response to the poll on `/device/token`.
+// This endpoint is designed to be accessed by the user agent (browser), not the
+// client requesting the token. So we do not actually return the token here; it
+// will be returned in response to the poll on `/device/token`.
 //
-// Some special logic applies when authenticating this request with an existing device token instead of a console session: the requested TTL must not produce an expiration time later than the authenticating token's expiration. If no TTL was specified in the initial grant request, the expiration will be the lesser of the silo max and the authenticating token's expiration time. To get the longest allowed lifetime, omit the TTL and authenticate with a web console session.
+// Some special logic applies when authenticating this request with an existing
+// device token instead of a console session: the requested TTL must not produce
+// an expiration time later than the authenticating token's expiration. If no
+// TTL was specified in the initial grant request, the expiration will be the
+// lesser of the silo max and the authenticating token's expiration time. To get
+// the longest allowed lifetime, omit the TTL and authenticate with a web
+// console session.
 func (s *ConsoleAuthService) DeviceAuthConfirm(ctx context.Context, params DeviceAuthConfirmParams) error {
 	reqPath := "/device/confirm"
 	var query url.Values
@@ -51,14 +63,17 @@ func (s *ConsoleAuthService) DeviceAuthConfirm(ctx context.Context, params Devic
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// DeviceAuthRequestParams holds query, header, and body parameters for ConsoleAuthService.DeviceAuthRequest.
+// DeviceAuthRequestParams holds query, header, and body parameters for
+// ConsoleAuthService.DeviceAuthRequest.
 type DeviceAuthRequestParams struct {
 	Body types.DeviceAuthRequest
 }
 
-// DeviceAuthRequest: Start an OAuth 2.0 Device Authorization Grant
+// DeviceAuthRequest starts an OAuth 2.0 Device Authorization Grant.
 //
-// This endpoint is designed to be accessed from an *unauthenticated* API client. It generates and records a `device_code` and `user_code` which must be verified and confirmed prior to a token being granted.
+// This endpoint is designed to be accessed from an *unauthenticated* API
+// client. It generates and records a `device_code` and `user_code` which must
+// be verified and confirmed prior to a token being granted.
 func (s *ConsoleAuthService) DeviceAuthRequest(ctx context.Context, params DeviceAuthRequestParams) (*RawResponse, error) {
 	reqPath := "/device/auth"
 	var query url.Values
@@ -71,7 +86,7 @@ func (s *ConsoleAuthService) DeviceAuthRequest(ctx context.Context, params Devic
 	return s.client.doRaw(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, formBody: formValues})
 }
 
-// Logout: Log user out of web console by deleting session on client and server
+// Logout logs user out of web console by deleting session on client and server.
 func (s *ConsoleAuthService) Logout(ctx context.Context) error {
 	reqPath := "/v1/logout"
 	var query url.Values

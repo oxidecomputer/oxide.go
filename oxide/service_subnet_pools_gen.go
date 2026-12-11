@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // SubnetPoolsService provides access to the "subnet-pools" Oxide API endpoints.
@@ -16,7 +17,8 @@ type SubnetPoolsService struct {
 	client *Client
 }
 
-// SubnetPoolListParams holds query, header, and body parameters for SubnetPoolsService.List.
+// SubnetPoolListParams holds query, header, and body parameters for
+// SubnetPoolsService.List.
 type SubnetPoolListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -25,7 +27,7 @@ type SubnetPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// List: List subnet pools
+// List lists subnet pools.
 func (s *SubnetPoolsService) List(ctx context.Context, params SubnetPoolListParams) (*Page[types.SiloSubnetPool], error) {
 	reqPath := "/v1/subnet-pools"
 	query := make(url.Values)
@@ -57,7 +59,7 @@ func (s *SubnetPoolsService) ListAll(ctx context.Context, params SubnetPoolListP
 	})
 }
 
-// View: Fetch subnet pool
+// View fetches subnet pool.
 func (s *SubnetPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.SiloSubnetPool, error) {
 	reqPath := "/v1/subnet-pools/" + url.PathEscape(formatValue(pool))
 	var query url.Values

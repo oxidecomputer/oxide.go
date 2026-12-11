@@ -4,12 +4,13 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // MetricsService provides access to the "metrics" Oxide API endpoints.
@@ -17,7 +18,8 @@ type MetricsService struct {
 	client *Client
 }
 
-// SiloMetricParams holds query, header, and body parameters for MetricsService.SiloMetric.
+// SiloMetricParams holds query, header, and body parameters for
+// MetricsService.SiloMetric.
 type SiloMetricParams struct {
 	// An exclusive end time of metrics.
 	EndTime *time.Time
@@ -33,9 +35,10 @@ type SiloMetricParams struct {
 	StartTime *time.Time
 }
 
-// SiloMetric: View metrics
+// SiloMetric views metrics.
 //
-// View CPU, memory, or storage utilization metrics at the silo or project level.
+// View CPU, memory, or storage utilization metrics at the silo or project
+// level.
 func (s *MetricsService) SiloMetric(ctx context.Context, metricName types.SystemMetricName, params SiloMetricParams) (*Page[types.Measurement], error) {
 	reqPath := "/v1/metrics/" + url.PathEscape(formatValue(metricName))
 	query := make(url.Values)

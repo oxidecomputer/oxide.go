@@ -4,12 +4,13 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // SystemSilosService provides access to the "system/silos" Oxide API endpoints.
@@ -17,16 +18,18 @@ type SystemSilosService struct {
 	client *Client
 }
 
-// SiloCertificateCreateParams holds query, header, and body parameters for SystemSilosService.CertificateCreate.
+// SiloCertificateCreateParams holds query, header, and body parameters for
+// SystemSilosService.CertificateCreate.
 type SiloCertificateCreateParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 	Body types.CertificateCreate
 }
 
-// CertificateCreate: Create TLS certificate in silo
+// CertificateCreate creates TLS certificate in silo.
 //
-// This certificate is automatically used by the Oxide control plane to serve API requests.
+// This certificate is automatically used by the Oxide control plane to serve
+// API requests.
 func (s *SystemSilosService) CertificateCreate(ctx context.Context, params SiloCertificateCreateParams) (*types.Certificate, error) {
 	reqPath := "/v1/system/certificates"
 	query := make(url.Values)
@@ -39,17 +42,20 @@ func (s *SystemSilosService) CertificateCreate(ctx context.Context, params SiloC
 	return &out, nil
 }
 
-// SiloCertificateDeleteParams holds query, header, and body parameters for SystemSilosService.CertificateDelete.
+// SiloCertificateDeleteParams holds query, header, and body parameters for
+// SystemSilosService.CertificateDelete.
 type SiloCertificateDeleteParams struct {
 	// Name or ID of the silo
 	Silo *types.NameOrID
 }
 
-// CertificateDelete: Delete TLS certificate in silo
+// CertificateDelete deletes TLS certificate in silo.
 //
-// The silo must be specified if the certificate is specified by name, and must not be specified if the certificate is specified by ID.
+// The silo must be specified if the certificate is specified by name, and must
+// not be specified if the certificate is specified by ID.
 //
-// The silo's last certificate cannot be deleted. Create another certificate first.
+// The silo's last certificate cannot be deleted. Create another certificate
+// first.
 func (s *SystemSilosService) CertificateDelete(ctx context.Context, certificate types.NameOrID, params SiloCertificateDeleteParams) error {
 	reqPath := "/v1/system/certificates/" + url.PathEscape(formatValue(certificate))
 	query := make(url.Values)
@@ -60,7 +66,8 @@ func (s *SystemSilosService) CertificateDelete(ctx context.Context, certificate 
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SiloCertificateListParams holds query, header, and body parameters for SystemSilosService.CertificateList.
+// SiloCertificateListParams holds query, header, and body parameters for
+// SystemSilosService.CertificateList.
 type SiloCertificateListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -71,7 +78,7 @@ type SiloCertificateListParams struct {
 	SortBy *types.NameOrIDSortMode
 }
 
-// CertificateList: List TLS certificates in silo
+// CertificateList lists TLS certificates in silo.
 func (s *SystemSilosService) CertificateList(ctx context.Context, params SiloCertificateListParams) (*Page[types.Certificate], error) {
 	reqPath := "/v1/system/certificates"
 	query := make(url.Values)
@@ -106,15 +113,17 @@ func (s *SystemSilosService) CertificateListAll(ctx context.Context, params Silo
 	})
 }
 
-// SiloCertificateViewParams holds query, header, and body parameters for SystemSilosService.CertificateView.
+// SiloCertificateViewParams holds query, header, and body parameters for
+// SystemSilosService.CertificateView.
 type SiloCertificateViewParams struct {
 	// Name or ID of the silo
 	Silo *types.NameOrID
 }
 
-// CertificateView: Fetch TLS certificate in silo
+// CertificateView fetches TLS certificate in silo.
 //
-// The silo must be specified if the certificate is specified by name, and must not be specified if the certificate is specified by ID.
+// The silo must be specified if the certificate is specified by name, and must
+// not be specified if the certificate is specified by ID.
 func (s *SystemSilosService) CertificateView(ctx context.Context, certificate types.NameOrID, params SiloCertificateViewParams) (*types.Certificate, error) {
 	reqPath := "/v1/system/certificates/" + url.PathEscape(formatValue(certificate))
 	query := make(url.Values)
@@ -129,12 +138,13 @@ func (s *SystemSilosService) CertificateView(ctx context.Context, certificate ty
 	return &out, nil
 }
 
-// SiloCreateParams holds query, header, and body parameters for SystemSilosService.Create.
+// SiloCreateParams holds query, header, and body parameters for
+// SystemSilosService.Create.
 type SiloCreateParams struct {
 	Body types.SiloCreate
 }
 
-// Create: Create silo
+// Create creates silo.
 func (s *SystemSilosService) Create(ctx context.Context, params SiloCreateParams) (*types.Silo, error) {
 	reqPath := "/v1/system/silos"
 	var query url.Values
@@ -146,7 +156,7 @@ func (s *SystemSilosService) Create(ctx context.Context, params SiloCreateParams
 	return &out, nil
 }
 
-// Delete: Delete silo
+// Delete deletes silo.
 //
 // Delete a silo by name or ID.
 func (s *SystemSilosService) Delete(ctx context.Context, silo types.NameOrID) error {
@@ -156,7 +166,8 @@ func (s *SystemSilosService) Delete(ctx context.Context, silo types.NameOrID) er
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SiloIPPoolListParams holds query, header, and body parameters for SystemSilosService.IPPoolList.
+// SiloIPPoolListParams holds query, header, and body parameters for
+// SystemSilosService.IPPoolList.
 type SiloIPPoolListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -165,9 +176,11 @@ type SiloIPPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// IPPoolList: List IP pools linked to silo
+// IPPoolList lists IP pools linked to silo.
 //
-// Linked IP pools are available to users in the specified silo. A silo can have at most one default pool. IPs are allocated from the default pool when users ask for one without specifying a pool.
+// Linked IP pools are available to users in the specified silo. A silo can have
+// at most one default pool. IPs are allocated from the default pool when users
+// ask for one without specifying a pool.
 func (s *SystemSilosService) IPPoolList(ctx context.Context, silo types.NameOrID, params SiloIPPoolListParams) (*Page[types.SiloIPPool], error) {
 	reqPath := "/v1/system/silos/" + url.PathEscape(formatValue(silo)) + "/ip-pools"
 	query := make(url.Values)
@@ -199,7 +212,8 @@ func (s *SystemSilosService) IPPoolListAll(ctx context.Context, silo types.NameO
 	})
 }
 
-// SiloIdentityProviderListParams holds query, header, and body parameters for SystemSilosService.IdentityProviderList.
+// SiloIdentityProviderListParams holds query, header, and body parameters for
+// SystemSilosService.IdentityProviderList.
 type SiloIdentityProviderListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -210,7 +224,7 @@ type SiloIdentityProviderListParams struct {
 	SortBy *types.NameOrIDSortMode
 }
 
-// IdentityProviderList: List identity providers for silo
+// IdentityProviderList lists identity providers for silo.
 //
 // List identity providers for silo by silo name or ID.
 func (s *SystemSilosService) IdentityProviderList(ctx context.Context, params SiloIdentityProviderListParams) (*Page[types.IdentityProvider], error) {
@@ -236,7 +250,8 @@ func (s *SystemSilosService) IdentityProviderList(ctx context.Context, params Si
 	return &out, nil
 }
 
-// IdentityProviderListAll returns an iterator over all pages of IdentityProviderList.
+// IdentityProviderListAll returns an iterator over all pages of
+// IdentityProviderList.
 func (s *SystemSilosService) IdentityProviderListAll(ctx context.Context, params SiloIdentityProviderListParams) iter.Seq2[types.IdentityProvider, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.IdentityProvider], error) {
 		p := params
@@ -247,7 +262,8 @@ func (s *SystemSilosService) IdentityProviderListAll(ctx context.Context, params
 	})
 }
 
-// SiloListParams holds query, header, and body parameters for SystemSilosService.List.
+// SiloListParams holds query, header, and body parameters for
+// SystemSilosService.List.
 type SiloListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -256,7 +272,7 @@ type SiloListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// List: List silos
+// List lists silos.
 //
 // Lists silos that are discoverable based on the current permissions.
 func (s *SystemSilosService) List(ctx context.Context, params SiloListParams) (*Page[types.Silo], error) {
@@ -290,16 +306,19 @@ func (s *SystemSilosService) ListAll(ctx context.Context, params SiloListParams)
 	})
 }
 
-// LocalIDPUserCreateParams holds query, header, and body parameters for SystemSilosService.LocalIDPUserCreate.
+// LocalIDPUserCreateParams holds query, header, and body parameters for
+// SystemSilosService.LocalIDPUserCreate.
 type LocalIDPUserCreateParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 	Body types.UserCreate
 }
 
-// LocalIDPUserCreate: Create user
+// LocalIDPUserCreate creates user.
 //
-// Users can only be created in Silos with `provision_type` == `Fixed`. Otherwise, Silo users are just-in-time (JIT) provisioned when a user first logs in using an external Identity Provider.
+// Users can only be created in Silos with `provision_type` == `Fixed`.
+// Otherwise, Silo users are just-in-time (JIT) provisioned when a user first
+// logs in using an external Identity Provider.
 func (s *SystemSilosService) LocalIDPUserCreate(ctx context.Context, params LocalIDPUserCreateParams) (*types.User, error) {
 	reqPath := "/v1/system/identity-providers/local/users"
 	query := make(url.Values)
@@ -312,13 +331,14 @@ func (s *SystemSilosService) LocalIDPUserCreate(ctx context.Context, params Loca
 	return &out, nil
 }
 
-// LocalIDPUserDeleteParams holds query, header, and body parameters for SystemSilosService.LocalIDPUserDelete.
+// LocalIDPUserDeleteParams holds query, header, and body parameters for
+// SystemSilosService.LocalIDPUserDelete.
 type LocalIDPUserDeleteParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 }
 
-// LocalIDPUserDelete: Delete user
+// LocalIDPUserDelete deletes user.
 func (s *SystemSilosService) LocalIDPUserDelete(ctx context.Context, userID uuid.UUID, params LocalIDPUserDeleteParams) error {
 	reqPath := "/v1/system/identity-providers/local/users/" + url.PathEscape((userID).String())
 	query := make(url.Values)
@@ -327,16 +347,18 @@ func (s *SystemSilosService) LocalIDPUserDelete(ctx context.Context, userID uuid
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// LocalIDPUserSetPasswordParams holds query, header, and body parameters for SystemSilosService.LocalIDPUserSetPassword.
+// LocalIDPUserSetPasswordParams holds query, header, and body parameters for
+// SystemSilosService.LocalIDPUserSetPassword.
 type LocalIDPUserSetPasswordParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 	Body types.UserPassword
 }
 
-// LocalIDPUserSetPassword: Set or invalidate user's password
+// LocalIDPUserSetPassword sets or invalidate user's password.
 //
-// Passwords can only be updated for users in Silos with identity mode `LocalOnly`.
+// Passwords can only be updated for users in Silos with identity mode
+// `LocalOnly`.
 func (s *SystemSilosService) LocalIDPUserSetPassword(ctx context.Context, userID uuid.UUID, params LocalIDPUserSetPasswordParams) error {
 	reqPath := "/v1/system/identity-providers/local/users/" + url.PathEscape((userID).String()) + "/set-password"
 	query := make(url.Values)
@@ -345,12 +367,13 @@ func (s *SystemSilosService) LocalIDPUserSetPassword(ctx context.Context, userID
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// SiloPolicyUpdateParams holds query, header, and body parameters for SystemSilosService.PolicyUpdate.
+// SiloPolicyUpdateParams holds query, header, and body parameters for
+// SystemSilosService.PolicyUpdate.
 type SiloPolicyUpdateParams struct {
 	Body types.SiloRolePolicy
 }
 
-// PolicyUpdate: Update silo IAM policy
+// PolicyUpdate updates silo IAM policy.
 func (s *SystemSilosService) PolicyUpdate(ctx context.Context, silo types.NameOrID, params SiloPolicyUpdateParams) (*types.SiloRolePolicy, error) {
 	reqPath := "/v1/system/silos/" + url.PathEscape(formatValue(silo)) + "/policy"
 	var query url.Values
@@ -362,7 +385,7 @@ func (s *SystemSilosService) PolicyUpdate(ctx context.Context, silo types.NameOr
 	return &out, nil
 }
 
-// PolicyView: Fetch silo IAM policy
+// PolicyView fetches silo IAM policy.
 func (s *SystemSilosService) PolicyView(ctx context.Context, silo types.NameOrID) (*types.SiloRolePolicy, error) {
 	reqPath := "/v1/system/silos/" + url.PathEscape(formatValue(silo)) + "/policy"
 	var query url.Values
@@ -374,12 +397,13 @@ func (s *SystemSilosService) PolicyView(ctx context.Context, silo types.NameOrID
 	return &out, nil
 }
 
-// SiloQuotasUpdateParams holds query, header, and body parameters for SystemSilosService.QuotasUpdate.
+// SiloQuotasUpdateParams holds query, header, and body parameters for
+// SystemSilosService.QuotasUpdate.
 type SiloQuotasUpdateParams struct {
 	Body types.SiloQuotasUpdate
 }
 
-// QuotasUpdate: Update resource quotas for silo
+// QuotasUpdate updates resource quotas for silo.
 //
 // If a quota value is not specified, it will remain unchanged.
 func (s *SystemSilosService) QuotasUpdate(ctx context.Context, silo types.NameOrID, params SiloQuotasUpdateParams) (*types.SiloQuotas, error) {
@@ -393,7 +417,7 @@ func (s *SystemSilosService) QuotasUpdate(ctx context.Context, silo types.NameOr
 	return &out, nil
 }
 
-// QuotasView: Fetch resource quotas for silo
+// QuotasView fetches resource quotas for silo.
 func (s *SystemSilosService) QuotasView(ctx context.Context, silo types.NameOrID) (*types.SiloQuotas, error) {
 	reqPath := "/v1/system/silos/" + url.PathEscape(formatValue(silo)) + "/quotas"
 	var query url.Values
@@ -405,14 +429,15 @@ func (s *SystemSilosService) QuotasView(ctx context.Context, silo types.NameOrID
 	return &out, nil
 }
 
-// SAMLIdentityProviderCreateParams holds query, header, and body parameters for SystemSilosService.SAMLIdentityProviderCreate.
+// SAMLIdentityProviderCreateParams holds query, header, and body parameters for
+// SystemSilosService.SAMLIdentityProviderCreate.
 type SAMLIdentityProviderCreateParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 	Body types.SAMLIdentityProviderCreate
 }
 
-// SAMLIdentityProviderCreate: Create SAML identity provider
+// SAMLIdentityProviderCreate creates SAML identity provider.
 func (s *SystemSilosService) SAMLIdentityProviderCreate(ctx context.Context, params SAMLIdentityProviderCreateParams) (*types.SAMLIdentityProvider, error) {
 	reqPath := "/v1/system/identity-providers/saml"
 	query := make(url.Values)
@@ -425,13 +450,14 @@ func (s *SystemSilosService) SAMLIdentityProviderCreate(ctx context.Context, par
 	return &out, nil
 }
 
-// SAMLIdentityProviderViewParams holds query, header, and body parameters for SystemSilosService.SAMLIdentityProviderView.
+// SAMLIdentityProviderViewParams holds query, header, and body parameters for
+// SystemSilosService.SAMLIdentityProviderView.
 type SAMLIdentityProviderViewParams struct {
 	// Name or ID of the silo
 	Silo *types.NameOrID
 }
 
-// SAMLIdentityProviderView: Fetch SAML identity provider
+// SAMLIdentityProviderView fetches SAML identity provider.
 func (s *SystemSilosService) SAMLIdentityProviderView(ctx context.Context, provider types.NameOrID, params SAMLIdentityProviderViewParams) (*types.SAMLIdentityProvider, error) {
 	reqPath := "/v1/system/identity-providers/saml/" + url.PathEscape(formatValue(provider))
 	query := make(url.Values)
@@ -446,15 +472,18 @@ func (s *SystemSilosService) SAMLIdentityProviderView(ctx context.Context, provi
 	return &out, nil
 }
 
-// SCIMTokenCreateParams holds query, header, and body parameters for SystemSilosService.SCIMTokenCreate.
+// SCIMTokenCreateParams holds query, header, and body parameters for
+// SystemSilosService.SCIMTokenCreate.
 type SCIMTokenCreateParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 }
 
-// SCIMTokenCreate: Create SCIM token
+// SCIMTokenCreate creates SCIM token.
 //
-// Specify the silo by name or ID using the `silo` query parameter. Be sure to save the bearer token in the response. It will not be retrievable later through the token view and list endpoints.
+// Specify the silo by name or ID using the `silo` query parameter. Be sure to
+// save the bearer token in the response. It will not be retrievable later
+// through the token view and list endpoints.
 func (s *SystemSilosService) SCIMTokenCreate(ctx context.Context, params SCIMTokenCreateParams) (*types.SCIMClientBearerTokenValue, error) {
 	reqPath := "/v1/system/scim/tokens"
 	query := make(url.Values)
@@ -467,13 +496,14 @@ func (s *SystemSilosService) SCIMTokenCreate(ctx context.Context, params SCIMTok
 	return &out, nil
 }
 
-// SCIMTokenDeleteParams holds query, header, and body parameters for SystemSilosService.SCIMTokenDelete.
+// SCIMTokenDeleteParams holds query, header, and body parameters for
+// SystemSilosService.SCIMTokenDelete.
 type SCIMTokenDeleteParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 }
 
-// SCIMTokenDelete: Delete SCIM token
+// SCIMTokenDelete deletes SCIM token.
 //
 // Specify the silo by name or ID using the `silo` query parameter.
 func (s *SystemSilosService) SCIMTokenDelete(ctx context.Context, tokenID uuid.UUID, params SCIMTokenDeleteParams) error {
@@ -484,13 +514,14 @@ func (s *SystemSilosService) SCIMTokenDelete(ctx context.Context, tokenID uuid.U
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SCIMTokenListParams holds query, header, and body parameters for SystemSilosService.SCIMTokenList.
+// SCIMTokenListParams holds query, header, and body parameters for
+// SystemSilosService.SCIMTokenList.
 type SCIMTokenListParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 }
 
-// SCIMTokenList: List SCIM tokens
+// SCIMTokenList lists SCIM tokens.
 //
 // Specify the silo by name or ID using the `silo` query parameter.
 func (s *SystemSilosService) SCIMTokenList(ctx context.Context, params SCIMTokenListParams) ([]types.SCIMClientBearerToken, error) {
@@ -505,13 +536,14 @@ func (s *SystemSilosService) SCIMTokenList(ctx context.Context, params SCIMToken
 	return out, nil
 }
 
-// SCIMTokenViewParams holds query, header, and body parameters for SystemSilosService.SCIMTokenView.
+// SCIMTokenViewParams holds query, header, and body parameters for
+// SystemSilosService.SCIMTokenView.
 type SCIMTokenViewParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 }
 
-// SCIMTokenView: Fetch SCIM token
+// SCIMTokenView fetches SCIM token.
 //
 // Specify the silo by name or ID using the `silo` query parameter.
 func (s *SystemSilosService) SCIMTokenView(ctx context.Context, tokenID uuid.UUID, params SCIMTokenViewParams) (*types.SCIMClientBearerToken, error) {
@@ -526,7 +558,8 @@ func (s *SystemSilosService) SCIMTokenView(ctx context.Context, tokenID uuid.UUI
 	return &out, nil
 }
 
-// SiloSubnetPoolListParams holds query, header, and body parameters for SystemSilosService.SubnetPoolList.
+// SiloSubnetPoolListParams holds query, header, and body parameters for
+// SystemSilosService.SubnetPoolList.
 type SiloSubnetPoolListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -535,7 +568,7 @@ type SiloSubnetPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// SubnetPoolList: List subnet pools linked to a silo
+// SubnetPoolList lists subnet pools linked to a silo.
 func (s *SystemSilosService) SubnetPoolList(ctx context.Context, silo types.NameOrID, params SiloSubnetPoolListParams) (*Page[types.SiloSubnetPool], error) {
 	reqPath := "/v1/system/silos/" + url.PathEscape(formatValue(silo)) + "/subnet-pools"
 	query := make(url.Values)
@@ -567,7 +600,8 @@ func (s *SystemSilosService) SubnetPoolListAll(ctx context.Context, silo types.N
 	})
 }
 
-// SystemQuotasListParams holds query, header, and body parameters for SystemSilosService.SystemQuotasList.
+// SystemQuotasListParams holds query, header, and body parameters for
+// SystemSilosService.SystemQuotasList.
 type SystemQuotasListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -576,7 +610,7 @@ type SystemQuotasListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// SystemQuotasList: List resource quotas for all silos
+// SystemQuotasList lists resource quotas for all silos.
 func (s *SystemSilosService) SystemQuotasList(ctx context.Context, params SystemQuotasListParams) (*Page[types.SiloQuotas], error) {
 	reqPath := "/v1/system/silo-quotas"
 	query := make(url.Values)
@@ -608,7 +642,8 @@ func (s *SystemSilosService) SystemQuotasListAll(ctx context.Context, params Sys
 	})
 }
 
-// UserBuiltinListParams holds query, header, and body parameters for SystemSilosService.UserBuiltinList.
+// UserBuiltinListParams holds query, header, and body parameters for
+// SystemSilosService.UserBuiltinList.
 type UserBuiltinListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -617,7 +652,7 @@ type UserBuiltinListParams struct {
 	SortBy    *types.NameSortMode
 }
 
-// UserBuiltinList: List built-in users
+// UserBuiltinList lists built-in users.
 func (s *SystemSilosService) UserBuiltinList(ctx context.Context, params UserBuiltinListParams) (*Page[types.UserBuiltin], error) {
 	reqPath := "/v1/system/users-builtin"
 	query := make(url.Values)
@@ -649,7 +684,7 @@ func (s *SystemSilosService) UserBuiltinListAll(ctx context.Context, params User
 	})
 }
 
-// UserBuiltinView: Fetch built-in user
+// UserBuiltinView fetches built-in user.
 func (s *SystemSilosService) UserBuiltinView(ctx context.Context, user types.NameOrID) (*types.UserBuiltin, error) {
 	reqPath := "/v1/system/users-builtin/" + url.PathEscape(formatValue(user))
 	var query url.Values
@@ -661,7 +696,8 @@ func (s *SystemSilosService) UserBuiltinView(ctx context.Context, user types.Nam
 	return &out, nil
 }
 
-// SiloUserListParams holds query, header, and body parameters for SystemSilosService.UserList.
+// SiloUserListParams holds query, header, and body parameters for
+// SystemSilosService.UserList.
 type SiloUserListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -672,7 +708,7 @@ type SiloUserListParams struct {
 	SortBy *types.IDSortMode
 }
 
-// UserList: List users in silo
+// UserList lists users in silo.
 func (s *SystemSilosService) UserList(ctx context.Context, params SiloUserListParams) (*Page[types.User], error) {
 	reqPath := "/v1/system/users"
 	query := make(url.Values)
@@ -707,13 +743,14 @@ func (s *SystemSilosService) UserListAll(ctx context.Context, params SiloUserLis
 	})
 }
 
-// SiloUserViewParams holds query, header, and body parameters for SystemSilosService.UserView.
+// SiloUserViewParams holds query, header, and body parameters for
+// SystemSilosService.UserView.
 type SiloUserViewParams struct {
 	// Name or ID of the silo
 	Silo types.NameOrID
 }
 
-// UserView: Fetch user in silo
+// UserView fetches user in silo.
 func (s *SystemSilosService) UserView(ctx context.Context, userID uuid.UUID, params SiloUserViewParams) (*types.User, error) {
 	reqPath := "/v1/system/users/" + url.PathEscape((userID).String())
 	query := make(url.Values)
@@ -726,7 +763,8 @@ func (s *SystemSilosService) UserView(ctx context.Context, userID uuid.UUID, par
 	return &out, nil
 }
 
-// SiloUtilizationListParams holds query, header, and body parameters for SystemSilosService.UtilizationList.
+// SiloUtilizationListParams holds query, header, and body parameters for
+// SystemSilosService.UtilizationList.
 type SiloUtilizationListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -735,7 +773,7 @@ type SiloUtilizationListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// UtilizationList: List current utilization state for all silos
+// UtilizationList lists current utilization state for all silos.
 func (s *SystemSilosService) UtilizationList(ctx context.Context, params SiloUtilizationListParams) (*Page[types.SiloUtilization], error) {
 	reqPath := "/v1/system/utilization/silos"
 	query := make(url.Values)
@@ -767,7 +805,7 @@ func (s *SystemSilosService) UtilizationListAll(ctx context.Context, params Silo
 	})
 }
 
-// UtilizationView: Fetch current utilization for given silo
+// UtilizationView fetches current utilization for given silo.
 func (s *SystemSilosService) UtilizationView(ctx context.Context, silo types.NameOrID) (*types.SiloUtilization, error) {
 	reqPath := "/v1/system/utilization/silos/" + url.PathEscape(formatValue(silo))
 	var query url.Values
@@ -779,7 +817,7 @@ func (s *SystemSilosService) UtilizationView(ctx context.Context, silo types.Nam
 	return &out, nil
 }
 
-// View: Fetch silo
+// View fetches silo.
 //
 // Fetch silo by name or ID.
 func (s *SystemSilosService) View(ctx context.Context, silo types.NameOrID) (*types.Silo, error) {

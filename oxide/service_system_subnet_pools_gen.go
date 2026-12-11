@@ -4,24 +4,27 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemSubnetPoolsService provides access to the "system/subnet-pools" Oxide API endpoints.
+// SystemSubnetPoolsService provides access to the "system/subnet-pools" Oxide
+// API endpoints.
 type SystemSubnetPoolsService struct {
 	client *Client
 }
 
-// SystemSubnetPoolCreateParams holds query, header, and body parameters for SystemSubnetPoolsService.Create.
+// SystemSubnetPoolCreateParams holds query, header, and body parameters for
+// SystemSubnetPoolsService.Create.
 type SystemSubnetPoolCreateParams struct {
 	Body types.SubnetPoolCreate
 }
 
-// Create: Create subnet pool
+// Create creates subnet pool.
 func (s *SystemSubnetPoolsService) Create(ctx context.Context, params SystemSubnetPoolCreateParams) (*types.SubnetPool, error) {
 	reqPath := "/v1/system/subnet-pools"
 	var query url.Values
@@ -33,7 +36,7 @@ func (s *SystemSubnetPoolsService) Create(ctx context.Context, params SystemSubn
 	return &out, nil
 }
 
-// Delete: Delete subnet pool
+// Delete deletes subnet pool.
 func (s *SystemSubnetPoolsService) Delete(ctx context.Context, pool types.NameOrID) error {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool))
 	var query url.Values
@@ -41,7 +44,8 @@ func (s *SystemSubnetPoolsService) Delete(ctx context.Context, pool types.NameOr
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SystemSubnetPoolListParams holds query, header, and body parameters for SystemSubnetPoolsService.List.
+// SystemSubnetPoolListParams holds query, header, and body parameters for
+// SystemSubnetPoolsService.List.
 type SystemSubnetPoolListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -50,7 +54,7 @@ type SystemSubnetPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// List: List subnet pools
+// List lists subnet pools.
 func (s *SystemSubnetPoolsService) List(ctx context.Context, params SystemSubnetPoolListParams) (*Page[types.SubnetPool], error) {
 	reqPath := "/v1/system/subnet-pools"
 	query := make(url.Values)
@@ -82,12 +86,13 @@ func (s *SystemSubnetPoolsService) ListAll(ctx context.Context, params SystemSub
 	})
 }
 
-// SystemSubnetPoolMemberAddParams holds query, header, and body parameters for SystemSubnetPoolsService.MemberAdd.
+// SystemSubnetPoolMemberAddParams holds query, header, and body parameters for
+// SystemSubnetPoolsService.MemberAdd.
 type SystemSubnetPoolMemberAddParams struct {
 	Body types.SubnetPoolMemberAdd
 }
 
-// MemberAdd: Add member to subnet pool
+// MemberAdd adds member to subnet pool.
 func (s *SystemSubnetPoolsService) MemberAdd(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolMemberAddParams) (*types.SubnetPoolMember, error) {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool)) + "/members/add"
 	var query url.Values
@@ -99,7 +104,8 @@ func (s *SystemSubnetPoolsService) MemberAdd(ctx context.Context, pool types.Nam
 	return &out, nil
 }
 
-// SystemSubnetPoolMemberListParams holds query, header, and body parameters for SystemSubnetPoolsService.MemberList.
+// SystemSubnetPoolMemberListParams holds query, header, and body parameters for
+// SystemSubnetPoolsService.MemberList.
 type SystemSubnetPoolMemberListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -107,7 +113,7 @@ type SystemSubnetPoolMemberListParams struct {
 	PageToken *string
 }
 
-// MemberList: List members in subnet pool
+// MemberList lists members in subnet pool.
 func (s *SystemSubnetPoolsService) MemberList(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolMemberListParams) (*Page[types.SubnetPoolMember], error) {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool)) + "/members"
 	query := make(url.Values)
@@ -136,12 +142,13 @@ func (s *SystemSubnetPoolsService) MemberListAll(ctx context.Context, pool types
 	})
 }
 
-// SystemSubnetPoolMemberRemoveParams holds query, header, and body parameters for SystemSubnetPoolsService.MemberRemove.
+// SystemSubnetPoolMemberRemoveParams holds query, header, and body parameters
+// for SystemSubnetPoolsService.MemberRemove.
 type SystemSubnetPoolMemberRemoveParams struct {
 	Body types.SubnetPoolMemberRemove
 }
 
-// MemberRemove: Remove member from subnet pool
+// MemberRemove removes member from subnet pool.
 func (s *SystemSubnetPoolsService) MemberRemove(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolMemberRemoveParams) error {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool)) + "/members/remove"
 	var query url.Values
@@ -149,12 +156,13 @@ func (s *SystemSubnetPoolsService) MemberRemove(ctx context.Context, pool types.
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// SystemSubnetPoolSiloLinkParams holds query, header, and body parameters for SystemSubnetPoolsService.SiloLink.
+// SystemSubnetPoolSiloLinkParams holds query, header, and body parameters for
+// SystemSubnetPoolsService.SiloLink.
 type SystemSubnetPoolSiloLinkParams struct {
 	Body types.SubnetPoolLinkSilo
 }
 
-// SiloLink: Link subnet pool to silo
+// SiloLink links subnet pool to silo.
 func (s *SystemSubnetPoolsService) SiloLink(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolSiloLinkParams) (*types.SubnetPoolSiloLink, error) {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool)) + "/silos"
 	var query url.Values
@@ -166,7 +174,8 @@ func (s *SystemSubnetPoolsService) SiloLink(ctx context.Context, pool types.Name
 	return &out, nil
 }
 
-// SystemSubnetPoolSiloListParams holds query, header, and body parameters for SystemSubnetPoolsService.SiloList.
+// SystemSubnetPoolSiloListParams holds query, header, and body parameters for
+// SystemSubnetPoolsService.SiloList.
 type SystemSubnetPoolSiloListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -175,7 +184,7 @@ type SystemSubnetPoolSiloListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// SiloList: List silos linked to subnet pool
+// SiloList lists silos linked to subnet pool.
 func (s *SystemSubnetPoolsService) SiloList(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolSiloListParams) (*Page[types.SubnetPoolSiloLink], error) {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool)) + "/silos"
 	query := make(url.Values)
@@ -207,7 +216,7 @@ func (s *SystemSubnetPoolsService) SiloListAll(ctx context.Context, pool types.N
 	})
 }
 
-// SiloUnlink: Unlink subnet pool from silo
+// SiloUnlink unlinks subnet pool from silo.
 func (s *SystemSubnetPoolsService) SiloUnlink(ctx context.Context, pool types.NameOrID, silo types.NameOrID) error {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool)) + "/silos/" + url.PathEscape(formatValue(silo))
 	var query url.Values
@@ -215,12 +224,13 @@ func (s *SystemSubnetPoolsService) SiloUnlink(ctx context.Context, pool types.Na
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SystemSubnetPoolSiloUpdateParams holds query, header, and body parameters for SystemSubnetPoolsService.SiloUpdate.
+// SystemSubnetPoolSiloUpdateParams holds query, header, and body parameters for
+// SystemSubnetPoolsService.SiloUpdate.
 type SystemSubnetPoolSiloUpdateParams struct {
 	Body types.SubnetPoolSiloUpdate
 }
 
-// SiloUpdate: Update subnet pool's link to silo
+// SiloUpdate updates subnet pool's link to silo.
 func (s *SystemSubnetPoolsService) SiloUpdate(ctx context.Context, pool types.NameOrID, silo types.NameOrID, params SystemSubnetPoolSiloUpdateParams) (*types.SubnetPoolSiloLink, error) {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool)) + "/silos/" + url.PathEscape(formatValue(silo))
 	var query url.Values
@@ -232,12 +242,13 @@ func (s *SystemSubnetPoolsService) SiloUpdate(ctx context.Context, pool types.Na
 	return &out, nil
 }
 
-// SystemSubnetPoolUpdateParams holds query, header, and body parameters for SystemSubnetPoolsService.Update.
+// SystemSubnetPoolUpdateParams holds query, header, and body parameters for
+// SystemSubnetPoolsService.Update.
 type SystemSubnetPoolUpdateParams struct {
 	Body types.SubnetPoolUpdate
 }
 
-// Update: Update subnet pool
+// Update updates subnet pool.
 func (s *SystemSubnetPoolsService) Update(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolUpdateParams) (*types.SubnetPool, error) {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool))
 	var query url.Values
@@ -249,7 +260,7 @@ func (s *SystemSubnetPoolsService) Update(ctx context.Context, pool types.NameOr
 	return &out, nil
 }
 
-// UtilizationView: Fetch subnet pool utilization
+// UtilizationView fetches subnet pool utilization.
 func (s *SystemSubnetPoolsService) UtilizationView(ctx context.Context, pool types.NameOrID) (*types.SubnetPoolUtilization, error) {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool)) + "/utilization"
 	var query url.Values
@@ -261,7 +272,7 @@ func (s *SystemSubnetPoolsService) UtilizationView(ctx context.Context, pool typ
 	return &out, nil
 }
 
-// View: Fetch subnet pool
+// View fetches subnet pool.
 func (s *SystemSubnetPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.SubnetPool, error) {
 	reqPath := "/v1/system/subnet-pools/" + url.PathEscape(formatValue(pool))
 	var query url.Values

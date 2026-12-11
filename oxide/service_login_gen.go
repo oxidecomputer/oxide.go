@@ -4,10 +4,11 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"io"
 	"net/http"
 	"net/url"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // LoginService provides access to the "login" Oxide API endpoints.
@@ -15,9 +16,11 @@ type LoginService struct {
 	client *Client
 }
 
-// Agreement: Fetch silo login agreement
+// Agreement fetches silo login agreement.
 //
-// Returns the terms users must agree to before logging in with username/password (with SAML, IdPs provide the text). No authentication required, so this endpoint can be called to show on login pages.
+// Returns the terms users must agree to before logging in with
+// username/password (with SAML, IdPs provide the text). No authentication
+// required, so this endpoint can be called to show on login pages.
 func (s *LoginService) Agreement(ctx context.Context) (*types.SiloLoginAgreement, error) {
 	reqPath := "/v1/login-agreement"
 	var query url.Values
@@ -29,12 +32,13 @@ func (s *LoginService) Agreement(ctx context.Context) (*types.SiloLoginAgreement
 	return &out, nil
 }
 
-// LoginLocalParams holds query, header, and body parameters for LoginService.Local.
+// LoginLocalParams holds query, header, and body parameters for
+// LoginService.Local.
 type LoginLocalParams struct {
 	Body types.UsernamePasswordCredentials
 }
 
-// Local: Authenticate user via username and password
+// Local authenticates user via username and password.
 func (s *LoginService) Local(ctx context.Context, siloName types.Name, params LoginLocalParams) error {
 	reqPath := "/v1/login/" + url.PathEscape(formatValue(siloName)) + "/local"
 	var query url.Values
@@ -42,12 +46,13 @@ func (s *LoginService) Local(ctx context.Context, siloName types.Name, params Lo
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// LoginSAMLParams holds query, header, and body parameters for LoginService.SAML.
+// LoginSAMLParams holds query, header, and body parameters for
+// LoginService.SAML.
 type LoginSAMLParams struct {
 	Body io.Reader
 }
 
-// SAML: Authenticate user via SAML
+// SAML authenticates user via SAML.
 func (s *LoginService) SAML(ctx context.Context, siloName types.Name, providerName types.Name, params LoginSAMLParams) (*RedirectResponse, error) {
 	reqPath := "/login/" + url.PathEscape(formatValue(siloName)) + "/saml/" + url.PathEscape(formatValue(providerName))
 	var query url.Values

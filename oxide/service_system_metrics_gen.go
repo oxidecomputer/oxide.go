@@ -4,20 +4,23 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemMetricsService provides access to the "system/metrics" Oxide API endpoints.
+// SystemMetricsService provides access to the "system/metrics" Oxide API
+// endpoints.
 type SystemMetricsService struct {
 	client *Client
 }
 
-// SystemMetricParams holds query, header, and body parameters for SystemMetricsService.Metric.
+// SystemMetricParams holds query, header, and body parameters for
+// SystemMetricsService.Metric.
 type SystemMetricParams struct {
 	// An exclusive end time of metrics.
 	EndTime *time.Time
@@ -33,7 +36,7 @@ type SystemMetricParams struct {
 	StartTime *time.Time
 }
 
-// Metric: View metrics
+// Metric views metrics.
 //
 // View CPU, memory, or storage utilization metrics at the fleet or silo level.
 func (s *SystemMetricsService) Metric(ctx context.Context, metricName types.SystemMetricName, params SystemMetricParams) (*Page[types.Measurement], error) {
@@ -76,12 +79,13 @@ func (s *SystemMetricsService) MetricAll(ctx context.Context, metricName types.S
 	})
 }
 
-// SystemTimeseriesQueryParams holds query, header, and body parameters for SystemMetricsService.TimeseriesQuery.
+// SystemTimeseriesQueryParams holds query, header, and body parameters for
+// SystemMetricsService.TimeseriesQuery.
 type SystemTimeseriesQueryParams struct {
 	Body types.TimeseriesQuery
 }
 
-// TimeseriesQuery: Run timeseries query
+// TimeseriesQuery runs timeseries query.
 //
 // Queries are written in OxQL.
 func (s *SystemMetricsService) TimeseriesQuery(ctx context.Context, params SystemTimeseriesQueryParams) (*types.OxqlQueryResult, error) {
@@ -95,7 +99,8 @@ func (s *SystemMetricsService) TimeseriesQuery(ctx context.Context, params Syste
 	return &out, nil
 }
 
-// SystemTimeseriesSchemaListParams holds query, header, and body parameters for SystemMetricsService.TimeseriesSchemaList.
+// SystemTimeseriesSchemaListParams holds query, header, and body parameters for
+// SystemMetricsService.TimeseriesSchemaList.
 type SystemTimeseriesSchemaListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -103,7 +108,7 @@ type SystemTimeseriesSchemaListParams struct {
 	PageToken *string
 }
 
-// TimeseriesSchemaList: List timeseries schemas
+// TimeseriesSchemaList lists timeseries schemas.
 func (s *SystemMetricsService) TimeseriesSchemaList(ctx context.Context, params SystemTimeseriesSchemaListParams) (*Page[types.TimeseriesSchema], error) {
 	reqPath := "/v1/system/timeseries/schemas"
 	query := make(url.Values)
@@ -121,7 +126,8 @@ func (s *SystemMetricsService) TimeseriesSchemaList(ctx context.Context, params 
 	return &out, nil
 }
 
-// TimeseriesSchemaListAll returns an iterator over all pages of TimeseriesSchemaList.
+// TimeseriesSchemaListAll returns an iterator over all pages of
+// TimeseriesSchemaList.
 func (s *SystemMetricsService) TimeseriesSchemaListAll(ctx context.Context, params SystemTimeseriesSchemaListParams) iter.Seq2[types.TimeseriesSchema, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.TimeseriesSchema], error) {
 		p := params

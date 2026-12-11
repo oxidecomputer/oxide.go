@@ -4,24 +4,27 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemIPPoolsService provides access to the "system/ip-pools" Oxide API endpoints.
+// SystemIPPoolsService provides access to the "system/ip-pools" Oxide API
+// endpoints.
 type SystemIPPoolsService struct {
 	client *Client
 }
 
-// SystemIPPoolAssignParams holds query, header, and body parameters for SystemIPPoolsService.Assign.
+// SystemIPPoolAssignParams holds query, header, and body parameters for
+// SystemIPPoolsService.Assign.
 type SystemIPPoolAssignParams struct {
 	Body types.IPPoolAssignParam
 }
 
-// Assign: Assign IP pool
+// Assign assigns IP pool.
 func (s *SystemIPPoolsService) Assign(ctx context.Context, pool types.NameOrID, params SystemIPPoolAssignParams) (*types.IPPool, error) {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/assignment"
 	var query url.Values
@@ -33,12 +36,13 @@ func (s *SystemIPPoolsService) Assign(ctx context.Context, pool types.NameOrID, 
 	return &out, nil
 }
 
-// SystemIPPoolCreateParams holds query, header, and body parameters for SystemIPPoolsService.Create.
+// SystemIPPoolCreateParams holds query, header, and body parameters for
+// SystemIPPoolsService.Create.
 type SystemIPPoolCreateParams struct {
 	Body types.IPPoolCreate
 }
 
-// Create: Create IP pool
+// Create creates IP pool.
 func (s *SystemIPPoolsService) Create(ctx context.Context, params SystemIPPoolCreateParams) (*types.IPPool, error) {
 	reqPath := "/v1/system/ip-pools"
 	var query url.Values
@@ -50,7 +54,7 @@ func (s *SystemIPPoolsService) Create(ctx context.Context, params SystemIPPoolCr
 	return &out, nil
 }
 
-// Delete: Delete IP pool
+// Delete deletes IP pool.
 func (s *SystemIPPoolsService) Delete(ctx context.Context, pool types.NameOrID) error {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool))
 	var query url.Values
@@ -58,7 +62,8 @@ func (s *SystemIPPoolsService) Delete(ctx context.Context, pool types.NameOrID) 
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SystemIPPoolListParams holds query, header, and body parameters for SystemIPPoolsService.List.
+// SystemIPPoolListParams holds query, header, and body parameters for
+// SystemIPPoolsService.List.
 type SystemIPPoolListParams struct {
 	Assignment *types.IPPoolAssignment
 	IPVersion  *types.IPVersion
@@ -70,7 +75,7 @@ type SystemIPPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// List: List IP pools
+// List lists IP pools.
 func (s *SystemIPPoolsService) List(ctx context.Context, params SystemIPPoolListParams) (*Page[types.IPPool], error) {
 	reqPath := "/v1/system/ip-pools"
 	query := make(url.Values)
@@ -111,16 +116,20 @@ func (s *SystemIPPoolsService) ListAll(ctx context.Context, params SystemIPPoolL
 	})
 }
 
-// SystemIPPoolRangeAddParams holds query, header, and body parameters for SystemIPPoolsService.RangeAdd.
+// SystemIPPoolRangeAddParams holds query, header, and body parameters for
+// SystemIPPoolsService.RangeAdd.
 type SystemIPPoolRangeAddParams struct {
 	Body types.IPRange
 }
 
-// RangeAdd: Add range to IP pool
+// RangeAdd adds range to IP pool.
 //
-// For multicast pools, all ranges must be either Any-Source Multicast (ASM) or Source-Specific Multicast (SSM), but not both. Mixing ASM and SSM ranges in the same pool is not allowed.
+// For multicast pools, all ranges must be either Any-Source Multicast (ASM) or
+// Source-Specific Multicast (SSM), but not both. Mixing ASM and SSM ranges in
+// the same pool is not allowed.
 //
-// ASM: IPv4 addresses outside 232.0.0.0/8, IPv6 addresses with flag field != 3 SSM: IPv4 addresses in 232.0.0.0/8, IPv6 addresses with flag field = 3
+// ASM: IPv4 addresses outside 232.0.0.0/8, IPv6 addresses with flag field != 3
+// SSM: IPv4 addresses in 232.0.0.0/8, IPv6 addresses with flag field = 3
 func (s *SystemIPPoolsService) RangeAdd(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeAddParams) (*types.IPPoolRange, error) {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/ranges/add"
 	var query url.Values
@@ -132,7 +141,8 @@ func (s *SystemIPPoolsService) RangeAdd(ctx context.Context, pool types.NameOrID
 	return &out, nil
 }
 
-// SystemIPPoolRangeListParams holds query, header, and body parameters for SystemIPPoolsService.RangeList.
+// SystemIPPoolRangeListParams holds query, header, and body parameters for
+// SystemIPPoolsService.RangeList.
 type SystemIPPoolRangeListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -140,7 +150,7 @@ type SystemIPPoolRangeListParams struct {
 	PageToken *string
 }
 
-// RangeList: List ranges for IP pool
+// RangeList lists ranges for IP pool.
 //
 // Ranges are ordered by their first address.
 func (s *SystemIPPoolsService) RangeList(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeListParams) (*Page[types.IPPoolRange], error) {
@@ -171,12 +181,13 @@ func (s *SystemIPPoolsService) RangeListAll(ctx context.Context, pool types.Name
 	})
 }
 
-// SystemIPPoolRangeRemoveParams holds query, header, and body parameters for SystemIPPoolsService.RangeRemove.
+// SystemIPPoolRangeRemoveParams holds query, header, and body parameters for
+// SystemIPPoolsService.RangeRemove.
 type SystemIPPoolRangeRemoveParams struct {
 	Body types.IPRange
 }
 
-// RangeRemove: Remove range from IP pool
+// RangeRemove removes range from IP pool.
 func (s *SystemIPPoolsService) RangeRemove(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeRemoveParams) error {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/ranges/remove"
 	var query url.Values
@@ -184,14 +195,17 @@ func (s *SystemIPPoolsService) RangeRemove(ctx context.Context, pool types.NameO
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// SystemIPPoolSiloLinkParams holds query, header, and body parameters for SystemIPPoolsService.SiloLink.
+// SystemIPPoolSiloLinkParams holds query, header, and body parameters for
+// SystemIPPoolsService.SiloLink.
 type SystemIPPoolSiloLinkParams struct {
 	Body types.IPPoolLinkSilo
 }
 
-// SiloLink: Link IP pool to silo
+// SiloLink links IP pool to silo.
 //
-// Users in linked silos can allocate external IPs from this pool for their instances. A silo can have at most one default pool. IPs are allocated from the default pool when users ask for one without specifying a pool.
+// Users in linked silos can allocate external IPs from this pool for their
+// instances. A silo can have at most one default pool. IPs are allocated from
+// the default pool when users ask for one without specifying a pool.
 func (s *SystemIPPoolsService) SiloLink(ctx context.Context, pool types.NameOrID, params SystemIPPoolSiloLinkParams) (*types.IPPoolSiloLink, error) {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/silos"
 	var query url.Values
@@ -203,7 +217,8 @@ func (s *SystemIPPoolsService) SiloLink(ctx context.Context, pool types.NameOrID
 	return &out, nil
 }
 
-// SystemIPPoolSiloListParams holds query, header, and body parameters for SystemIPPoolsService.SiloList.
+// SystemIPPoolSiloListParams holds query, header, and body parameters for
+// SystemIPPoolsService.SiloList.
 type SystemIPPoolSiloListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -212,7 +227,7 @@ type SystemIPPoolSiloListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// SiloList: List IP pool's linked silos
+// SiloList lists IP pool's linked silos.
 func (s *SystemIPPoolsService) SiloList(ctx context.Context, pool types.NameOrID, params SystemIPPoolSiloListParams) (*Page[types.IPPoolSiloLink], error) {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/silos"
 	query := make(url.Values)
@@ -244,7 +259,7 @@ func (s *SystemIPPoolsService) SiloListAll(ctx context.Context, pool types.NameO
 	})
 }
 
-// SiloUnlink: Unlink IP pool from silo
+// SiloUnlink unlinks IP pool from silo.
 //
 // Will fail if there are any outstanding IPs allocated in the silo.
 func (s *SystemIPPoolsService) SiloUnlink(ctx context.Context, pool types.NameOrID, silo types.NameOrID) error {
@@ -254,14 +269,18 @@ func (s *SystemIPPoolsService) SiloUnlink(ctx context.Context, pool types.NameOr
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SystemIPPoolSiloUpdateParams holds query, header, and body parameters for SystemIPPoolsService.SiloUpdate.
+// SystemIPPoolSiloUpdateParams holds query, header, and body parameters for
+// SystemIPPoolsService.SiloUpdate.
 type SystemIPPoolSiloUpdateParams struct {
 	Body types.IPPoolSiloUpdate
 }
 
-// SiloUpdate: Make IP pool default for silo
+// SiloUpdate makes IP pool default for silo.
 //
-// When a user asks for an IP (e.g., at instance create time) without specifying a pool, the IP comes from the default pool if a default is configured. When a pool is made the default for a silo, any existing default will remain linked to the silo, but will no longer be the default.
+// When a user asks for an IP (e.g., at instance create time) without specifying
+// a pool, the IP comes from the default pool if a default is configured. When a
+// pool is made the default for a silo, any existing default will remain linked
+// to the silo, but will no longer be the default.
 func (s *SystemIPPoolsService) SiloUpdate(ctx context.Context, pool types.NameOrID, silo types.NameOrID, params SystemIPPoolSiloUpdateParams) (*types.IPPoolSiloLink, error) {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/silos/" + url.PathEscape(formatValue(silo))
 	var query url.Values
@@ -273,12 +292,13 @@ func (s *SystemIPPoolsService) SiloUpdate(ctx context.Context, pool types.NameOr
 	return &out, nil
 }
 
-// SystemIPPoolUpdateParams holds query, header, and body parameters for SystemIPPoolsService.Update.
+// SystemIPPoolUpdateParams holds query, header, and body parameters for
+// SystemIPPoolsService.Update.
 type SystemIPPoolUpdateParams struct {
 	Body types.IPPoolUpdate
 }
 
-// Update: Update IP pool
+// Update updates IP pool.
 func (s *SystemIPPoolsService) Update(ctx context.Context, pool types.NameOrID, params SystemIPPoolUpdateParams) (*types.IPPool, error) {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool))
 	var query url.Values
@@ -290,7 +310,7 @@ func (s *SystemIPPoolsService) Update(ctx context.Context, pool types.NameOrID, 
 	return &out, nil
 }
 
-// UtilizationView: Fetch IP pool utilization
+// UtilizationView fetches IP pool utilization.
 func (s *SystemIPPoolsService) UtilizationView(ctx context.Context, pool types.NameOrID) (*types.IPPoolUtilization, error) {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool)) + "/utilization"
 	var query url.Values
@@ -302,7 +322,7 @@ func (s *SystemIPPoolsService) UtilizationView(ctx context.Context, pool types.N
 	return &out, nil
 }
 
-// View: Fetch IP pool
+// View fetches IP pool.
 func (s *SystemIPPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.IPPool, error) {
 	reqPath := "/v1/system/ip-pools/" + url.PathEscape(formatValue(pool))
 	var query url.Values

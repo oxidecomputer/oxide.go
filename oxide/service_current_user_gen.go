@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // CurrentUserService provides access to the "current-user" Oxide API endpoints.
@@ -16,7 +17,8 @@ type CurrentUserService struct {
 	client *Client
 }
 
-// CurrentUserGroupsParams holds query, header, and body parameters for CurrentUserService.Groups.
+// CurrentUserGroupsParams holds query, header, and body parameters for
+// CurrentUserService.Groups.
 type CurrentUserGroupsParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -25,7 +27,7 @@ type CurrentUserGroupsParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// Groups: Fetch current user's groups
+// Groups fetches current user's groups.
 func (s *CurrentUserService) Groups(ctx context.Context, params CurrentUserGroupsParams) (*Page[types.Group], error) {
 	reqPath := "/v1/me/groups"
 	query := make(url.Values)
@@ -57,12 +59,13 @@ func (s *CurrentUserService) GroupsAll(ctx context.Context, params CurrentUserGr
 	})
 }
 
-// CurrentUserSSHKeyCreateParams holds query, header, and body parameters for CurrentUserService.SSHKeyCreate.
+// CurrentUserSSHKeyCreateParams holds query, header, and body parameters for
+// CurrentUserService.SSHKeyCreate.
 type CurrentUserSSHKeyCreateParams struct {
 	Body types.SSHKeyCreate
 }
 
-// SSHKeyCreate: Create SSH public key
+// SSHKeyCreate creates SSH public key.
 //
 // Create an SSH public key for the currently authenticated user.
 func (s *CurrentUserService) SSHKeyCreate(ctx context.Context, params CurrentUserSSHKeyCreateParams) (*types.SSHKey, error) {
@@ -76,7 +79,7 @@ func (s *CurrentUserService) SSHKeyCreate(ctx context.Context, params CurrentUse
 	return &out, nil
 }
 
-// SSHKeyDelete: Delete SSH public key
+// SSHKeyDelete deletes SSH public key.
 //
 // Delete an SSH public key associated with the currently authenticated user.
 func (s *CurrentUserService) SSHKeyDelete(ctx context.Context, sshKey types.NameOrID) error {
@@ -86,7 +89,8 @@ func (s *CurrentUserService) SSHKeyDelete(ctx context.Context, sshKey types.Name
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// CurrentUserSSHKeyListParams holds query, header, and body parameters for CurrentUserService.SSHKeyList.
+// CurrentUserSSHKeyListParams holds query, header, and body parameters for
+// CurrentUserService.SSHKeyList.
 type CurrentUserSSHKeyListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -95,7 +99,7 @@ type CurrentUserSSHKeyListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// SSHKeyList: List SSH public keys
+// SSHKeyList lists SSH public keys.
 //
 // Lists SSH public keys for the currently authenticated user.
 func (s *CurrentUserService) SSHKeyList(ctx context.Context, params CurrentUserSSHKeyListParams) (*Page[types.SSHKey], error) {
@@ -129,7 +133,7 @@ func (s *CurrentUserService) SSHKeyListAll(ctx context.Context, params CurrentUs
 	})
 }
 
-// SSHKeyView: Fetch SSH public key
+// SSHKeyView fetches SSH public key.
 //
 // Fetch SSH public key associated with the currently authenticated user.
 func (s *CurrentUserService) SSHKeyView(ctx context.Context, sshKey types.NameOrID) (*types.SSHKey, error) {
@@ -143,7 +147,7 @@ func (s *CurrentUserService) SSHKeyView(ctx context.Context, sshKey types.NameOr
 	return &out, nil
 }
 
-// View: Fetch user for current session
+// View fetches user for current session.
 func (s *CurrentUserService) View(ctx context.Context) (*types.CurrentUser, error) {
 	reqPath := "/v1/me"
 	var query url.Values

@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // ImagesService provides access to the "images" Oxide API endpoints.
@@ -16,14 +17,15 @@ type ImagesService struct {
 	client *Client
 }
 
-// ImageCreateParams holds query, header, and body parameters for ImagesService.Create.
+// ImageCreateParams holds query, header, and body parameters for
+// ImagesService.Create.
 type ImageCreateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.ImageCreate
 }
 
-// Create: Create image
+// Create creates image.
 //
 // Create a new image in a project.
 func (s *ImagesService) Create(ctx context.Context, params ImageCreateParams) (*types.Image, error) {
@@ -40,15 +42,18 @@ func (s *ImagesService) Create(ctx context.Context, params ImageCreateParams) (*
 	return &out, nil
 }
 
-// ImageDeleteParams holds query, header, and body parameters for ImagesService.Delete.
+// ImageDeleteParams holds query, header, and body parameters for
+// ImagesService.Delete.
 type ImageDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Delete: Delete image
+// Delete deletes image.
 //
-// Permanently delete an image from a project. This operation cannot be undone. Any instances in the project using the image will continue to run, however new instances can not be created with this image.
+// Permanently delete an image from a project. This operation cannot be undone.
+// Any instances in the project using the image will continue to run, however
+// new instances can not be created with this image.
 func (s *ImagesService) Delete(ctx context.Context, image types.NameOrID, params ImageDeleteParams) error {
 	reqPath := "/v1/images/" + url.PathEscape(formatValue(image))
 	query := make(url.Values)
@@ -59,13 +64,14 @@ func (s *ImagesService) Delete(ctx context.Context, image types.NameOrID, params
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// ImageDemoteParams holds query, header, and body parameters for ImagesService.Demote.
+// ImageDemoteParams holds query, header, and body parameters for
+// ImagesService.Demote.
 type ImageDemoteParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 }
 
-// Demote: Demote silo image
+// Demote demotes silo image.
 //
 // Demote silo image to be visible only to a specified project
 func (s *ImagesService) Demote(ctx context.Context, image types.NameOrID, params ImageDemoteParams) (*types.Image, error) {
@@ -80,7 +86,8 @@ func (s *ImagesService) Demote(ctx context.Context, image types.NameOrID, params
 	return &out, nil
 }
 
-// ImageListParams holds query, header, and body parameters for ImagesService.List.
+// ImageListParams holds query, header, and body parameters for
+// ImagesService.List.
 type ImageListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -91,9 +98,11 @@ type ImageListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// List: List images
+// List lists images.
 //
-// List images which are global or scoped to the specified project. The images are returned sorted by creation date, with the most recent images appearing first.
+// List images which are global or scoped to the specified project. The images
+// are returned sorted by creation date, with the most recent images appearing
+// first.
 func (s *ImagesService) List(ctx context.Context, params ImageListParams) (*Page[types.Image], error) {
 	reqPath := "/v1/images"
 	query := make(url.Values)
@@ -128,13 +137,14 @@ func (s *ImagesService) ListAll(ctx context.Context, params ImageListParams) ite
 	})
 }
 
-// ImagePromoteParams holds query, header, and body parameters for ImagesService.Promote.
+// ImagePromoteParams holds query, header, and body parameters for
+// ImagesService.Promote.
 type ImagePromoteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Promote: Promote project image
+// Promote promotes project image.
 //
 // Promote project image to be visible to all projects in the silo
 func (s *ImagesService) Promote(ctx context.Context, image types.NameOrID, params ImagePromoteParams) (*types.Image, error) {
@@ -151,13 +161,14 @@ func (s *ImagesService) Promote(ctx context.Context, image types.NameOrID, param
 	return &out, nil
 }
 
-// ImageViewParams holds query, header, and body parameters for ImagesService.View.
+// ImageViewParams holds query, header, and body parameters for
+// ImagesService.View.
 type ImageViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// View: Fetch image
+// View fetches image.
 //
 // Fetch the details for a specific image in a project.
 func (s *ImagesService) View(ctx context.Context, image types.NameOrID, params ImageViewParams) (*types.Image, error) {

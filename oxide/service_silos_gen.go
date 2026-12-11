@@ -4,12 +4,13 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // SilosService provides access to the "silos" Oxide API endpoints.
@@ -17,12 +18,13 @@ type SilosService struct {
 	client *Client
 }
 
-// AuthSettingsUpdateParams holds query, header, and body parameters for SilosService.AuthSettingsUpdate.
+// AuthSettingsUpdateParams holds query, header, and body parameters for
+// SilosService.AuthSettingsUpdate.
 type AuthSettingsUpdateParams struct {
 	Body types.SiloAuthSettingsUpdate
 }
 
-// AuthSettingsUpdate: Update current silo's auth settings
+// AuthSettingsUpdate updates current silo's auth settings.
 func (s *SilosService) AuthSettingsUpdate(ctx context.Context, params AuthSettingsUpdateParams) (*types.SiloAuthSettings, error) {
 	reqPath := "/v1/auth-settings"
 	var query url.Values
@@ -34,7 +36,7 @@ func (s *SilosService) AuthSettingsUpdate(ctx context.Context, params AuthSettin
 	return &out, nil
 }
 
-// AuthSettingsView: Fetch current silo's auth settings
+// AuthSettingsView fetches current silo's auth settings.
 func (s *SilosService) AuthSettingsView(ctx context.Context) (*types.SiloAuthSettings, error) {
 	reqPath := "/v1/auth-settings"
 	var query url.Values
@@ -46,14 +48,16 @@ func (s *SilosService) AuthSettingsView(ctx context.Context) (*types.SiloAuthSet
 	return &out, nil
 }
 
-// CertificateCreateParams holds query, header, and body parameters for SilosService.CertificateCreate.
+// CertificateCreateParams holds query, header, and body parameters for
+// SilosService.CertificateCreate.
 type CertificateCreateParams struct {
 	Body types.CertificateCreate
 }
 
-// CertificateCreate: Create TLS certificate in current silo
+// CertificateCreate creates TLS certificate in current silo.
 //
-// This certificate is automatically used by the Oxide control plane to serve API requests.
+// This certificate is automatically used by the Oxide control plane to serve
+// API requests.
 func (s *SilosService) CertificateCreate(ctx context.Context, params CertificateCreateParams) (*types.Certificate, error) {
 	reqPath := "/v1/certificates"
 	var query url.Values
@@ -65,9 +69,10 @@ func (s *SilosService) CertificateCreate(ctx context.Context, params Certificate
 	return &out, nil
 }
 
-// CertificateDelete: Delete TLS certificate in current silo
+// CertificateDelete deletes TLS certificate in current silo.
 //
-// The silo's last certificate cannot be deleted. Create another certificate first.
+// The silo's last certificate cannot be deleted. Create another certificate
+// first.
 func (s *SilosService) CertificateDelete(ctx context.Context, certificate types.NameOrID) error {
 	reqPath := "/v1/certificates/" + url.PathEscape(formatValue(certificate))
 	var query url.Values
@@ -75,7 +80,8 @@ func (s *SilosService) CertificateDelete(ctx context.Context, certificate types.
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// CertificateListParams holds query, header, and body parameters for SilosService.CertificateList.
+// CertificateListParams holds query, header, and body parameters for
+// SilosService.CertificateList.
 type CertificateListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -84,7 +90,7 @@ type CertificateListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// CertificateList: List TLS certificates in current silo
+// CertificateList lists TLS certificates in current silo.
 func (s *SilosService) CertificateList(ctx context.Context, params CertificateListParams) (*Page[types.Certificate], error) {
 	reqPath := "/v1/certificates"
 	query := make(url.Values)
@@ -116,7 +122,7 @@ func (s *SilosService) CertificateListAll(ctx context.Context, params Certificat
 	})
 }
 
-// CertificateView: Fetch TLS certificate in current silo
+// CertificateView fetches TLS certificate in current silo.
 func (s *SilosService) CertificateView(ctx context.Context, certificate types.NameOrID) (*types.Certificate, error) {
 	reqPath := "/v1/certificates/" + url.PathEscape(formatValue(certificate))
 	var query url.Values
@@ -128,7 +134,8 @@ func (s *SilosService) CertificateView(ctx context.Context, certificate types.Na
 	return &out, nil
 }
 
-// GroupListParams holds query, header, and body parameters for SilosService.GroupList.
+// GroupListParams holds query, header, and body parameters for
+// SilosService.GroupList.
 type GroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -137,7 +144,7 @@ type GroupListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// GroupList: List groups
+// GroupList lists groups.
 func (s *SilosService) GroupList(ctx context.Context, params GroupListParams) (*Page[types.Group], error) {
 	reqPath := "/v1/groups"
 	query := make(url.Values)
@@ -169,7 +176,7 @@ func (s *SilosService) GroupListAll(ctx context.Context, params GroupListParams)
 	})
 }
 
-// GroupView: Fetch group
+// GroupView fetches group.
 func (s *SilosService) GroupView(ctx context.Context, groupID uuid.UUID) (*types.Group, error) {
 	reqPath := "/v1/groups/" + url.PathEscape((groupID).String())
 	var query url.Values
@@ -181,12 +188,13 @@ func (s *SilosService) GroupView(ctx context.Context, groupID uuid.UUID) (*types
 	return &out, nil
 }
 
-// PolicyUpdateParams holds query, header, and body parameters for SilosService.PolicyUpdate.
+// PolicyUpdateParams holds query, header, and body parameters for
+// SilosService.PolicyUpdate.
 type PolicyUpdateParams struct {
 	Body types.SiloRolePolicy
 }
 
-// PolicyUpdate: Update current silo's IAM policy
+// PolicyUpdate updates current silo's IAM policy.
 func (s *SilosService) PolicyUpdate(ctx context.Context, params PolicyUpdateParams) (*types.SiloRolePolicy, error) {
 	reqPath := "/v1/policy"
 	var query url.Values
@@ -198,7 +206,7 @@ func (s *SilosService) PolicyUpdate(ctx context.Context, params PolicyUpdatePara
 	return &out, nil
 }
 
-// PolicyView: Fetch current silo's IAM policy
+// PolicyView fetches current silo's IAM policy.
 func (s *SilosService) PolicyView(ctx context.Context) (*types.SiloRolePolicy, error) {
 	reqPath := "/v1/policy"
 	var query url.Values
@@ -210,7 +218,8 @@ func (s *SilosService) PolicyView(ctx context.Context) (*types.SiloRolePolicy, e
 	return &out, nil
 }
 
-// UserListParams holds query, header, and body parameters for SilosService.UserList.
+// UserListParams holds query, header, and body parameters for
+// SilosService.UserList.
 type UserListParams struct {
 	Group *uuid.UUID
 	// Maximum number of items returned by a single call
@@ -220,7 +229,7 @@ type UserListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// UserList: List users
+// UserList lists users.
 func (s *SilosService) UserList(ctx context.Context, params UserListParams) (*Page[types.User], error) {
 	reqPath := "/v1/users"
 	query := make(url.Values)
@@ -255,9 +264,10 @@ func (s *SilosService) UserListAll(ctx context.Context, params UserListParams) i
 	})
 }
 
-// UserLogout: Log user out
+// UserLogout logs user out.
 //
-// Silo admins can use this endpoint to log the specified user out by deleting all of their tokens AND sessions. This cannot be undone.
+// Silo admins can use this endpoint to log the specified user out by deleting
+// all of their tokens AND sessions. This cannot be undone.
 func (s *SilosService) UserLogout(ctx context.Context, userID uuid.UUID) error {
 	reqPath := "/v1/users/" + url.PathEscape((userID).String()) + "/logout"
 	var query url.Values
@@ -265,7 +275,8 @@ func (s *SilosService) UserLogout(ctx context.Context, userID uuid.UUID) error {
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers})
 }
 
-// UserSessionListParams holds query, header, and body parameters for SilosService.UserSessionList.
+// UserSessionListParams holds query, header, and body parameters for
+// SilosService.UserSessionList.
 type UserSessionListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -274,7 +285,7 @@ type UserSessionListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// UserSessionList: List user's console sessions
+// UserSessionList lists user's console sessions.
 func (s *SilosService) UserSessionList(ctx context.Context, userID uuid.UUID, params UserSessionListParams) (*Page[types.ConsoleSession], error) {
 	reqPath := "/v1/users/" + url.PathEscape((userID).String()) + "/sessions"
 	query := make(url.Values)
@@ -306,7 +317,8 @@ func (s *SilosService) UserSessionListAll(ctx context.Context, userID uuid.UUID,
 	})
 }
 
-// UserTokenListParams holds query, header, and body parameters for SilosService.UserTokenList.
+// UserTokenListParams holds query, header, and body parameters for
+// SilosService.UserTokenList.
 type UserTokenListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -315,7 +327,7 @@ type UserTokenListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// UserTokenList: List user's access tokens
+// UserTokenList lists user's access tokens.
 func (s *SilosService) UserTokenList(ctx context.Context, userID uuid.UUID, params UserTokenListParams) (*Page[types.DeviceAccessToken], error) {
 	reqPath := "/v1/users/" + url.PathEscape((userID).String()) + "/access-tokens"
 	query := make(url.Values)
@@ -347,7 +359,7 @@ func (s *SilosService) UserTokenListAll(ctx context.Context, userID uuid.UUID, p
 	})
 }
 
-// UserView: Fetch user
+// UserView fetches user.
 func (s *SilosService) UserView(ctx context.Context, userID uuid.UUID) (*types.User, error) {
 	reqPath := "/v1/users/" + url.PathEscape((userID).String())
 	var query url.Values
@@ -359,7 +371,7 @@ func (s *SilosService) UserView(ctx context.Context, userID uuid.UUID) (*types.U
 	return &out, nil
 }
 
-// UtilizationView: Fetch resource utilization for user's current silo
+// UtilizationView fetches resource utilization for user's current silo.
 func (s *SilosService) UtilizationView(ctx context.Context) (*types.Utilization, error) {
 	reqPath := "/v1/utilization"
 	var query url.Values

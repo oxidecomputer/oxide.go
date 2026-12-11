@@ -166,11 +166,11 @@ const (
 
 // UnionDef describes a sum type rendered as a wrapper struct with an unexported sealed interface.
 type UnionDef struct {
-	Encoding       UnionEncoding
-	TagField       string // Discriminant JSON key for UnionTagged (e.g. "type", "kind", "state").
-	InterfaceName  string // Unexported sealed interface name (e.g. "diskBackendVariant").
-	UnknownGoName  string // Forward-compatibility fallback variant struct name.
-	Variants       []*UnionVariant
+	Encoding      UnionEncoding
+	TagField      string // Discriminant JSON key for UnionTagged (e.g. "type", "kind", "state").
+	InterfaceName string // Unexported sealed interface name (e.g. "diskBackendVariant").
+	UnknownGoName string // Forward-compatibility fallback variant struct name.
+	Variants      []*UnionVariant
 }
 
 // UnionVariant describes one case of a UnionDef.

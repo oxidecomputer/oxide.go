@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // SnapshotsService provides access to the "snapshots" Oxide API endpoints.
@@ -16,14 +17,15 @@ type SnapshotsService struct {
 	client *Client
 }
 
-// SnapshotCreateParams holds query, header, and body parameters for SnapshotsService.Create.
+// SnapshotCreateParams holds query, header, and body parameters for
+// SnapshotsService.Create.
 type SnapshotCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.SnapshotCreate
 }
 
-// Create: Create snapshot
+// Create creates snapshot.
 //
 // Creates a point-in-time snapshot from a disk.
 func (s *SnapshotsService) Create(ctx context.Context, params SnapshotCreateParams) (*types.Snapshot, error) {
@@ -38,13 +40,14 @@ func (s *SnapshotsService) Create(ctx context.Context, params SnapshotCreatePara
 	return &out, nil
 }
 
-// SnapshotDeleteParams holds query, header, and body parameters for SnapshotsService.Delete.
+// SnapshotDeleteParams holds query, header, and body parameters for
+// SnapshotsService.Delete.
 type SnapshotDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Delete: Delete snapshot
+// Delete deletes snapshot.
 func (s *SnapshotsService) Delete(ctx context.Context, snapshot types.NameOrID, params SnapshotDeleteParams) error {
 	reqPath := "/v1/snapshots/" + url.PathEscape(formatValue(snapshot))
 	query := make(url.Values)
@@ -55,7 +58,8 @@ func (s *SnapshotsService) Delete(ctx context.Context, snapshot types.NameOrID, 
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SnapshotListParams holds query, header, and body parameters for SnapshotsService.List.
+// SnapshotListParams holds query, header, and body parameters for
+// SnapshotsService.List.
 type SnapshotListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -66,7 +70,7 @@ type SnapshotListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// List: List snapshots
+// List lists snapshots.
 func (s *SnapshotsService) List(ctx context.Context, params SnapshotListParams) (*Page[types.Snapshot], error) {
 	reqPath := "/v1/snapshots"
 	query := make(url.Values)
@@ -101,13 +105,14 @@ func (s *SnapshotsService) ListAll(ctx context.Context, params SnapshotListParam
 	})
 }
 
-// SnapshotViewParams holds query, header, and body parameters for SnapshotsService.View.
+// SnapshotViewParams holds query, header, and body parameters for
+// SnapshotsService.View.
 type SnapshotViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// View: Fetch snapshot
+// View fetches snapshot.
 func (s *SnapshotsService) View(ctx context.Context, snapshot types.NameOrID, params SnapshotViewParams) (*types.Snapshot, error) {
 	reqPath := "/v1/snapshots/" + url.PathEscape(formatValue(snapshot))
 	query := make(url.Values)

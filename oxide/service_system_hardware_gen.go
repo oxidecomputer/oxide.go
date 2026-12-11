@@ -4,20 +4,23 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemHardwareService provides access to the "system/hardware" Oxide API endpoints.
+// SystemHardwareService provides access to the "system/hardware" Oxide API
+// endpoints.
 type SystemHardwareService struct {
 	client *Client
 }
 
-// PhysicalDiskDisableAdoption: Disable adoption of a physical disk for general use
+// PhysicalDiskDisableAdoption disables adoption of a physical disk for general
+// use.
 func (s *SystemHardwareService) PhysicalDiskDisableAdoption(ctx context.Context, physicalDiskAdoptionReqID uuid.UUID) error {
 	reqPath := "/v1/system/hardware/disk-adoption-request/" + url.PathEscape((physicalDiskAdoptionReqID).String())
 	var query url.Values
@@ -25,12 +28,14 @@ func (s *SystemHardwareService) PhysicalDiskDisableAdoption(ctx context.Context,
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// PhysicalDiskEnableAdoptionParams holds query, header, and body parameters for SystemHardwareService.PhysicalDiskEnableAdoption.
+// PhysicalDiskEnableAdoptionParams holds query, header, and body parameters for
+// SystemHardwareService.PhysicalDiskEnableAdoption.
 type PhysicalDiskEnableAdoptionParams struct {
 	Body types.PhysicalDiskManufacturerIdentity
 }
 
-// PhysicalDiskEnableAdoption: Enable adoption of a physical disk for general use
+// PhysicalDiskEnableAdoption enables adoption of a physical disk for general
+// use.
 func (s *SystemHardwareService) PhysicalDiskEnableAdoption(ctx context.Context, params PhysicalDiskEnableAdoptionParams) (*types.PhysicalDiskAdoptionRequest, error) {
 	reqPath := "/v1/system/hardware/disk-adoption-request"
 	var query url.Values
@@ -42,7 +47,8 @@ func (s *SystemHardwareService) PhysicalDiskEnableAdoption(ctx context.Context, 
 	return &out, nil
 }
 
-// PhysicalDiskListParams holds query, header, and body parameters for SystemHardwareService.PhysicalDiskList.
+// PhysicalDiskListParams holds query, header, and body parameters for
+// SystemHardwareService.PhysicalDiskList.
 type PhysicalDiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -51,7 +57,7 @@ type PhysicalDiskListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// PhysicalDiskList: List physical disks
+// PhysicalDiskList lists physical disks.
 func (s *SystemHardwareService) PhysicalDiskList(ctx context.Context, params PhysicalDiskListParams) (*Page[types.PhysicalDisk], error) {
 	reqPath := "/v1/system/hardware/disks"
 	query := make(url.Values)
@@ -83,7 +89,8 @@ func (s *SystemHardwareService) PhysicalDiskListAll(ctx context.Context, params 
 	})
 }
 
-// PhysicalDiskListAdoptionRequestsParams holds query, header, and body parameters for SystemHardwareService.PhysicalDiskListAdoptionRequests.
+// PhysicalDiskListAdoptionRequestsParams holds query, header, and body
+// parameters for SystemHardwareService.PhysicalDiskListAdoptionRequests.
 type PhysicalDiskListAdoptionRequestsParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -92,7 +99,7 @@ type PhysicalDiskListAdoptionRequestsParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// PhysicalDiskListAdoptionRequests: List physical disk adoption requests
+// PhysicalDiskListAdoptionRequests lists physical disk adoption requests.
 func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Context, params PhysicalDiskListAdoptionRequestsParams) (*Page[types.PhysicalDiskAdoptionRequest], error) {
 	reqPath := "/v1/system/hardware/disk-adoption-requests"
 	query := make(url.Values)
@@ -113,7 +120,8 @@ func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Con
 	return &out, nil
 }
 
-// PhysicalDiskListAdoptionRequestsAll returns an iterator over all pages of PhysicalDiskListAdoptionRequests.
+// PhysicalDiskListAdoptionRequestsAll returns an iterator over all pages of
+// PhysicalDiskListAdoptionRequests.
 func (s *SystemHardwareService) PhysicalDiskListAdoptionRequestsAll(ctx context.Context, params PhysicalDiskListAdoptionRequestsParams) iter.Seq2[types.PhysicalDiskAdoptionRequest, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDiskAdoptionRequest], error) {
 		p := params
@@ -124,7 +132,8 @@ func (s *SystemHardwareService) PhysicalDiskListAdoptionRequestsAll(ctx context.
 	})
 }
 
-// PhysicalDiskListUnadoptedParams holds query, header, and body parameters for SystemHardwareService.PhysicalDiskListUnadopted.
+// PhysicalDiskListUnadoptedParams holds query, header, and body parameters for
+// SystemHardwareService.PhysicalDiskListUnadopted.
 type PhysicalDiskListUnadoptedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -132,7 +141,8 @@ type PhysicalDiskListUnadoptedParams struct {
 	PageToken *string
 }
 
-// PhysicalDiskListUnadopted: List physical disks that have not yet been adopted for use
+// PhysicalDiskListUnadopted lists physical disks that have not yet been adopted
+// for use.
 func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, params PhysicalDiskListUnadoptedParams) (*Page[types.UnadoptedPhysicalDisk], error) {
 	reqPath := "/v1/system/hardware/disks-unadopted"
 	query := make(url.Values)
@@ -150,7 +160,8 @@ func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, p
 	return &out, nil
 }
 
-// PhysicalDiskListUnadoptedAll returns an iterator over all pages of PhysicalDiskListUnadopted.
+// PhysicalDiskListUnadoptedAll returns an iterator over all pages of
+// PhysicalDiskListUnadopted.
 func (s *SystemHardwareService) PhysicalDiskListUnadoptedAll(ctx context.Context, params PhysicalDiskListUnadoptedParams) iter.Seq2[types.UnadoptedPhysicalDisk, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.UnadoptedPhysicalDisk], error) {
 		p := params
@@ -161,7 +172,7 @@ func (s *SystemHardwareService) PhysicalDiskListUnadoptedAll(ctx context.Context
 	})
 }
 
-// PhysicalDiskView: Get physical disk
+// PhysicalDiskView gets physical disk.
 func (s *SystemHardwareService) PhysicalDiskView(ctx context.Context, diskID uuid.UUID) (*types.PhysicalDisk, error) {
 	reqPath := "/v1/system/hardware/disks/" + url.PathEscape((diskID).String())
 	var query url.Values
@@ -173,12 +184,13 @@ func (s *SystemHardwareService) PhysicalDiskView(ctx context.Context, diskID uui
 	return &out, nil
 }
 
-// RackAdoptParams holds query, header, and body parameters for SystemHardwareService.RackAdopt.
+// RackAdoptParams holds query, header, and body parameters for
+// SystemHardwareService.RackAdopt.
 type RackAdoptParams struct {
 	Body types.RackToAdopt
 }
 
-// RackAdopt: Add an unadopted rack to the regional cluster
+// RackAdopt adds an unadopted rack to the regional cluster.
 func (s *SystemHardwareService) RackAdopt(ctx context.Context, params RackAdoptParams) (*types.Rack, error) {
 	reqPath := "/v1/system/hardware/racks"
 	var query url.Values
@@ -190,7 +202,8 @@ func (s *SystemHardwareService) RackAdopt(ctx context.Context, params RackAdoptP
 	return &out, nil
 }
 
-// RackListParams holds query, header, and body parameters for SystemHardwareService.RackList.
+// RackListParams holds query, header, and body parameters for
+// SystemHardwareService.RackList.
 type RackListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -199,7 +212,7 @@ type RackListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// RackList: List racks
+// RackList lists racks.
 func (s *SystemHardwareService) RackList(ctx context.Context, params RackListParams) (*Page[types.Rack], error) {
 	reqPath := "/v1/system/hardware/racks"
 	query := make(url.Values)
@@ -231,7 +244,8 @@ func (s *SystemHardwareService) RackListAll(ctx context.Context, params RackList
 	})
 }
 
-// RackListUnadoptedParams holds query, header, and body parameters for SystemHardwareService.RackListUnadopted.
+// RackListUnadoptedParams holds query, header, and body parameters for
+// SystemHardwareService.RackListUnadopted.
 type RackListUnadoptedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -240,9 +254,10 @@ type RackListUnadoptedParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// RackListUnadopted: List unadopted racks
+// RackListUnadopted lists unadopted racks.
 //
-// Lists racks that have joined the underlay network but have not yet been adopted into the regional cluster.
+// Lists racks that have joined the underlay network but have not yet been
+// adopted into the regional cluster.
 func (s *SystemHardwareService) RackListUnadopted(ctx context.Context, params RackListUnadoptedParams) (*Page[types.UnadoptedRack], error) {
 	reqPath := "/v1/system/hardware/racks-unadopted"
 	query := make(url.Values)
@@ -274,7 +289,7 @@ func (s *SystemHardwareService) RackListUnadoptedAll(ctx context.Context, params
 	})
 }
 
-// RackView: Fetch rack
+// RackView fetches rack.
 func (s *SystemHardwareService) RackView(ctx context.Context, rackID uuid.UUID) (*types.Rack, error) {
 	reqPath := "/v1/system/hardware/racks/" + url.PathEscape((rackID).String())
 	var query url.Values
@@ -286,20 +301,38 @@ func (s *SystemHardwareService) RackView(ctx context.Context, rackID uuid.UUID) 
 	return &out, nil
 }
 
-// SledExpungeParams holds query, header, and body parameters for SystemHardwareService.SledExpunge.
+// SledExpungeParams holds query, header, and body parameters for
+// SystemHardwareService.SledExpunge.
 type SledExpungeParams struct {
 	Body types.SledExpungeParams
 }
 
-// SledExpunge: Expunge sled
+// SledExpunge expunges sled.
 //
-// Instructs the system to permanently stop using the specified sled and its physical disks, and to begin recovery. Use this operation if the sled has failed, or if it needs to be removed from the system for some other reason. A sled can be expunged whether or not it has already been physically removed from the rack. Expunging a sled can't be undone. To use the sled again, it must be wiped and added as a new sled.
+// Instructs the system to permanently stop using the specified sled and its
+// physical disks, and to begin recovery. Use this operation if the sled has
+// failed, or if it needs to be removed from the system for some other reason. A
+// sled can be expunged whether or not it has already been physically removed
+// from the rack. Expunging a sled can't be undone. To use the sled again, it
+// must be wiped and added as a new sled.
 //
-// The expunge is carried out asynchronously, through a sled expunge request that this call creates and returns. To follow the request, poll `sled_expunge_request_view` until its state is `done`, `aborted` or `failed`. The request can be aborted with `rack_membership_abort`, but only until the rack membership change that removes the sled starts committing.
+// The expunge is carried out asynchronously, through a sled expunge request
+// that this call creates and returns. To follow the request, poll
+// `sled_expunge_request_view` until its state is `done`, `aborted` or `failed`.
+// The request can be aborted with `rack_membership_abort`, but only until the
+// rack membership change that removes the sled starts committing.
 //
-// Each expunged sled counts as one failure until recovery finishes, so check `expunge_precheck_view` before expunging a sled that may still be working. This operation does not run that check itself. The effects on disks and control plane services are described in the [operator documentation](https://docs.oxide.computer/guides/operator/sled-removal).
+// Each expunged sled counts as one failure until recovery finishes, so check
+// `expunge_precheck_view` before expunging a sled that may still be working.
+// This operation does not run that check itself. The effects on disks and
+// control plane services are described in the [operator
+// documentation](https://docs.oxide.computer/guides/operator/sled-removal).
 //
-// The system imposes a limit on how many storage resources can be expunged at once using this API. This limit assumes that there are no in-progress repairs when the expunge operation happens (see `expunge_precheck_view`). Oxide support may be required to expunge disks with more storage resources or when repairs are ongoing from a previous expungement.
+// The system imposes a limit on how many storage resources can be expunged at
+// once using this API. This limit assumes that there are no in-progress repairs
+// when the expunge operation happens (see `expunge_precheck_view`). Oxide
+// support may be required to expunge disks with more storage resources or when
+// repairs are ongoing from a previous expungement.
 func (s *SystemHardwareService) SledExpunge(ctx context.Context, sledID uuid.UUID, params SledExpungeParams) (*types.SledExpungeResponse, error) {
 	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String()) + "/expunge"
 	var query url.Values
@@ -311,7 +344,8 @@ func (s *SystemHardwareService) SledExpunge(ctx context.Context, sledID uuid.UUI
 	return &out, nil
 }
 
-// SledExpungeRequestListParams holds query, header, and body parameters for SystemHardwareService.SledExpungeRequestList.
+// SledExpungeRequestListParams holds query, header, and body parameters for
+// SystemHardwareService.SledExpungeRequestList.
 type SledExpungeRequestListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -320,7 +354,7 @@ type SledExpungeRequestListParams struct {
 	SortBy    *types.TimeAndIDSortMode
 }
 
-// SledExpungeRequestList: List sled expunge requests
+// SledExpungeRequestList lists sled expunge requests.
 //
 // Requests in every state are listed, oldest first by default.
 func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, params SledExpungeRequestListParams) (*Page[types.SledExpungeRequest], error) {
@@ -343,7 +377,8 @@ func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, para
 	return &out, nil
 }
 
-// SledExpungeRequestListAll returns an iterator over all pages of SledExpungeRequestList.
+// SledExpungeRequestListAll returns an iterator over all pages of
+// SledExpungeRequestList.
 func (s *SystemHardwareService) SledExpungeRequestListAll(ctx context.Context, params SledExpungeRequestListParams) iter.Seq2[types.SledExpungeRequest, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SledExpungeRequest], error) {
 		p := params
@@ -354,7 +389,7 @@ func (s *SystemHardwareService) SledExpungeRequestListAll(ctx context.Context, p
 	})
 }
 
-// SledExpungeRequestView: Fetch sled expunge request
+// SledExpungeRequestView fetches sled expunge request.
 func (s *SystemHardwareService) SledExpungeRequestView(ctx context.Context, sledExpungeRequestID uuid.UUID) (*types.SledExpungeRequest, error) {
 	reqPath := "/v1/system/hardware/sled-expunge-requests/" + url.PathEscape((sledExpungeRequestID).String())
 	var query url.Values
@@ -366,7 +401,8 @@ func (s *SystemHardwareService) SledExpungeRequestView(ctx context.Context, sled
 	return &out, nil
 }
 
-// SledInstanceListParams holds query, header, and body parameters for SystemHardwareService.SledInstanceList.
+// SledInstanceListParams holds query, header, and body parameters for
+// SystemHardwareService.SledInstanceList.
 type SledInstanceListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -375,7 +411,7 @@ type SledInstanceListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// SledInstanceList: List instances running on given sled
+// SledInstanceList lists instances running on given sled.
 func (s *SystemHardwareService) SledInstanceList(ctx context.Context, sledID uuid.UUID, params SledInstanceListParams) (*Page[types.SledInstance], error) {
 	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String()) + "/instances"
 	query := make(url.Values)
@@ -407,7 +443,8 @@ func (s *SystemHardwareService) SledInstanceListAll(ctx context.Context, sledID 
 	})
 }
 
-// SledListParams holds query, header, and body parameters for SystemHardwareService.SledList.
+// SledListParams holds query, header, and body parameters for
+// SystemHardwareService.SledList.
 type SledListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -416,7 +453,7 @@ type SledListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// SledList: List sleds
+// SledList lists sleds.
 func (s *SystemHardwareService) SledList(ctx context.Context, params SledListParams) (*Page[types.Sled], error) {
 	reqPath := "/v1/system/hardware/sleds"
 	query := make(url.Values)
@@ -448,7 +485,8 @@ func (s *SystemHardwareService) SledListAll(ctx context.Context, params SledList
 	})
 }
 
-// SledListUninitializedParams holds query, header, and body parameters for SystemHardwareService.SledListUninitialized.
+// SledListUninitializedParams holds query, header, and body parameters for
+// SystemHardwareService.SledListUninitialized.
 type SledListUninitializedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -456,7 +494,7 @@ type SledListUninitializedParams struct {
 	PageToken *string
 }
 
-// SledListUninitialized: List uninitialized sleds
+// SledListUninitialized lists uninitialized sleds.
 func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, params SledListUninitializedParams) (*Page[types.UninitializedSled], error) {
 	reqPath := "/v1/system/hardware/sleds-uninitialized"
 	query := make(url.Values)
@@ -474,7 +512,8 @@ func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, param
 	return &out, nil
 }
 
-// SledListUninitializedAll returns an iterator over all pages of SledListUninitialized.
+// SledListUninitializedAll returns an iterator over all pages of
+// SledListUninitialized.
 func (s *SystemHardwareService) SledListUninitializedAll(ctx context.Context, params SledListUninitializedParams) iter.Seq2[types.UninitializedSled, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.UninitializedSled], error) {
 		p := params
@@ -485,7 +524,8 @@ func (s *SystemHardwareService) SledListUninitializedAll(ctx context.Context, pa
 	})
 }
 
-// SledPhysicalDiskListParams holds query, header, and body parameters for SystemHardwareService.SledPhysicalDiskList.
+// SledPhysicalDiskListParams holds query, header, and body parameters for
+// SystemHardwareService.SledPhysicalDiskList.
 type SledPhysicalDiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -494,7 +534,7 @@ type SledPhysicalDiskListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// SledPhysicalDiskList: List physical disks attached to sleds
+// SledPhysicalDiskList lists physical disks attached to sleds.
 func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, sledID uuid.UUID, params SledPhysicalDiskListParams) (*Page[types.PhysicalDisk], error) {
 	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String()) + "/disks"
 	query := make(url.Values)
@@ -515,7 +555,8 @@ func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, sledID
 	return &out, nil
 }
 
-// SledPhysicalDiskListAll returns an iterator over all pages of SledPhysicalDiskList.
+// SledPhysicalDiskListAll returns an iterator over all pages of
+// SledPhysicalDiskList.
 func (s *SystemHardwareService) SledPhysicalDiskListAll(ctx context.Context, sledID uuid.UUID, params SledPhysicalDiskListParams) iter.Seq2[types.PhysicalDisk, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDisk], error) {
 		p := params
@@ -526,12 +567,13 @@ func (s *SystemHardwareService) SledPhysicalDiskListAll(ctx context.Context, sle
 	})
 }
 
-// SledSetProvisionPolicyParams holds query, header, and body parameters for SystemHardwareService.SledSetProvisionPolicy.
+// SledSetProvisionPolicyParams holds query, header, and body parameters for
+// SystemHardwareService.SledSetProvisionPolicy.
 type SledSetProvisionPolicyParams struct {
 	Body types.SledProvisionPolicyParams
 }
 
-// SledSetProvisionPolicy: Set sled provision policy
+// SledSetProvisionPolicy sets sled provision policy.
 func (s *SystemHardwareService) SledSetProvisionPolicy(ctx context.Context, sledID uuid.UUID, params SledSetProvisionPolicyParams) (*types.SledProvisionPolicyResponse, error) {
 	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String()) + "/provision-policy"
 	var query url.Values
@@ -543,7 +585,7 @@ func (s *SystemHardwareService) SledSetProvisionPolicy(ctx context.Context, sled
 	return &out, nil
 }
 
-// SledView: Fetch sled
+// SledView fetches sled.
 func (s *SystemHardwareService) SledView(ctx context.Context, sledID uuid.UUID) (*types.Sled, error) {
 	reqPath := "/v1/system/hardware/sleds/" + url.PathEscape((sledID).String())
 	var query url.Values
@@ -555,7 +597,8 @@ func (s *SystemHardwareService) SledView(ctx context.Context, sledID uuid.UUID) 
 	return &out, nil
 }
 
-// SwitchListParams holds query, header, and body parameters for SystemHardwareService.SwitchList.
+// SwitchListParams holds query, header, and body parameters for
+// SystemHardwareService.SwitchList.
 type SwitchListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -564,7 +607,7 @@ type SwitchListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// SwitchList: List switches
+// SwitchList lists switches.
 func (s *SystemHardwareService) SwitchList(ctx context.Context, params SwitchListParams) (*Page[types.Switch], error) {
 	reqPath := "/v1/system/hardware/switches"
 	query := make(url.Values)
@@ -596,7 +639,8 @@ func (s *SystemHardwareService) SwitchListAll(ctx context.Context, params Switch
 	})
 }
 
-// NetworkingSwitchPortApplySettingsParams holds query, header, and body parameters for SystemHardwareService.SwitchPortApplySettings.
+// NetworkingSwitchPortApplySettingsParams holds query, header, and body
+// parameters for SystemHardwareService.SwitchPortApplySettings.
 type NetworkingSwitchPortApplySettingsParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -605,7 +649,7 @@ type NetworkingSwitchPortApplySettingsParams struct {
 	Body       types.SwitchPortApplySettings
 }
 
-// SwitchPortApplySettings: Apply switch port settings
+// SwitchPortApplySettings applies switch port settings.
 func (s *SystemHardwareService) SwitchPortApplySettings(ctx context.Context, port types.Name, params NetworkingSwitchPortApplySettingsParams) error {
 	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/settings"
 	query := make(url.Values)
@@ -615,7 +659,8 @@ func (s *SystemHardwareService) SwitchPortApplySettings(ctx context.Context, por
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// NetworkingSwitchPortClearSettingsParams holds query, header, and body parameters for SystemHardwareService.SwitchPortClearSettings.
+// NetworkingSwitchPortClearSettingsParams holds query, header, and body
+// parameters for SystemHardwareService.SwitchPortClearSettings.
 type NetworkingSwitchPortClearSettingsParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -623,7 +668,7 @@ type NetworkingSwitchPortClearSettingsParams struct {
 	SwitchSlot types.SwitchSlot
 }
 
-// SwitchPortClearSettings: Clear switch port settings
+// SwitchPortClearSettings clears switch port settings.
 func (s *SystemHardwareService) SwitchPortClearSettings(ctx context.Context, port types.Name, params NetworkingSwitchPortClearSettingsParams) error {
 	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/settings"
 	query := make(url.Values)
@@ -633,7 +678,8 @@ func (s *SystemHardwareService) SwitchPortClearSettings(ctx context.Context, por
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// NetworkingSwitchPortListParams holds query, header, and body parameters for SystemHardwareService.SwitchPortList.
+// NetworkingSwitchPortListParams holds query, header, and body parameters for
+// SystemHardwareService.SwitchPortList.
 type NetworkingSwitchPortListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -644,7 +690,7 @@ type NetworkingSwitchPortListParams struct {
 	SwitchPortID *uuid.UUID
 }
 
-// SwitchPortList: List switch ports
+// SwitchPortList lists switch ports.
 func (s *SystemHardwareService) SwitchPortList(ctx context.Context, params NetworkingSwitchPortListParams) (*Page[types.SwitchPort], error) {
 	reqPath := "/v1/system/hardware/switch-port"
 	query := make(url.Values)
@@ -679,7 +725,8 @@ func (s *SystemHardwareService) SwitchPortListAll(ctx context.Context, params Ne
 	})
 }
 
-// NetworkingSwitchPortStatusParams holds query, header, and body parameters for SystemHardwareService.SwitchPortStatus.
+// NetworkingSwitchPortStatusParams holds query, header, and body parameters for
+// SystemHardwareService.SwitchPortStatus.
 type NetworkingSwitchPortStatusParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -687,7 +734,7 @@ type NetworkingSwitchPortStatusParams struct {
 	SwitchSlot types.SwitchSlot
 }
 
-// SwitchPortStatus: Get switch port status
+// SwitchPortStatus gets switch port status.
 func (s *SystemHardwareService) SwitchPortStatus(ctx context.Context, port types.Name, params NetworkingSwitchPortStatusParams) (*types.SwitchLinkState, error) {
 	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/status"
 	query := make(url.Values)
@@ -701,7 +748,7 @@ func (s *SystemHardwareService) SwitchPortStatus(ctx context.Context, port types
 	return &out, nil
 }
 
-// SwitchView: Fetch switch
+// SwitchView fetches switch.
 func (s *SystemHardwareService) SwitchView(ctx context.Context, switchID uuid.UUID) (*types.Switch, error) {
 	reqPath := "/v1/system/hardware/switches/" + url.PathEscape((switchID).String())
 	var query url.Values

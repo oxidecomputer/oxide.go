@@ -40,7 +40,7 @@ func (g *generator) emitServiceFile(svc *ir.Service) (GeneratedFile, error) {
 
 	// Only emit the service struct declaration here if it wasn't emitted as a parent container.
 	if len(svc.Subservices) == 0 {
-		fmt.Fprintf(&buf, "// %s provides access to the %q Oxide API endpoints.\n", svc.GoTypeName, svc.Tag)
+		writeDoc(&buf, "", fmt.Sprintf("%s provides access to the %q Oxide API endpoints.", svc.GoTypeName, svc.Tag))
 		fmt.Fprintf(&buf, "type %s struct {\n", svc.GoTypeName)
 		buf.WriteString("\tclient *Client\n")
 		buf.WriteString("}\n\n")
@@ -56,7 +56,7 @@ func (g *generator) emitServiceFile(svc *ir.Service) (GeneratedFile, error) {
 func (g *generator) emitOperation(buf *bytes.Buffer, svc *ir.Service, op *ir.Operation, imps *importSet) {
 	// 1. Emit Params struct for non-path (query, header, and body) parameters if needed.
 	if op.HasParams {
-		fmt.Fprintf(buf, "// %s holds query, header, and body parameters for %s.%s.\n", op.ParamsTypeName, svc.GoTypeName, op.GoMethodName)
+		writeDoc(buf, "", fmt.Sprintf("%s holds query, header, and body parameters for %s.%s.", op.ParamsTypeName, svc.GoTypeName, op.GoMethodName))
 		fmt.Fprintf(buf, "type %s struct {\n", op.ParamsTypeName)
 		for _, p := range op.Params {
 			if p.Location == ir.ParamPath {
@@ -141,14 +141,13 @@ func (g *generator) emitWebSocketOp(buf *bytes.Buffer, svc *ir.Service, op *ir.O
 		reqCallArgs = append(reqCallArgs, "params")
 	}
 
-	fmt.Fprintf(buf, "// %s builds an authenticated WebSocket upgrade request for %s.\n", reqMethod, op.Path)
+	writeDoc(buf, "", fmt.Sprintf("%s builds an authenticated WebSocket upgrade request for %s.", reqMethod, op.Path))
 	fmt.Fprintf(buf, "func (s *%s) %s(%s) (WebSocketRequest, error) {\n", svc.GoTypeName, reqMethod, strings.Join(reqSigParts, ", "))
 	g.emitPathAndQuery(buf, op, imps)
 	buf.WriteString("\treturn s.client.buildWebSocketRequest(reqPath, query, headers)\n")
 	buf.WriteString("}\n\n")
 
-	g.writeOpDoc(buf, op)
-	fmt.Fprintf(buf, "// Provide a dial callback using any WebSocket library (such as coder/websocket or gorilla/websocket).\n")
+	g.writeOpDoc(buf, op, "Provide a dial callback using any WebSocket library (such as coder/websocket or gorilla/websocket).")
 	sigParts := []string{"ctx context.Context"}
 	sigParts = append(sigParts, reqSigParts...)
 	sigParts = append(sigParts, "dial func(ctx context.Context, req WebSocketRequest) (Conn, error)")
@@ -173,7 +172,7 @@ func (g *generator) emitPaginatorOp(buf *bytes.Buffer, svc *ir.Service, op *ir.O
 	sigParts = append(sigParts, "params "+op.ParamsTypeName)
 	callArgs = append(callArgs, "p")
 
-	fmt.Fprintf(buf, "// %sAll returns an iterator over all pages of %s.\n", op.GoMethodName, op.GoMethodName)
+	writeDoc(buf, "", fmt.Sprintf("%sAll returns an iterator over all pages of %s.", op.GoMethodName, op.GoMethodName))
 	fmt.Fprintf(buf, "func (s *%s) %sAll(%s) iter.Seq2[%s, error] {\n",
 		svc.GoTypeName, op.GoMethodName, strings.Join(sigParts, ", "), itemType)
 	buf.WriteString("\treturn paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[" + itemType + "], error) {\n")
@@ -326,23 +325,50 @@ func (g *generator) emitDoCall(buf *bytes.Buffer, op *ir.Operation, bodyExpr, bo
 	}
 }
 
-func (g *generator) writeOpDoc(buf *bytes.Buffer, op *ir.Operation) {
-	doc := op.Summary
+// writeOpDoc writes an operation's doc comment. The first sentence starts with
+// the method name and turns the imperative OpenAPI summary ("Create instance")
+// into a description ("Create creates instance."), as Go doc comments expect.
+// The OpenAPI description, extra notes, and any deprecation notice follow as
+// separate paragraphs.
+func (g *generator) writeOpDoc(buf *bytes.Buffer, op *ir.Operation, extra ...string) {
+	paragraphs := []string{opDocSentence(op)}
 	if op.Description != "" && op.Description != op.Summary {
-		if doc != "" {
-			doc += "\n\n" + op.Description
-		} else {
-			doc = op.Description
-		}
+		paragraphs = append(paragraphs, op.Description)
 	}
+	paragraphs = append(paragraphs, extra...)
 	if op.Deprecated {
-		if doc != "" {
-			doc += "\n\n"
-		}
-		doc += "Deprecated: this endpoint is marked deprecated in the OpenAPI specification."
+		paragraphs = append(paragraphs, "Deprecated: this endpoint is marked deprecated in the OpenAPI specification.")
 	}
-	if doc != "" {
-		writeDoc(buf, "", op.GoMethodName+": "+doc)
+	writeDoc(buf, "", strings.Join(paragraphs, "\n\n"))
+}
+
+func opDocSentence(op *ir.Operation) string {
+	summary := strings.TrimSpace(op.Summary)
+	verb, rest, _ := strings.Cut(summary, " ")
+	if verb == "" {
+		return fmt.Sprintf("%s calls %s %s.", op.GoMethodName, op.Method, op.Path)
+	}
+	sentence := op.GoMethodName + " " + thirdPerson(strings.ToLower(verb))
+	if rest != "" {
+		sentence += " " + rest
+	}
+	if !strings.HasSuffix(sentence, ".") {
+		sentence += "."
+	}
+	return sentence
+}
+
+// thirdPerson conjugates an imperative English verb ("fetch") into its
+// third-person singular form ("fetches").
+func thirdPerson(verb string) string {
+	switch {
+	case strings.HasSuffix(verb, "s"), strings.HasSuffix(verb, "sh"), strings.HasSuffix(verb, "ch"),
+		strings.HasSuffix(verb, "x"), strings.HasSuffix(verb, "z"):
+		return verb + "es"
+	case len(verb) > 1 && strings.HasSuffix(verb, "y") && !strings.ContainsRune("aeiou", rune(verb[len(verb)-2])):
+		return verb[:len(verb)-1] + "ies"
+	default:
+		return verb + "s"
 	}
 }
 

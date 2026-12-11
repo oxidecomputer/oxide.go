@@ -4,25 +4,29 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemAlertsService provides access to the "system/alerts" Oxide API endpoints.
+// SystemAlertsService provides access to the "system/alerts" Oxide API
+// endpoints.
 type SystemAlertsService struct {
 	client *Client
 }
 
-// AlertClassListParams holds query, header, and body parameters for SystemAlertsService.ClassList.
+// AlertClassListParams holds query, header, and body parameters for
+// SystemAlertsService.ClassList.
 type AlertClassListParams struct {
 	// An optional glob pattern for filtering alert class names.
 	//
-	// If provided, only alert classes which match this glob pattern will be included in the response.
+	// If provided, only alert classes which match this glob pattern will be
+	// included in the response.
 	Filter *types.AlertSubscription
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -30,7 +34,7 @@ type AlertClassListParams struct {
 	PageToken *string
 }
 
-// ClassList: List alert classes
+// ClassList lists alert classes.
 func (s *SystemAlertsService) ClassList(ctx context.Context, params AlertClassListParams) (*Page[types.AlertClass], error) {
 	reqPath := "/v1/alert-classes"
 	query := make(url.Values)
@@ -62,17 +66,25 @@ func (s *SystemAlertsService) ClassListAll(ctx context.Context, params AlertClas
 	})
 }
 
-// AlertDeliveryListParams holds query, header, and body parameters for SystemAlertsService.DeliveryList.
+// AlertDeliveryListParams holds query, header, and body parameters for
+// SystemAlertsService.DeliveryList.
 type AlertDeliveryListParams struct {
 	// If true, include deliveries which have succeeded.
 	//
-	// If any of the "pending", "failed", or "delivered" query parameters are set to true, only deliveries matching those state(s) will be included in the response. If NO state filter parameters are set, then all deliveries are included.
+	// If any of the "pending", "failed", or "delivered" query parameters are set
+	// to true, only deliveries matching those state(s) will be included in the
+	// response. If NO state filter parameters are set, then all deliveries are
+	// included.
 	Delivered *bool
 	// If true, include deliveries which have failed permanently.
 	//
-	// If any of the "pending", "failed", or "delivered" query parameters are set to true, only deliveries matching those state(s) will be included in the response. If NO state filter parameters are set, then all deliveries are included.
+	// If any of the "pending", "failed", or "delivered" query parameters are set
+	// to true, only deliveries matching those state(s) will be included in the
+	// response. If NO state filter parameters are set, then all deliveries are
+	// included.
 	//
-	// A delivery fails permanently when the retry limit of three total attempts is reached without a successful delivery.
+	// A delivery fails permanently when the retry limit of three total attempts is
+	// reached without a successful delivery.
 	Failed *bool
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -80,16 +92,24 @@ type AlertDeliveryListParams struct {
 	PageToken *string
 	// If true, include deliveries which are currently in progress.
 	//
-	// If any of the "pending", "failed", or "delivered" query parameters are set to true, only deliveries matching those state(s) will be included in the response. If NO state filter parameters are set, then all deliveries are included.
+	// If any of the "pending", "failed", or "delivered" query parameters are set
+	// to true, only deliveries matching those state(s) will be included in the
+	// response. If NO state filter parameters are set, then all deliveries are
+	// included.
 	//
-	// A delivery is considered "pending" if it has not yet been sent at all, or if a delivery attempt has failed but the delivery has retries remaining.
+	// A delivery is considered "pending" if it has not yet been sent at all, or if
+	// a delivery attempt has failed but the delivery has retries remaining.
 	Pending *bool
 	SortBy  *types.TimeAndIDSortMode
 }
 
-// DeliveryList: List delivery attempts to alert receiver
+// DeliveryList lists delivery attempts to alert receiver.
 //
-// Optional query parameters to this endpoint may be used to filter deliveries by state. If none of the `failed`, `pending` or `delivered` query parameters are present, all deliveries are returned. If one or more of these parameters are provided, only those which are set to "true" are included in the response.
+// Optional query parameters to this endpoint may be used to filter deliveries
+// by state. If none of the `failed`, `pending` or `delivered` query parameters
+// are present, all deliveries are returned. If one or more of these parameters
+// are provided, only those which are set to "true" are included in the
+// response.
 func (s *SystemAlertsService) DeliveryList(ctx context.Context, receiver types.NameOrID, params AlertDeliveryListParams) (*Page[types.AlertDelivery], error) {
 	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver)) + "/deliveries"
 	query := make(url.Values)
@@ -130,13 +150,14 @@ func (s *SystemAlertsService) DeliveryListAll(ctx context.Context, receiver type
 	})
 }
 
-// AlertDeliveryResendParams holds query, header, and body parameters for SystemAlertsService.DeliveryResend.
+// AlertDeliveryResendParams holds query, header, and body parameters for
+// SystemAlertsService.DeliveryResend.
 type AlertDeliveryResendParams struct {
 	// The name or ID of the webhook receiver.
 	Receiver types.NameOrID
 }
 
-// DeliveryResend: Request re-delivery of alert
+// DeliveryResend requests re-delivery of alert.
 func (s *SystemAlertsService) DeliveryResend(ctx context.Context, alertID uuid.UUID, params AlertDeliveryResendParams) (*types.AlertDeliveryID, error) {
 	reqPath := "/v1/alerts/" + url.PathEscape((alertID).String()) + "/resend"
 	query := make(url.Values)
@@ -149,17 +170,22 @@ func (s *SystemAlertsService) DeliveryResend(ctx context.Context, alertID uuid.U
 	return &out, nil
 }
 
-// AlertListParams holds query, header, and body parameters for SystemAlertsService.List.
+// AlertListParams holds query, header, and body parameters for
+// SystemAlertsService.List.
 type AlertListParams struct {
 	// Optional alert class or glob pattern used to filter alerts.
 	//
-	// If this is included, only alerts with the specified class or matching the glob pattern (as appropriate) will be returned. Otherwise, alerts of all classes will be returned.
+	// If this is included, only alerts with the specified class or matching the
+	// glob pattern (as appropriate) will be returned. Otherwise, alerts of all
+	// classes will be returned.
 	//
-	// See the guide-level documentation on alerts for details on alert classes and alert class glob patterns.
+	// See the guide-level documentation on alerts for details on alert classes and
+	// alert class glob patterns.
 	AlertClass *types.AlertSubscription
 	// Inclusive upper bound on the alert creation time
 	//
-	// If this is included, only alerts created at or before this time will be returned.
+	// If this is included, only alerts created at or before this time will be
+	// returned.
 	EndTime *time.Time
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -168,13 +194,15 @@ type AlertListParams struct {
 	SortBy    *types.TimeAndIDSortMode
 	// Inclusive lower bound on the alert creation time.
 	//
-	// If this is included, only alerts created at or after this time will be returned.
+	// If this is included, only alerts created at or after this time will be
+	// returned.
 	StartTime *time.Time
 }
 
-// List: List alerts
+// List lists alerts.
 //
-// Alerts may be filtered by alert class or alert class glob and by an inclusive creation time range.
+// Alerts may be filtered by alert class or alert class glob and by an inclusive
+// creation time range.
 func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) (*Page[types.Alert], error) {
 	reqPath := "/v1/alerts"
 	query := make(url.Values)
@@ -215,7 +243,7 @@ func (s *SystemAlertsService) ListAll(ctx context.Context, params AlertListParam
 	})
 }
 
-// ReceiverDelete: Delete alert receiver
+// ReceiverDelete deletes alert receiver.
 func (s *SystemAlertsService) ReceiverDelete(ctx context.Context, receiver types.NameOrID) error {
 	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver))
 	var query url.Values
@@ -223,7 +251,8 @@ func (s *SystemAlertsService) ReceiverDelete(ctx context.Context, receiver types
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// AlertReceiverListParams holds query, header, and body parameters for SystemAlertsService.ReceiverList.
+// AlertReceiverListParams holds query, header, and body parameters for
+// SystemAlertsService.ReceiverList.
 type AlertReceiverListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -232,7 +261,7 @@ type AlertReceiverListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// ReceiverList: List alert receivers
+// ReceiverList lists alert receivers.
 func (s *SystemAlertsService) ReceiverList(ctx context.Context, params AlertReceiverListParams) (*Page[types.AlertReceiver], error) {
 	reqPath := "/v1/alert-receivers"
 	query := make(url.Values)
@@ -264,21 +293,35 @@ func (s *SystemAlertsService) ReceiverListAll(ctx context.Context, params AlertR
 	})
 }
 
-// AlertReceiverProbeParams holds query, header, and body parameters for SystemAlertsService.ReceiverProbe.
+// AlertReceiverProbeParams holds query, header, and body parameters for
+// SystemAlertsService.ReceiverProbe.
 type AlertReceiverProbeParams struct {
-	// If true, resend all events that have not been delivered successfully if the probe request succeeds.
+	// If true, resend all events that have not been delivered successfully if the
+	// probe request succeeds.
 	Resend *bool
 }
 
-// ReceiverProbe: Send liveness probe to alert receiver
+// ReceiverProbe sends liveness probe to alert receiver.
 //
-// This endpoint synchronously sends a liveness probe to the selected alert receiver. The response message describes the outcome of the probe: either the successful response (as appropriate), or indication of why the probe failed.
+// This endpoint synchronously sends a liveness probe to the selected alert
+// receiver. The response message describes the outcome of the probe: either the
+// successful response (as appropriate), or indication of why the probe failed.
 //
-// The result of the probe is represented as an `AlertDelivery` model. Details relating to the status of the probe depend on the alert delivery mechanism, and are included in the `AlertDeliveryAttempts` model. For example, webhook receiver liveness probes include the HTTP status code returned by the receiver endpoint.
+// The result of the probe is represented as an `AlertDelivery` model. Details
+// relating to the status of the probe depend on the alert delivery mechanism,
+// and are included in the `AlertDeliveryAttempts` model. For example, webhook
+// receiver liveness probes include the HTTP status code returned by the
+// receiver endpoint.
 //
-// Note that the response status is `200 OK` as long as a probe request was able to be sent to the receiver endpoint. If an HTTP-based receiver, such as a webhook, responds to the another status code, including an error, this will be indicated by the response body, *not* the status of the response.
+// Note that the response status is `200 OK` as long as a probe request was able
+// to be sent to the receiver endpoint. If an HTTP-based receiver, such as a
+// webhook, responds to the another status code, including an error, this will
+// be indicated by the response body, *not* the status of the response.
 //
-// The `resend` query parameter can be used to request re-delivery of failed events if the liveness probe succeeds. If it is set to true and the liveness probe succeeds, any alerts for which delivery to this receiver has failed will be queued for re-delivery.
+// The `resend` query parameter can be used to request re-delivery of failed
+// events if the liveness probe succeeds. If it is set to true and the liveness
+// probe succeeds, any alerts for which delivery to this receiver has failed
+// will be queued for re-delivery.
 func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, receiver types.NameOrID, params AlertReceiverProbeParams) (*types.AlertProbeResult, error) {
 	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver)) + "/probe"
 	query := make(url.Values)
@@ -293,12 +336,13 @@ func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, receiver types.
 	return &out, nil
 }
 
-// AlertReceiverSubscriptionAddParams holds query, header, and body parameters for SystemAlertsService.ReceiverSubscriptionAdd.
+// AlertReceiverSubscriptionAddParams holds query, header, and body parameters
+// for SystemAlertsService.ReceiverSubscriptionAdd.
 type AlertReceiverSubscriptionAddParams struct {
 	Body types.AlertSubscriptionCreate
 }
 
-// ReceiverSubscriptionAdd: Add alert receiver subscription
+// ReceiverSubscriptionAdd adds alert receiver subscription.
 func (s *SystemAlertsService) ReceiverSubscriptionAdd(ctx context.Context, receiver types.NameOrID, params AlertReceiverSubscriptionAddParams) (*types.AlertSubscriptionCreated, error) {
 	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver)) + "/subscriptions"
 	var query url.Values
@@ -310,7 +354,7 @@ func (s *SystemAlertsService) ReceiverSubscriptionAdd(ctx context.Context, recei
 	return &out, nil
 }
 
-// ReceiverSubscriptionRemove: Remove alert receiver subscription
+// ReceiverSubscriptionRemove removes alert receiver subscription.
 func (s *SystemAlertsService) ReceiverSubscriptionRemove(ctx context.Context, receiver types.NameOrID, subscription types.AlertSubscription) error {
 	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver)) + "/subscriptions/" + url.PathEscape(formatValue(subscription))
 	var query url.Values
@@ -318,7 +362,7 @@ func (s *SystemAlertsService) ReceiverSubscriptionRemove(ctx context.Context, re
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// ReceiverView: Fetch alert receiver
+// ReceiverView fetches alert receiver.
 func (s *SystemAlertsService) ReceiverView(ctx context.Context, receiver types.NameOrID) (*types.AlertReceiver, error) {
 	reqPath := "/v1/alert-receivers/" + url.PathEscape(formatValue(receiver))
 	var query url.Values
@@ -330,7 +374,7 @@ func (s *SystemAlertsService) ReceiverView(ctx context.Context, receiver types.N
 	return &out, nil
 }
 
-// View: Fetch alert
+// View fetches alert.
 func (s *SystemAlertsService) View(ctx context.Context, alertID uuid.UUID) (*types.Alert, error) {
 	reqPath := "/v1/alerts/" + url.PathEscape((alertID).String())
 	var query url.Values
@@ -342,12 +386,13 @@ func (s *SystemAlertsService) View(ctx context.Context, alertID uuid.UUID) (*typ
 	return &out, nil
 }
 
-// WebhookReceiverCreateParams holds query, header, and body parameters for SystemAlertsService.WebhookReceiverCreate.
+// WebhookReceiverCreateParams holds query, header, and body parameters for
+// SystemAlertsService.WebhookReceiverCreate.
 type WebhookReceiverCreateParams struct {
 	Body types.WebhookCreate
 }
 
-// WebhookReceiverCreate: Create webhook receiver
+// WebhookReceiverCreate creates webhook receiver.
 func (s *SystemAlertsService) WebhookReceiverCreate(ctx context.Context, params WebhookReceiverCreateParams) (*types.WebhookReceiver, error) {
 	reqPath := "/v1/webhook-receivers"
 	var query url.Values
@@ -359,14 +404,17 @@ func (s *SystemAlertsService) WebhookReceiverCreate(ctx context.Context, params 
 	return &out, nil
 }
 
-// WebhookReceiverUpdateParams holds query, header, and body parameters for SystemAlertsService.WebhookReceiverUpdate.
+// WebhookReceiverUpdateParams holds query, header, and body parameters for
+// SystemAlertsService.WebhookReceiverUpdate.
 type WebhookReceiverUpdateParams struct {
 	Body types.WebhookReceiverUpdate
 }
 
-// WebhookReceiverUpdate: Update webhook receiver
+// WebhookReceiverUpdate updates webhook receiver.
 //
-// Note that receiver secrets are NOT added or removed using this endpoint. Instead, use the `/v1/webhooks/{secrets}/?receiver={receiver}` endpoint to add and remove secrets.
+// Note that receiver secrets are NOT added or removed using this endpoint.
+// Instead, use the `/v1/webhooks/{secrets}/?receiver={receiver}` endpoint to
+// add and remove secrets.
 func (s *SystemAlertsService) WebhookReceiverUpdate(ctx context.Context, receiver types.NameOrID, params WebhookReceiverUpdateParams) error {
 	reqPath := "/v1/webhook-receivers/" + url.PathEscape(formatValue(receiver))
 	var query url.Values
@@ -374,14 +422,15 @@ func (s *SystemAlertsService) WebhookReceiverUpdate(ctx context.Context, receive
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// WebhookSecretsAddParams holds query, header, and body parameters for SystemAlertsService.WebhookSecretsAdd.
+// WebhookSecretsAddParams holds query, header, and body parameters for
+// SystemAlertsService.WebhookSecretsAdd.
 type WebhookSecretsAddParams struct {
 	// The name or ID of the webhook receiver.
 	Receiver types.NameOrID
 	Body     types.WebhookSecretCreate
 }
 
-// WebhookSecretsAdd: Add secret to webhook receiver
+// WebhookSecretsAdd adds secret to webhook receiver.
 func (s *SystemAlertsService) WebhookSecretsAdd(ctx context.Context, params WebhookSecretsAddParams) (*types.WebhookSecret, error) {
 	reqPath := "/v1/webhook-secrets"
 	query := make(url.Values)
@@ -394,7 +443,7 @@ func (s *SystemAlertsService) WebhookSecretsAdd(ctx context.Context, params Webh
 	return &out, nil
 }
 
-// WebhookSecretsDelete: Remove secret from webhook receiver
+// WebhookSecretsDelete removes secret from webhook receiver.
 func (s *SystemAlertsService) WebhookSecretsDelete(ctx context.Context, secretID uuid.UUID) error {
 	reqPath := "/v1/webhook-secrets/" + url.PathEscape((secretID).String())
 	var query url.Values
@@ -402,13 +451,14 @@ func (s *SystemAlertsService) WebhookSecretsDelete(ctx context.Context, secretID
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// WebhookSecretsListParams holds query, header, and body parameters for SystemAlertsService.WebhookSecretsList.
+// WebhookSecretsListParams holds query, header, and body parameters for
+// SystemAlertsService.WebhookSecretsList.
 type WebhookSecretsListParams struct {
 	// The name or ID of the webhook receiver.
 	Receiver types.NameOrID
 }
 
-// WebhookSecretsList: List webhook receiver secret IDs
+// WebhookSecretsList lists webhook receiver secret IDs.
 func (s *SystemAlertsService) WebhookSecretsList(ctx context.Context, params WebhookSecretsListParams) (*types.WebhookSecrets, error) {
 	reqPath := "/v1/webhook-secrets"
 	query := make(url.Values)

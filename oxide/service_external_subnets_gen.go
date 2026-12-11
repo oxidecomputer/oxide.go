@@ -4,26 +4,29 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// ExternalSubnetsService provides access to the "external-subnets" Oxide API endpoints.
+// ExternalSubnetsService provides access to the "external-subnets" Oxide API
+// endpoints.
 type ExternalSubnetsService struct {
 	client *Client
 }
 
-// ExternalSubnetAttachParams holds query, header, and body parameters for ExternalSubnetsService.Attach.
+// ExternalSubnetAttachParams holds query, header, and body parameters for
+// ExternalSubnetsService.Attach.
 type ExternalSubnetAttachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.ExternalSubnetAttach
 }
 
-// Attach: Attach external subnet to instance
+// Attach attaches external subnet to instance.
 func (s *ExternalSubnetsService) Attach(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetAttachParams) (*types.ExternalSubnet, error) {
 	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet)) + "/attach"
 	query := make(url.Values)
@@ -38,14 +41,15 @@ func (s *ExternalSubnetsService) Attach(ctx context.Context, externalSubnet type
 	return &out, nil
 }
 
-// ExternalSubnetCreateParams holds query, header, and body parameters for ExternalSubnetsService.Create.
+// ExternalSubnetCreateParams holds query, header, and body parameters for
+// ExternalSubnetsService.Create.
 type ExternalSubnetCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.ExternalSubnetCreate
 }
 
-// Create: Create external subnet
+// Create creates external subnet.
 func (s *ExternalSubnetsService) Create(ctx context.Context, params ExternalSubnetCreateParams) (*types.ExternalSubnet, error) {
 	reqPath := "/v1/external-subnets"
 	query := make(url.Values)
@@ -58,13 +62,14 @@ func (s *ExternalSubnetsService) Create(ctx context.Context, params ExternalSubn
 	return &out, nil
 }
 
-// ExternalSubnetDeleteParams holds query, header, and body parameters for ExternalSubnetsService.Delete.
+// ExternalSubnetDeleteParams holds query, header, and body parameters for
+// ExternalSubnetsService.Delete.
 type ExternalSubnetDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Delete: Delete external subnet
+// Delete deletes external subnet.
 func (s *ExternalSubnetsService) Delete(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetDeleteParams) error {
 	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet))
 	query := make(url.Values)
@@ -75,13 +80,14 @@ func (s *ExternalSubnetsService) Delete(ctx context.Context, externalSubnet type
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// ExternalSubnetDetachParams holds query, header, and body parameters for ExternalSubnetsService.Detach.
+// ExternalSubnetDetachParams holds query, header, and body parameters for
+// ExternalSubnetsService.Detach.
 type ExternalSubnetDetachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Detach: Detach external subnet from instance
+// Detach detaches external subnet from instance.
 func (s *ExternalSubnetsService) Detach(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetDetachParams) (*types.ExternalSubnet, error) {
 	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet)) + "/detach"
 	query := make(url.Values)
@@ -96,7 +102,8 @@ func (s *ExternalSubnetsService) Detach(ctx context.Context, externalSubnet type
 	return &out, nil
 }
 
-// ExternalSubnetListParams holds query, header, and body parameters for ExternalSubnetsService.List.
+// ExternalSubnetListParams holds query, header, and body parameters for
+// ExternalSubnetsService.List.
 type ExternalSubnetListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -107,7 +114,7 @@ type ExternalSubnetListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// List: List external subnets
+// List lists external subnets.
 func (s *ExternalSubnetsService) List(ctx context.Context, params ExternalSubnetListParams) (*Page[types.ExternalSubnet], error) {
 	reqPath := "/v1/external-subnets"
 	query := make(url.Values)
@@ -142,14 +149,15 @@ func (s *ExternalSubnetsService) ListAll(ctx context.Context, params ExternalSub
 	})
 }
 
-// ExternalSubnetUpdateParams holds query, header, and body parameters for ExternalSubnetsService.Update.
+// ExternalSubnetUpdateParams holds query, header, and body parameters for
+// ExternalSubnetsService.Update.
 type ExternalSubnetUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.ExternalSubnetUpdate
 }
 
-// Update: Update external subnet
+// Update updates external subnet.
 func (s *ExternalSubnetsService) Update(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetUpdateParams) (*types.ExternalSubnet, error) {
 	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet))
 	query := make(url.Values)
@@ -164,13 +172,14 @@ func (s *ExternalSubnetsService) Update(ctx context.Context, externalSubnet type
 	return &out, nil
 }
 
-// ExternalSubnetViewParams holds query, header, and body parameters for ExternalSubnetsService.View.
+// ExternalSubnetViewParams holds query, header, and body parameters for
+// ExternalSubnetsService.View.
 type ExternalSubnetViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// View: Fetch external subnet
+// View fetches external subnet.
 func (s *ExternalSubnetsService) View(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetViewParams) (*types.ExternalSubnet, error) {
 	reqPath := "/v1/external-subnets/" + url.PathEscape(formatValue(externalSubnet))
 	query := make(url.Values)

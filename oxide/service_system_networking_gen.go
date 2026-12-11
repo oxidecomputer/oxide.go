@@ -4,21 +4,24 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"strconv"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemNetworkingService provides access to the "system/networking" Oxide API endpoints.
+// SystemNetworkingService provides access to the "system/networking" Oxide API
+// endpoints.
 type SystemNetworkingService struct {
 	client *Client
 }
 
-// NetworkingAddressLotBlockListParams holds query, header, and body parameters for SystemNetworkingService.AddressLotBlockList.
+// NetworkingAddressLotBlockListParams holds query, header, and body parameters
+// for SystemNetworkingService.AddressLotBlockList.
 type NetworkingAddressLotBlockListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -27,7 +30,7 @@ type NetworkingAddressLotBlockListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// AddressLotBlockList: List blocks in address lot
+// AddressLotBlockList lists blocks in address lot.
 func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, addressLot types.NameOrID, params NetworkingAddressLotBlockListParams) (*Page[types.AddressLotBlock], error) {
 	reqPath := "/v1/system/networking/address-lot/" + url.PathEscape(formatValue(addressLot)) + "/blocks"
 	query := make(url.Values)
@@ -48,7 +51,8 @@ func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, addre
 	return &out, nil
 }
 
-// AddressLotBlockListAll returns an iterator over all pages of AddressLotBlockList.
+// AddressLotBlockListAll returns an iterator over all pages of
+// AddressLotBlockList.
 func (s *SystemNetworkingService) AddressLotBlockListAll(ctx context.Context, addressLot types.NameOrID, params NetworkingAddressLotBlockListParams) iter.Seq2[types.AddressLotBlock, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AddressLotBlock], error) {
 		p := params
@@ -59,12 +63,13 @@ func (s *SystemNetworkingService) AddressLotBlockListAll(ctx context.Context, ad
 	})
 }
 
-// NetworkingAddressLotCreateParams holds query, header, and body parameters for SystemNetworkingService.AddressLotCreate.
+// NetworkingAddressLotCreateParams holds query, header, and body parameters for
+// SystemNetworkingService.AddressLotCreate.
 type NetworkingAddressLotCreateParams struct {
 	Body types.AddressLotCreate
 }
 
-// AddressLotCreate: Create address lot
+// AddressLotCreate creates address lot.
 func (s *SystemNetworkingService) AddressLotCreate(ctx context.Context, params NetworkingAddressLotCreateParams) (*types.AddressLotCreateResponse, error) {
 	reqPath := "/v1/system/networking/address-lot"
 	var query url.Values
@@ -76,7 +81,7 @@ func (s *SystemNetworkingService) AddressLotCreate(ctx context.Context, params N
 	return &out, nil
 }
 
-// AddressLotDelete: Delete address lot
+// AddressLotDelete deletes address lot.
 func (s *SystemNetworkingService) AddressLotDelete(ctx context.Context, addressLot types.NameOrID) error {
 	reqPath := "/v1/system/networking/address-lot/" + url.PathEscape(formatValue(addressLot))
 	var query url.Values
@@ -84,7 +89,8 @@ func (s *SystemNetworkingService) AddressLotDelete(ctx context.Context, addressL
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// NetworkingAddressLotListParams holds query, header, and body parameters for SystemNetworkingService.AddressLotList.
+// NetworkingAddressLotListParams holds query, header, and body parameters for
+// SystemNetworkingService.AddressLotList.
 type NetworkingAddressLotListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -93,7 +99,7 @@ type NetworkingAddressLotListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// AddressLotList: List address lots
+// AddressLotList lists address lots.
 func (s *SystemNetworkingService) AddressLotList(ctx context.Context, params NetworkingAddressLotListParams) (*Page[types.AddressLot], error) {
 	reqPath := "/v1/system/networking/address-lot"
 	query := make(url.Values)
@@ -125,7 +131,7 @@ func (s *SystemNetworkingService) AddressLotListAll(ctx context.Context, params 
 	})
 }
 
-// AddressLotView: Fetch address lot
+// AddressLotView fetches address lot.
 func (s *SystemNetworkingService) AddressLotView(ctx context.Context, addressLot types.NameOrID) (*types.AddressLotViewResponse, error) {
 	reqPath := "/v1/system/networking/address-lot/" + url.PathEscape(formatValue(addressLot))
 	var query url.Values
@@ -137,12 +143,13 @@ func (s *SystemNetworkingService) AddressLotView(ctx context.Context, addressLot
 	return &out, nil
 }
 
-// NetworkingAllowListUpdateParams holds query, header, and body parameters for SystemNetworkingService.AllowListUpdate.
+// NetworkingAllowListUpdateParams holds query, header, and body parameters for
+// SystemNetworkingService.AllowListUpdate.
 type NetworkingAllowListUpdateParams struct {
 	Body types.AllowListUpdate
 }
 
-// AllowListUpdate: Update user-facing services IP allowlist
+// AllowListUpdate updates user-facing services IP allowlist.
 func (s *SystemNetworkingService) AllowListUpdate(ctx context.Context, params NetworkingAllowListUpdateParams) (*types.AllowList, error) {
 	reqPath := "/v1/system/networking/allow-list"
 	var query url.Values
@@ -154,7 +161,7 @@ func (s *SystemNetworkingService) AllowListUpdate(ctx context.Context, params Ne
 	return &out, nil
 }
 
-// AllowListView: Get user-facing services IP allowlist
+// AllowListView gets user-facing services IP allowlist.
 func (s *SystemNetworkingService) AllowListView(ctx context.Context) (*types.AllowList, error) {
 	reqPath := "/v1/system/networking/allow-list"
 	var query url.Values
@@ -166,12 +173,13 @@ func (s *SystemNetworkingService) AllowListView(ctx context.Context) (*types.All
 	return &out, nil
 }
 
-// NetworkingBFDDisableParams holds query, header, and body parameters for SystemNetworkingService.BFDDisable.
+// NetworkingBFDDisableParams holds query, header, and body parameters for
+// SystemNetworkingService.BFDDisable.
 type NetworkingBFDDisableParams struct {
 	Body types.BFDSessionDisable
 }
 
-// BFDDisable: Disable BFD session
+// BFDDisable disables BFD session.
 func (s *SystemNetworkingService) BFDDisable(ctx context.Context, params NetworkingBFDDisableParams) error {
 	reqPath := "/v1/system/networking/bfd-disable"
 	var query url.Values
@@ -179,12 +187,13 @@ func (s *SystemNetworkingService) BFDDisable(ctx context.Context, params Network
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// NetworkingBFDEnableParams holds query, header, and body parameters for SystemNetworkingService.BFDEnable.
+// NetworkingBFDEnableParams holds query, header, and body parameters for
+// SystemNetworkingService.BFDEnable.
 type NetworkingBFDEnableParams struct {
 	Body types.BFDSessionEnable
 }
 
-// BFDEnable: Enable BFD session
+// BFDEnable enables BFD session.
 func (s *SystemNetworkingService) BFDEnable(ctx context.Context, params NetworkingBFDEnableParams) error {
 	reqPath := "/v1/system/networking/bfd-enable"
 	var query url.Values
@@ -192,7 +201,7 @@ func (s *SystemNetworkingService) BFDEnable(ctx context.Context, params Networki
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// BFDStatus: Get BFD status
+// BFDStatus gets BFD status.
 func (s *SystemNetworkingService) BFDStatus(ctx context.Context) ([]types.BFDStatus, error) {
 	reqPath := "/v1/system/networking/bfd-status"
 	var query url.Values
@@ -204,7 +213,7 @@ func (s *SystemNetworkingService) BFDStatus(ctx context.Context) ([]types.BFDSta
 	return out, nil
 }
 
-// BGPAnnounceSetDelete: Delete BGP announce set
+// BGPAnnounceSetDelete deletes BGP announce set.
 func (s *SystemNetworkingService) BGPAnnounceSetDelete(ctx context.Context, announceSet types.NameOrID) error {
 	reqPath := "/v1/system/networking/bgp-announce-set/" + url.PathEscape(formatValue(announceSet))
 	var query url.Values
@@ -212,7 +221,8 @@ func (s *SystemNetworkingService) BGPAnnounceSetDelete(ctx context.Context, anno
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// NetworkingBGPAnnounceSetListParams holds query, header, and body parameters for SystemNetworkingService.BGPAnnounceSetList.
+// NetworkingBGPAnnounceSetListParams holds query, header, and body parameters
+// for SystemNetworkingService.BGPAnnounceSetList.
 type NetworkingBGPAnnounceSetListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -221,7 +231,7 @@ type NetworkingBGPAnnounceSetListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// BGPAnnounceSetList: List BGP announce sets
+// BGPAnnounceSetList lists BGP announce sets.
 func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params NetworkingBGPAnnounceSetListParams) ([]types.BGPAnnounceSet, error) {
 	reqPath := "/v1/system/networking/bgp-announce-set"
 	query := make(url.Values)
@@ -242,14 +252,16 @@ func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params
 	return out, nil
 }
 
-// NetworkingBGPAnnounceSetUpdateParams holds query, header, and body parameters for SystemNetworkingService.BGPAnnounceSetUpdate.
+// NetworkingBGPAnnounceSetUpdateParams holds query, header, and body parameters
+// for SystemNetworkingService.BGPAnnounceSetUpdate.
 type NetworkingBGPAnnounceSetUpdateParams struct {
 	Body types.BGPAnnounceSetCreate
 }
 
-// BGPAnnounceSetUpdate: Update BGP announce set
+// BGPAnnounceSetUpdate updates BGP announce set.
 //
-// If the announce set exists, this endpoint replaces the existing announce set with the one specified.
+// If the announce set exists, this endpoint replaces the existing announce set
+// with the one specified.
 func (s *SystemNetworkingService) BGPAnnounceSetUpdate(ctx context.Context, params NetworkingBGPAnnounceSetUpdateParams) (*types.BGPAnnounceSet, error) {
 	reqPath := "/v1/system/networking/bgp-announce-set"
 	var query url.Values
@@ -261,7 +273,7 @@ func (s *SystemNetworkingService) BGPAnnounceSetUpdate(ctx context.Context, para
 	return &out, nil
 }
 
-// BGPAnnouncementList: Get originated routes for a specified BGP announce set
+// BGPAnnouncementList gets originated routes for a specified BGP announce set.
 func (s *SystemNetworkingService) BGPAnnouncementList(ctx context.Context, announceSet types.NameOrID) ([]types.BGPAnnouncement, error) {
 	reqPath := "/v1/system/networking/bgp-announce-set/" + url.PathEscape(formatValue(announceSet)) + "/announcement"
 	var query url.Values
@@ -273,12 +285,13 @@ func (s *SystemNetworkingService) BGPAnnouncementList(ctx context.Context, annou
 	return out, nil
 }
 
-// NetworkingBGPConfigCreateParams holds query, header, and body parameters for SystemNetworkingService.BGPConfigCreate.
+// NetworkingBGPConfigCreateParams holds query, header, and body parameters for
+// SystemNetworkingService.BGPConfigCreate.
 type NetworkingBGPConfigCreateParams struct {
 	Body types.BGPConfigCreate
 }
 
-// BGPConfigCreate: Create BGP configuration
+// BGPConfigCreate creates BGP configuration.
 func (s *SystemNetworkingService) BGPConfigCreate(ctx context.Context, params NetworkingBGPConfigCreateParams) (*types.BGPConfig, error) {
 	reqPath := "/v1/system/networking/bgp"
 	var query url.Values
@@ -290,13 +303,14 @@ func (s *SystemNetworkingService) BGPConfigCreate(ctx context.Context, params Ne
 	return &out, nil
 }
 
-// NetworkingBGPConfigDeleteParams holds query, header, and body parameters for SystemNetworkingService.BGPConfigDelete.
+// NetworkingBGPConfigDeleteParams holds query, header, and body parameters for
+// SystemNetworkingService.BGPConfigDelete.
 type NetworkingBGPConfigDeleteParams struct {
 	// A name or id to use when selecting BGP config.
 	NameOrID types.NameOrID
 }
 
-// BGPConfigDelete: Delete BGP configuration
+// BGPConfigDelete deletes BGP configuration.
 func (s *SystemNetworkingService) BGPConfigDelete(ctx context.Context, params NetworkingBGPConfigDeleteParams) error {
 	reqPath := "/v1/system/networking/bgp"
 	query := make(url.Values)
@@ -305,7 +319,8 @@ func (s *SystemNetworkingService) BGPConfigDelete(ctx context.Context, params Ne
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// NetworkingBGPConfigListParams holds query, header, and body parameters for SystemNetworkingService.BGPConfigList.
+// NetworkingBGPConfigListParams holds query, header, and body parameters for
+// SystemNetworkingService.BGPConfigList.
 type NetworkingBGPConfigListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -314,7 +329,7 @@ type NetworkingBGPConfigListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// BGPConfigList: List BGP configurations
+// BGPConfigList lists BGP configurations.
 func (s *SystemNetworkingService) BGPConfigList(ctx context.Context, params NetworkingBGPConfigListParams) (*Page[types.BGPConfig], error) {
 	reqPath := "/v1/system/networking/bgp"
 	query := make(url.Values)
@@ -346,16 +361,18 @@ func (s *SystemNetworkingService) BGPConfigListAll(ctx context.Context, params N
 	})
 }
 
-// NetworkingBGPConfigUpdateParams holds query, header, and body parameters for SystemNetworkingService.BGPConfigUpdate.
+// NetworkingBGPConfigUpdateParams holds query, header, and body parameters for
+// SystemNetworkingService.BGPConfigUpdate.
 type NetworkingBGPConfigUpdateParams struct {
 	// A name or id to use when selecting BGP config.
 	NameOrID types.NameOrID
 	Body     types.BGPConfigUpdate
 }
 
-// BGPConfigUpdate: Update the mutable fields of an existing BGP configuration
+// BGPConfigUpdate updates the mutable fields of an existing BGP configuration.
 //
-// The asn field is not updatable; to change the autonomous system number, create a new BGP configuration object.
+// The asn field is not updatable; to change the autonomous system number,
+// create a new BGP configuration object.
 func (s *SystemNetworkingService) BGPConfigUpdate(ctx context.Context, params NetworkingBGPConfigUpdateParams) (*types.BGPConfig, error) {
 	reqPath := "/v1/system/networking/bgp"
 	query := make(url.Values)
@@ -368,7 +385,7 @@ func (s *SystemNetworkingService) BGPConfigUpdate(ctx context.Context, params Ne
 	return &out, nil
 }
 
-// BGPExported: List BGP exported routes
+// BGPExported lists BGP exported routes.
 func (s *SystemNetworkingService) BGPExported(ctx context.Context) ([]types.BGPExported, error) {
 	reqPath := "/v1/system/networking/bgp-exported"
 	var query url.Values
@@ -380,13 +397,14 @@ func (s *SystemNetworkingService) BGPExported(ctx context.Context) ([]types.BGPE
 	return out, nil
 }
 
-// NetworkingBGPImportedParams holds query, header, and body parameters for SystemNetworkingService.BGPImported.
+// NetworkingBGPImportedParams holds query, header, and body parameters for
+// SystemNetworkingService.BGPImported.
 type NetworkingBGPImportedParams struct {
 	// The ASN to filter on. Required.
 	ASN uint32
 }
 
-// BGPImported: Get imported IPv4 BGP routes
+// BGPImported gets imported IPv4 BGP routes.
 func (s *SystemNetworkingService) BGPImported(ctx context.Context, params NetworkingBGPImportedParams) ([]types.BGPImported, error) {
 	reqPath := "/v1/system/networking/bgp-imported"
 	query := make(url.Values)
@@ -399,13 +417,14 @@ func (s *SystemNetworkingService) BGPImported(ctx context.Context, params Networ
 	return out, nil
 }
 
-// NetworkingBGPMessageHistoryParams holds query, header, and body parameters for SystemNetworkingService.BGPMessageHistory.
+// NetworkingBGPMessageHistoryParams holds query, header, and body parameters
+// for SystemNetworkingService.BGPMessageHistory.
 type NetworkingBGPMessageHistoryParams struct {
 	// The ASN to filter on. Required.
 	ASN uint32
 }
 
-// BGPMessageHistory: Get BGP router message history
+// BGPMessageHistory gets BGP router message history.
 func (s *SystemNetworkingService) BGPMessageHistory(ctx context.Context, params NetworkingBGPMessageHistoryParams) (*types.AggregateBGPMessageHistory, error) {
 	reqPath := "/v1/system/networking/bgp-message-history"
 	query := make(url.Values)
@@ -418,7 +437,7 @@ func (s *SystemNetworkingService) BGPMessageHistory(ctx context.Context, params 
 	return &out, nil
 }
 
-// BGPStatus: Get BGP peer status
+// BGPStatus gets BGP peer status.
 func (s *SystemNetworkingService) BGPStatus(ctx context.Context) ([]types.BGPPeerStatus, error) {
 	reqPath := "/v1/system/networking/bgp-status"
 	var query url.Values
@@ -430,12 +449,13 @@ func (s *SystemNetworkingService) BGPStatus(ctx context.Context) ([]types.BGPPee
 	return out, nil
 }
 
-// NetworkingInboundICMPUpdateParams holds query, header, and body parameters for SystemNetworkingService.InboundICMPUpdate.
+// NetworkingInboundICMPUpdateParams holds query, header, and body parameters
+// for SystemNetworkingService.InboundICMPUpdate.
 type NetworkingInboundICMPUpdateParams struct {
 	Body types.ServiceICMPConfig
 }
 
-// InboundICMPUpdate: Set whether API services can receive limited ICMP traffic
+// InboundICMPUpdate sets whether API services can receive limited ICMP traffic.
 func (s *SystemNetworkingService) InboundICMPUpdate(ctx context.Context, params NetworkingInboundICMPUpdateParams) error {
 	reqPath := "/v1/system/networking/inbound-icmp"
 	var query url.Values
@@ -443,7 +463,8 @@ func (s *SystemNetworkingService) InboundICMPUpdate(ctx context.Context, params 
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPut, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// InboundICMPView: Return whether API services can receive limited ICMP traffic
+// InboundICMPView returns whether API services can receive limited ICMP
+// traffic.
 func (s *SystemNetworkingService) InboundICMPView(ctx context.Context) (*types.ServiceICMPConfig, error) {
 	reqPath := "/v1/system/networking/inbound-icmp"
 	var query url.Values
@@ -455,12 +476,13 @@ func (s *SystemNetworkingService) InboundICMPView(ctx context.Context) (*types.S
 	return &out, nil
 }
 
-// NetworkingLoopbackAddressCreateParams holds query, header, and body parameters for SystemNetworkingService.LoopbackAddressCreate.
+// NetworkingLoopbackAddressCreateParams holds query, header, and body
+// parameters for SystemNetworkingService.LoopbackAddressCreate.
 type NetworkingLoopbackAddressCreateParams struct {
 	Body types.LoopbackAddressCreate
 }
 
-// LoopbackAddressCreate: Create loopback address
+// LoopbackAddressCreate creates loopback address.
 func (s *SystemNetworkingService) LoopbackAddressCreate(ctx context.Context, params NetworkingLoopbackAddressCreateParams) (*types.LoopbackAddress, error) {
 	reqPath := "/v1/system/networking/loopback-address"
 	var query url.Values
@@ -472,7 +494,7 @@ func (s *SystemNetworkingService) LoopbackAddressCreate(ctx context.Context, par
 	return &out, nil
 }
 
-// LoopbackAddressDelete: Delete loopback address
+// LoopbackAddressDelete deletes loopback address.
 func (s *SystemNetworkingService) LoopbackAddressDelete(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, address netip.Addr, subnetMask uint8) error {
 	reqPath := "/v1/system/networking/loopback-address/" + url.PathEscape((rackID).String()) + "/" + url.PathEscape(formatValue(switchSlot)) + "/" + url.PathEscape((address).String()) + "/" + url.PathEscape(strconv.FormatUint(uint64(subnetMask), 10))
 	var query url.Values
@@ -480,7 +502,8 @@ func (s *SystemNetworkingService) LoopbackAddressDelete(ctx context.Context, rac
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// NetworkingLoopbackAddressListParams holds query, header, and body parameters for SystemNetworkingService.LoopbackAddressList.
+// NetworkingLoopbackAddressListParams holds query, header, and body parameters
+// for SystemNetworkingService.LoopbackAddressList.
 type NetworkingLoopbackAddressListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -489,7 +512,7 @@ type NetworkingLoopbackAddressListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// LoopbackAddressList: List loopback addresses
+// LoopbackAddressList lists loopback addresses.
 func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, params NetworkingLoopbackAddressListParams) (*Page[types.LoopbackAddress], error) {
 	reqPath := "/v1/system/networking/loopback-address"
 	query := make(url.Values)
@@ -510,7 +533,8 @@ func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, param
 	return &out, nil
 }
 
-// LoopbackAddressListAll returns an iterator over all pages of LoopbackAddressList.
+// LoopbackAddressListAll returns an iterator over all pages of
+// LoopbackAddressList.
 func (s *SystemNetworkingService) LoopbackAddressListAll(ctx context.Context, params NetworkingLoopbackAddressListParams) iter.Seq2[types.LoopbackAddress, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.LoopbackAddress], error) {
 		p := params
@@ -521,12 +545,13 @@ func (s *SystemNetworkingService) LoopbackAddressListAll(ctx context.Context, pa
 	})
 }
 
-// SystemNetworkingSettingsUpdateParams holds query, header, and body parameters for SystemNetworkingService.SettingsUpdate.
+// SystemNetworkingSettingsUpdateParams holds query, header, and body parameters
+// for SystemNetworkingService.SettingsUpdate.
 type SystemNetworkingSettingsUpdateParams struct {
 	Body types.SystemNetworkingSettingsUpdate
 }
 
-// SettingsUpdate: Update fleet-wide networking settings
+// SettingsUpdate updates fleet-wide networking settings.
 func (s *SystemNetworkingService) SettingsUpdate(ctx context.Context, params SystemNetworkingSettingsUpdateParams) (*types.SystemNetworkingSettings, error) {
 	reqPath := "/v1/system/networking/settings"
 	var query url.Values
@@ -538,7 +563,7 @@ func (s *SystemNetworkingService) SettingsUpdate(ctx context.Context, params Sys
 	return &out, nil
 }
 
-// SettingsView: Fetch fleet-wide networking settings
+// SettingsView fetches fleet-wide networking settings.
 func (s *SystemNetworkingService) SettingsView(ctx context.Context) (*types.SystemNetworkingSettings, error) {
 	reqPath := "/v1/system/networking/settings"
 	var query url.Values
@@ -550,7 +575,8 @@ func (s *SystemNetworkingService) SettingsView(ctx context.Context) (*types.Syst
 	return &out, nil
 }
 
-// NetworkingSwitchPortLLDPConfigUpdateParams holds query, header, and body parameters for SystemNetworkingService.SwitchPortLLDPConfigUpdate.
+// NetworkingSwitchPortLLDPConfigUpdateParams holds query, header, and body
+// parameters for SystemNetworkingService.SwitchPortLLDPConfigUpdate.
 type NetworkingSwitchPortLLDPConfigUpdateParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -559,7 +585,7 @@ type NetworkingSwitchPortLLDPConfigUpdateParams struct {
 	Body       types.LLDPLinkConfig
 }
 
-// SwitchPortLLDPConfigUpdate: Update LLDP configuration for switch port
+// SwitchPortLLDPConfigUpdate updates LLDP configuration for switch port.
 func (s *SystemNetworkingService) SwitchPortLLDPConfigUpdate(ctx context.Context, port types.Name, params NetworkingSwitchPortLLDPConfigUpdateParams) error {
 	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/lldp/config"
 	query := make(url.Values)
@@ -569,7 +595,8 @@ func (s *SystemNetworkingService) SwitchPortLLDPConfigUpdate(ctx context.Context
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// NetworkingSwitchPortLLDPConfigViewParams holds query, header, and body parameters for SystemNetworkingService.SwitchPortLLDPConfigView.
+// NetworkingSwitchPortLLDPConfigViewParams holds query, header, and body
+// parameters for SystemNetworkingService.SwitchPortLLDPConfigView.
 type NetworkingSwitchPortLLDPConfigViewParams struct {
 	// A rack id to use when selecting switch ports.
 	RackID uuid.UUID
@@ -577,7 +604,7 @@ type NetworkingSwitchPortLLDPConfigViewParams struct {
 	SwitchSlot types.SwitchSlot
 }
 
-// SwitchPortLLDPConfigView: Fetch LLDP configuration for switch port
+// SwitchPortLLDPConfigView fetches LLDP configuration for switch port.
 func (s *SystemNetworkingService) SwitchPortLLDPConfigView(ctx context.Context, port types.Name, params NetworkingSwitchPortLLDPConfigViewParams) (*types.LLDPLinkConfig, error) {
 	reqPath := "/v1/system/hardware/switch-port/" + url.PathEscape(formatValue(port)) + "/lldp/config"
 	query := make(url.Values)
@@ -591,7 +618,8 @@ func (s *SystemNetworkingService) SwitchPortLLDPConfigView(ctx context.Context, 
 	return &out, nil
 }
 
-// NetworkingSwitchPortLLDPNeighborsParams holds query, header, and body parameters for SystemNetworkingService.SwitchPortLLDPNeighbors.
+// NetworkingSwitchPortLLDPNeighborsParams holds query, header, and body
+// parameters for SystemNetworkingService.SwitchPortLLDPNeighbors.
 type NetworkingSwitchPortLLDPNeighborsParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -600,7 +628,7 @@ type NetworkingSwitchPortLLDPNeighborsParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// SwitchPortLLDPNeighbors: Fetch LLDP neighbors for switch port
+// SwitchPortLLDPNeighbors fetches LLDP neighbors for switch port.
 func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, port types.Name, params NetworkingSwitchPortLLDPNeighborsParams) (*Page[types.LLDPNeighbor], error) {
 	reqPath := "/v1/system/hardware/rack-switch-port/" + url.PathEscape((rackID).String()) + "/" + url.PathEscape(formatValue(switchSlot)) + "/" + url.PathEscape(formatValue(port)) + "/lldp/neighbors"
 	query := make(url.Values)
@@ -621,7 +649,8 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, r
 	return &out, nil
 }
 
-// SwitchPortLLDPNeighborsAll returns an iterator over all pages of SwitchPortLLDPNeighbors.
+// SwitchPortLLDPNeighborsAll returns an iterator over all pages of
+// SwitchPortLLDPNeighbors.
 func (s *SystemNetworkingService) SwitchPortLLDPNeighborsAll(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, port types.Name, params NetworkingSwitchPortLLDPNeighborsParams) iter.Seq2[types.LLDPNeighbor, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.LLDPNeighbor], error) {
 		p := params
@@ -632,12 +661,13 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighborsAll(ctx context.Context
 	})
 }
 
-// NetworkingSwitchPortSettingsCreateParams holds query, header, and body parameters for SystemNetworkingService.SwitchPortSettingsCreate.
+// NetworkingSwitchPortSettingsCreateParams holds query, header, and body
+// parameters for SystemNetworkingService.SwitchPortSettingsCreate.
 type NetworkingSwitchPortSettingsCreateParams struct {
 	Body types.SwitchPortSettingsCreate
 }
 
-// SwitchPortSettingsCreate: Create switch port settings
+// SwitchPortSettingsCreate creates switch port settings.
 func (s *SystemNetworkingService) SwitchPortSettingsCreate(ctx context.Context, params NetworkingSwitchPortSettingsCreateParams) (*types.SwitchPortSettings, error) {
 	reqPath := "/v1/system/networking/switch-port-settings"
 	var query url.Values
@@ -649,13 +679,14 @@ func (s *SystemNetworkingService) SwitchPortSettingsCreate(ctx context.Context, 
 	return &out, nil
 }
 
-// NetworkingSwitchPortSettingsDeleteParams holds query, header, and body parameters for SystemNetworkingService.SwitchPortSettingsDelete.
+// NetworkingSwitchPortSettingsDeleteParams holds query, header, and body
+// parameters for SystemNetworkingService.SwitchPortSettingsDelete.
 type NetworkingSwitchPortSettingsDeleteParams struct {
 	// An optional name or id to use when selecting port settings.
 	PortSettings *types.NameOrID
 }
 
-// SwitchPortSettingsDelete: Delete switch port settings
+// SwitchPortSettingsDelete deletes switch port settings.
 func (s *SystemNetworkingService) SwitchPortSettingsDelete(ctx context.Context, params NetworkingSwitchPortSettingsDeleteParams) error {
 	reqPath := "/v1/system/networking/switch-port-settings"
 	query := make(url.Values)
@@ -666,7 +697,8 @@ func (s *SystemNetworkingService) SwitchPortSettingsDelete(ctx context.Context, 
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// NetworkingSwitchPortSettingsListParams holds query, header, and body parameters for SystemNetworkingService.SwitchPortSettingsList.
+// NetworkingSwitchPortSettingsListParams holds query, header, and body
+// parameters for SystemNetworkingService.SwitchPortSettingsList.
 type NetworkingSwitchPortSettingsListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -677,7 +709,7 @@ type NetworkingSwitchPortSettingsListParams struct {
 	SortBy       *types.NameOrIDSortMode
 }
 
-// SwitchPortSettingsList: List switch port settings
+// SwitchPortSettingsList lists switch port settings.
 func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, params NetworkingSwitchPortSettingsListParams) (*Page[types.SwitchPortSettingsIdentity], error) {
 	reqPath := "/v1/system/networking/switch-port-settings"
 	query := make(url.Values)
@@ -701,7 +733,8 @@ func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, pa
 	return &out, nil
 }
 
-// SwitchPortSettingsListAll returns an iterator over all pages of SwitchPortSettingsList.
+// SwitchPortSettingsListAll returns an iterator over all pages of
+// SwitchPortSettingsList.
 func (s *SystemNetworkingService) SwitchPortSettingsListAll(ctx context.Context, params NetworkingSwitchPortSettingsListParams) iter.Seq2[types.SwitchPortSettingsIdentity, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SwitchPortSettingsIdentity], error) {
 		p := params
@@ -712,7 +745,7 @@ func (s *SystemNetworkingService) SwitchPortSettingsListAll(ctx context.Context,
 	})
 }
 
-// SwitchPortSettingsView: Get information about switch port
+// SwitchPortSettingsView gets information about switch port.
 func (s *SystemNetworkingService) SwitchPortSettingsView(ctx context.Context, port types.NameOrID) (*types.SwitchPortSettings, error) {
 	reqPath := "/v1/system/networking/switch-port-settings/" + url.PathEscape(formatValue(port))
 	var query url.Values

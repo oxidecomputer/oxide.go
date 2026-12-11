@@ -4,27 +4,30 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// ExperimentalService provides access to the "experimental" Oxide API endpoints.
+// ExperimentalService provides access to the "experimental" Oxide API
+// endpoints.
 type ExperimentalService struct {
 	client *Client
 }
 
-// AffinityGroupCreateParams holds query, header, and body parameters for ExperimentalService.AffinityGroupCreate.
+// AffinityGroupCreateParams holds query, header, and body parameters for
+// ExperimentalService.AffinityGroupCreate.
 type AffinityGroupCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.AffinityGroupCreate
 }
 
-// AffinityGroupCreate: Create affinity group
+// AffinityGroupCreate creates affinity group.
 func (s *ExperimentalService) AffinityGroupCreate(ctx context.Context, params AffinityGroupCreateParams) (*types.AffinityGroup, error) {
 	reqPath := "/v1/affinity-groups"
 	query := make(url.Values)
@@ -37,13 +40,14 @@ func (s *ExperimentalService) AffinityGroupCreate(ctx context.Context, params Af
 	return &out, nil
 }
 
-// AffinityGroupDeleteParams holds query, header, and body parameters for ExperimentalService.AffinityGroupDelete.
+// AffinityGroupDeleteParams holds query, header, and body parameters for
+// ExperimentalService.AffinityGroupDelete.
 type AffinityGroupDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AffinityGroupDelete: Delete affinity group
+// AffinityGroupDelete deletes affinity group.
 func (s *ExperimentalService) AffinityGroupDelete(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupDeleteParams) error {
 	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup))
 	query := make(url.Values)
@@ -54,7 +58,8 @@ func (s *ExperimentalService) AffinityGroupDelete(ctx context.Context, affinityG
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// AffinityGroupListParams holds query, header, and body parameters for ExperimentalService.AffinityGroupList.
+// AffinityGroupListParams holds query, header, and body parameters for
+// ExperimentalService.AffinityGroupList.
 type AffinityGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -65,7 +70,7 @@ type AffinityGroupListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// AffinityGroupList: List affinity groups
+// AffinityGroupList lists affinity groups.
 func (s *ExperimentalService) AffinityGroupList(ctx context.Context, params AffinityGroupListParams) (*Page[types.AffinityGroup], error) {
 	reqPath := "/v1/affinity-groups"
 	query := make(url.Values)
@@ -100,13 +105,14 @@ func (s *ExperimentalService) AffinityGroupListAll(ctx context.Context, params A
 	})
 }
 
-// AffinityGroupMemberInstanceAddParams holds query, header, and body parameters for ExperimentalService.AffinityGroupMemberInstanceAdd.
+// AffinityGroupMemberInstanceAddParams holds query, header, and body parameters
+// for ExperimentalService.AffinityGroupMemberInstanceAdd.
 type AffinityGroupMemberInstanceAddParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AffinityGroupMemberInstanceAdd: Add member to affinity group
+// AffinityGroupMemberInstanceAdd adds member to affinity group.
 func (s *ExperimentalService) AffinityGroupMemberInstanceAdd(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceAddParams) (*types.AffinityGroupMember, error) {
 	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)
@@ -121,13 +127,14 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceAdd(ctx context.Context
 	return &out, nil
 }
 
-// AffinityGroupMemberInstanceDeleteParams holds query, header, and body parameters for ExperimentalService.AffinityGroupMemberInstanceDelete.
+// AffinityGroupMemberInstanceDeleteParams holds query, header, and body
+// parameters for ExperimentalService.AffinityGroupMemberInstanceDelete.
 type AffinityGroupMemberInstanceDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AffinityGroupMemberInstanceDelete: Remove member from affinity group
+// AffinityGroupMemberInstanceDelete removes member from affinity group.
 func (s *ExperimentalService) AffinityGroupMemberInstanceDelete(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceDeleteParams) error {
 	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)
@@ -138,13 +145,14 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceDelete(ctx context.Cont
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// AffinityGroupMemberInstanceViewParams holds query, header, and body parameters for ExperimentalService.AffinityGroupMemberInstanceView.
+// AffinityGroupMemberInstanceViewParams holds query, header, and body
+// parameters for ExperimentalService.AffinityGroupMemberInstanceView.
 type AffinityGroupMemberInstanceViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AffinityGroupMemberInstanceView: Fetch affinity group member
+// AffinityGroupMemberInstanceView fetches affinity group member.
 func (s *ExperimentalService) AffinityGroupMemberInstanceView(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceViewParams) (*types.AffinityGroupMember, error) {
 	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)
@@ -159,7 +167,8 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceView(ctx context.Contex
 	return &out, nil
 }
 
-// AffinityGroupMemberListParams holds query, header, and body parameters for ExperimentalService.AffinityGroupMemberList.
+// AffinityGroupMemberListParams holds query, header, and body parameters for
+// ExperimentalService.AffinityGroupMemberList.
 type AffinityGroupMemberListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -170,7 +179,7 @@ type AffinityGroupMemberListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// AffinityGroupMemberList: List affinity group members
+// AffinityGroupMemberList lists affinity group members.
 func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupMemberListParams) (*Page[types.AffinityGroupMember], error) {
 	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup)) + "/members"
 	query := make(url.Values)
@@ -194,7 +203,8 @@ func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, affin
 	return &out, nil
 }
 
-// AffinityGroupMemberListAll returns an iterator over all pages of AffinityGroupMemberList.
+// AffinityGroupMemberListAll returns an iterator over all pages of
+// AffinityGroupMemberList.
 func (s *ExperimentalService) AffinityGroupMemberListAll(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupMemberListParams) iter.Seq2[types.AffinityGroupMember, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroupMember], error) {
 		p := params
@@ -205,14 +215,15 @@ func (s *ExperimentalService) AffinityGroupMemberListAll(ctx context.Context, af
 	})
 }
 
-// AffinityGroupUpdateParams holds query, header, and body parameters for ExperimentalService.AffinityGroupUpdate.
+// AffinityGroupUpdateParams holds query, header, and body parameters for
+// ExperimentalService.AffinityGroupUpdate.
 type AffinityGroupUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.AffinityGroupUpdate
 }
 
-// AffinityGroupUpdate: Update affinity group
+// AffinityGroupUpdate updates affinity group.
 func (s *ExperimentalService) AffinityGroupUpdate(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupUpdateParams) (*types.AffinityGroup, error) {
 	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup))
 	query := make(url.Values)
@@ -227,13 +238,14 @@ func (s *ExperimentalService) AffinityGroupUpdate(ctx context.Context, affinityG
 	return &out, nil
 }
 
-// AffinityGroupViewParams holds query, header, and body parameters for ExperimentalService.AffinityGroupView.
+// AffinityGroupViewParams holds query, header, and body parameters for
+// ExperimentalService.AffinityGroupView.
 type AffinityGroupViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AffinityGroupView: Fetch affinity group
+// AffinityGroupView fetches affinity group.
 func (s *ExperimentalService) AffinityGroupView(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupViewParams) (*types.AffinityGroup, error) {
 	reqPath := "/v1/affinity-groups/" + url.PathEscape(formatValue(affinityGroup))
 	query := make(url.Values)
@@ -248,11 +260,21 @@ func (s *ExperimentalService) AffinityGroupView(ctx context.Context, affinityGro
 	return &out, nil
 }
 
-// ExpungePrecheckView: Check whether expunging a working sled or physical disk will create
+// ExpungePrecheckView checks whether expunging a working sled or physical disk
+// will create.
 //
 // a problem due to ongoing repairs
 //
-// The system is designed to survive a limited number of concurrent failures. When a sled or physical disk is expunged, the system repairs itself by re-replicating both control plane data and data on users' distributed disks and by deploying replacement control plane components. Each expunged component counts as one failure until these repairs finish.  Before expunging a sled or disk that may currently be working, operators can use this API to verify that the system is not still recovering from previous expungements or repairs. Note that if a sled or physical disk is already not working, expunging it will not make things worse, so there's no need to use this API in that case.
+// The system is designed to survive a limited number of concurrent failures.
+// When a sled or physical disk is expunged, the system repairs itself by
+// re-replicating both control plane data and data on users' distributed disks
+// and by deploying replacement control plane components. Each expunged
+// component counts as one failure until these repairs finish. Before expunging
+// a sled or disk that may currently be working, operators can use this API to
+// verify that the system is not still recovering from previous expungements or
+// repairs. Note that if a sled or physical disk is already not working,
+// expunging it will not make things worse, so there's no need to use this API
+// in that case.
 func (s *ExperimentalService) ExpungePrecheckView(ctx context.Context) (*types.ExpungePrecheck, error) {
 	reqPath := "/v1/system/hardware/expunge-precheck"
 	var query url.Values
@@ -264,7 +286,8 @@ func (s *ExperimentalService) ExpungePrecheckView(ctx context.Context) (*types.E
 	return &out, nil
 }
 
-// InstanceAffinityGroupListParams holds query, header, and body parameters for ExperimentalService.InstanceAffinityGroupList.
+// InstanceAffinityGroupListParams holds query, header, and body parameters for
+// ExperimentalService.InstanceAffinityGroupList.
 type InstanceAffinityGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -275,7 +298,7 @@ type InstanceAffinityGroupListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// InstanceAffinityGroupList: List affinity groups containing instance
+// InstanceAffinityGroupList lists affinity groups containing instance.
 func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, instance types.NameOrID, params InstanceAffinityGroupListParams) (*Page[types.AffinityGroup], error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/affinity-groups"
 	query := make(url.Values)
@@ -299,7 +322,8 @@ func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, ins
 	return &out, nil
 }
 
-// InstanceAffinityGroupListAll returns an iterator over all pages of InstanceAffinityGroupList.
+// InstanceAffinityGroupListAll returns an iterator over all pages of
+// InstanceAffinityGroupList.
 func (s *ExperimentalService) InstanceAffinityGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceAffinityGroupListParams) iter.Seq2[types.AffinityGroup, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroup], error) {
 		p := params
@@ -310,18 +334,25 @@ func (s *ExperimentalService) InstanceAffinityGroupListAll(ctx context.Context, 
 	})
 }
 
-// InstanceMulticastGroupJoinParams holds query, header, and body parameters for ExperimentalService.InstanceMulticastGroupJoin.
+// InstanceMulticastGroupJoinParams holds query, header, and body parameters for
+// ExperimentalService.InstanceMulticastGroupJoin.
 type InstanceMulticastGroupJoinParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.InstanceMulticastGroupJoin
 }
 
-// InstanceMulticastGroupJoin: Join multicast group by name, IP address, or UUID
+// InstanceMulticastGroupJoin joins multicast group by name, IP address, or
+// UUID.
 //
-// Groups can be referenced by name, IP address, or UUID. If the group doesn't exist, it's implicitly created with an auto-allocated IP from a multicast pool linked to the caller's silo. When referencing by UUID, the group must already exist.
+// Groups can be referenced by name, IP address, or UUID. If the group doesn't
+// exist, it's implicitly created with an auto-allocated IP from a multicast
+// pool linked to the caller's silo. When referencing by UUID, the group must
+// already exist.
 //
-// Source IPs are optional for ASM addresses but required for SSM addresses (232.0.0.0/8 for IPv4, ff3x::/32 for IPv6). Duplicate IPs in the request are automatically deduplicated, with a maximum of 64 source IPs allowed.
+// Source IPs are optional for ASM addresses but required for SSM addresses
+// (232.0.0.0/8 for IPv4, ff3x::/32 for IPv6). Duplicate IPs in the request are
+// automatically deduplicated, with a maximum of 64 source IPs allowed.
 func (s *ExperimentalService) InstanceMulticastGroupJoin(ctx context.Context, instance types.NameOrID, multicastGroup types.MulticastGroupIdentifier, params InstanceMulticastGroupJoinParams) (*types.MulticastGroupMember, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/multicast-groups/" + url.PathEscape(formatValue(multicastGroup))
 	query := make(url.Values)
@@ -336,13 +367,15 @@ func (s *ExperimentalService) InstanceMulticastGroupJoin(ctx context.Context, in
 	return &out, nil
 }
 
-// InstanceMulticastGroupLeaveParams holds query, header, and body parameters for ExperimentalService.InstanceMulticastGroupLeave.
+// InstanceMulticastGroupLeaveParams holds query, header, and body parameters
+// for ExperimentalService.InstanceMulticastGroupLeave.
 type InstanceMulticastGroupLeaveParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// InstanceMulticastGroupLeave: Leave multicast group by name, IP address, or UUID
+// InstanceMulticastGroupLeave leaves multicast group by name, IP address, or
+// UUID.
 func (s *ExperimentalService) InstanceMulticastGroupLeave(ctx context.Context, instance types.NameOrID, multicastGroup types.MulticastGroupIdentifier, params InstanceMulticastGroupLeaveParams) error {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/multicast-groups/" + url.PathEscape(formatValue(multicastGroup))
 	query := make(url.Values)
@@ -353,7 +386,8 @@ func (s *ExperimentalService) InstanceMulticastGroupLeave(ctx context.Context, i
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// InstanceMulticastGroupListParams holds query, header, and body parameters for ExperimentalService.InstanceMulticastGroupList.
+// InstanceMulticastGroupListParams holds query, header, and body parameters for
+// ExperimentalService.InstanceMulticastGroupList.
 type InstanceMulticastGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -364,7 +398,7 @@ type InstanceMulticastGroupListParams struct {
 	SortBy  *types.IDSortMode
 }
 
-// InstanceMulticastGroupList: List multicast groups for an instance
+// InstanceMulticastGroupList lists multicast groups for an instance.
 func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, instance types.NameOrID, params InstanceMulticastGroupListParams) (*Page[types.MulticastGroupMember], error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/multicast-groups"
 	query := make(url.Values)
@@ -388,7 +422,8 @@ func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, in
 	return &out, nil
 }
 
-// InstanceMulticastGroupListAll returns an iterator over all pages of InstanceMulticastGroupList.
+// InstanceMulticastGroupListAll returns an iterator over all pages of
+// InstanceMulticastGroupList.
 func (s *ExperimentalService) InstanceMulticastGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceMulticastGroupListParams) iter.Seq2[types.MulticastGroupMember, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroupMember], error) {
 		p := params
@@ -399,7 +434,8 @@ func (s *ExperimentalService) InstanceMulticastGroupListAll(ctx context.Context,
 	})
 }
 
-// MulticastGroupListParams holds query, header, and body parameters for ExperimentalService.MulticastGroupList.
+// MulticastGroupListParams holds query, header, and body parameters for
+// ExperimentalService.MulticastGroupList.
 type MulticastGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -408,7 +444,7 @@ type MulticastGroupListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// MulticastGroupList: List multicast groups
+// MulticastGroupList lists multicast groups.
 func (s *ExperimentalService) MulticastGroupList(ctx context.Context, params MulticastGroupListParams) (*Page[types.MulticastGroup], error) {
 	reqPath := "/v1/multicast-groups"
 	query := make(url.Values)
@@ -429,7 +465,8 @@ func (s *ExperimentalService) MulticastGroupList(ctx context.Context, params Mul
 	return &out, nil
 }
 
-// MulticastGroupListAll returns an iterator over all pages of MulticastGroupList.
+// MulticastGroupListAll returns an iterator over all pages of
+// MulticastGroupList.
 func (s *ExperimentalService) MulticastGroupListAll(ctx context.Context, params MulticastGroupListParams) iter.Seq2[types.MulticastGroup, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroup], error) {
 		p := params
@@ -440,7 +477,8 @@ func (s *ExperimentalService) MulticastGroupListAll(ctx context.Context, params 
 	})
 }
 
-// MulticastGroupMemberListParams holds query, header, and body parameters for ExperimentalService.MulticastGroupMemberList.
+// MulticastGroupMemberListParams holds query, header, and body parameters for
+// ExperimentalService.MulticastGroupMemberList.
 type MulticastGroupMemberListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -449,7 +487,7 @@ type MulticastGroupMemberListParams struct {
 	SortBy    *types.IDSortMode
 }
 
-// MulticastGroupMemberList: List members of multicast group
+// MulticastGroupMemberList lists members of multicast group.
 //
 // The group can be specified by name, UUID, or multicast IP address.
 func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, multicastGroup types.MulticastGroupIdentifier, params MulticastGroupMemberListParams) (*Page[types.MulticastGroupMember], error) {
@@ -472,7 +510,8 @@ func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, mult
 	return &out, nil
 }
 
-// MulticastGroupMemberListAll returns an iterator over all pages of MulticastGroupMemberList.
+// MulticastGroupMemberListAll returns an iterator over all pages of
+// MulticastGroupMemberList.
 func (s *ExperimentalService) MulticastGroupMemberListAll(ctx context.Context, multicastGroup types.MulticastGroupIdentifier, params MulticastGroupMemberListParams) iter.Seq2[types.MulticastGroupMember, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroupMember], error) {
 		p := params
@@ -483,9 +522,10 @@ func (s *ExperimentalService) MulticastGroupMemberListAll(ctx context.Context, m
 	})
 }
 
-// MulticastGroupView: Fetch multicast group
+// MulticastGroupView fetches multicast group.
 //
-// The group can be specified by name, UUID, or multicast IP address. (e.g., "224.1.2.3" or "ff38::1").
+// The group can be specified by name, UUID, or multicast IP address. (e.g.,
+// "224.1.2.3" or "ff38::1").
 func (s *ExperimentalService) MulticastGroupView(ctx context.Context, multicastGroup types.MulticastGroupIdentifier) (*types.MulticastGroup, error) {
 	reqPath := "/v1/multicast-groups/" + url.PathEscape(formatValue(multicastGroup))
 	var query url.Values
@@ -497,14 +537,15 @@ func (s *ExperimentalService) MulticastGroupView(ctx context.Context, multicastG
 	return &out, nil
 }
 
-// ProbeCreateParams holds query, header, and body parameters for ExperimentalService.ProbeCreate.
+// ProbeCreateParams holds query, header, and body parameters for
+// ExperimentalService.ProbeCreate.
 type ProbeCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.ProbeCreate
 }
 
-// ProbeCreate: Create instrumentation probe
+// ProbeCreate creates instrumentation probe.
 func (s *ExperimentalService) ProbeCreate(ctx context.Context, params ProbeCreateParams) (*types.Probe, error) {
 	reqPath := "/experimental/v1/probes"
 	query := make(url.Values)
@@ -517,13 +558,14 @@ func (s *ExperimentalService) ProbeCreate(ctx context.Context, params ProbeCreat
 	return &out, nil
 }
 
-// ProbeDeleteParams holds query, header, and body parameters for ExperimentalService.ProbeDelete.
+// ProbeDeleteParams holds query, header, and body parameters for
+// ExperimentalService.ProbeDelete.
 type ProbeDeleteParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 }
 
-// ProbeDelete: Delete instrumentation probe
+// ProbeDelete deletes instrumentation probe.
 func (s *ExperimentalService) ProbeDelete(ctx context.Context, probe types.NameOrID, params ProbeDeleteParams) error {
 	reqPath := "/experimental/v1/probes/" + url.PathEscape(formatValue(probe))
 	query := make(url.Values)
@@ -532,7 +574,8 @@ func (s *ExperimentalService) ProbeDelete(ctx context.Context, probe types.NameO
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// ProbeListParams holds query, header, and body parameters for ExperimentalService.ProbeList.
+// ProbeListParams holds query, header, and body parameters for
+// ExperimentalService.ProbeList.
 type ProbeListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -543,7 +586,7 @@ type ProbeListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// ProbeList: List instrumentation probes
+// ProbeList lists instrumentation probes.
 func (s *ExperimentalService) ProbeList(ctx context.Context, params ProbeListParams) (*Page[types.ProbeInfo], error) {
 	reqPath := "/experimental/v1/probes"
 	query := make(url.Values)
@@ -578,13 +621,14 @@ func (s *ExperimentalService) ProbeListAll(ctx context.Context, params ProbeList
 	})
 }
 
-// ProbeViewParams holds query, header, and body parameters for ExperimentalService.ProbeView.
+// ProbeViewParams holds query, header, and body parameters for
+// ExperimentalService.ProbeView.
 type ProbeViewParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 }
 
-// ProbeView: View instrumentation probe
+// ProbeView views instrumentation probe.
 func (s *ExperimentalService) ProbeView(ctx context.Context, probe types.NameOrID, params ProbeViewParams) (*types.ProbeInfo, error) {
 	reqPath := "/experimental/v1/probes/" + url.PathEscape(formatValue(probe))
 	query := make(url.Values)
@@ -597,14 +641,20 @@ func (s *ExperimentalService) ProbeView(ctx context.Context, probe types.NameOrI
 	return &out, nil
 }
 
-// RackMembershipAbortParams holds query, header, and body parameters for ExperimentalService.RackMembershipAbort.
+// RackMembershipAbortParams holds query, header, and body parameters for
+// ExperimentalService.RackMembershipAbort.
 type RackMembershipAbortParams struct {
 	Version *types.RackMembershipVersion
 }
 
-// RackMembershipAbort: Abort rack membership change
+// RackMembershipAbort aborts rack membership change.
 //
-// This operation is synchronous. Upon returning from the API call, a success response indicates that the prior membership change was aborted. An error response indicates that there is no active membership change in progress (previous changes have completed), that the specified membership change could not be aborted, or that (if a version is specified) configuration has moved past it.
+// This operation is synchronous. Upon returning from the API call, a success
+// response indicates that the prior membership change was aborted. An error
+// response indicates that there is no active membership change in progress
+// (previous changes have completed), that the specified membership change could
+// not be aborted, or that (if a version is specified) configuration has moved
+// past it.
 func (s *ExperimentalService) RackMembershipAbort(ctx context.Context, rackID uuid.UUID, params RackMembershipAbortParams) (*types.RackMembershipStatus, error) {
 	reqPath := "/v1/system/hardware/racks/" + url.PathEscape((rackID).String()) + "/membership/abort"
 	query := make(url.Values)
@@ -619,12 +669,13 @@ func (s *ExperimentalService) RackMembershipAbort(ctx context.Context, rackID uu
 	return &out, nil
 }
 
-// RackMembershipAddSledsParams holds query, header, and body parameters for ExperimentalService.RackMembershipAddSleds.
+// RackMembershipAddSledsParams holds query, header, and body parameters for
+// ExperimentalService.RackMembershipAddSleds.
 type RackMembershipAddSledsParams struct {
 	Body types.RackMembershipAddSledsRequest
 }
 
-// RackMembershipAddSleds: Add new sleds to rack membership
+// RackMembershipAddSleds adds new sleds to rack membership.
 func (s *ExperimentalService) RackMembershipAddSleds(ctx context.Context, rackID uuid.UUID, params RackMembershipAddSledsParams) (*types.RackMembershipStatus, error) {
 	reqPath := "/v1/system/hardware/racks/" + url.PathEscape((rackID).String()) + "/membership/add"
 	var query url.Values
@@ -636,14 +687,16 @@ func (s *ExperimentalService) RackMembershipAddSleds(ctx context.Context, rackID
 	return &out, nil
 }
 
-// RackMembershipStatusParams holds query, header, and body parameters for ExperimentalService.RackMembershipStatus.
+// RackMembershipStatusParams holds query, header, and body parameters for
+// ExperimentalService.RackMembershipStatus.
 type RackMembershipStatusParams struct {
 	Version *types.RackMembershipVersion
 }
 
-// RackMembershipStatus: Fetch rack cluster membership status
+// RackMembershipStatus fetches rack cluster membership status.
 //
-// Returns the status for the most recent change, or a specific version if one is specified.
+// Returns the status for the most recent change, or a specific version if one
+// is specified.
 func (s *ExperimentalService) RackMembershipStatus(ctx context.Context, rackID uuid.UUID, params RackMembershipStatusParams) (*types.RackMembershipStatus, error) {
 	reqPath := "/v1/system/hardware/racks/" + url.PathEscape((rackID).String()) + "/membership"
 	query := make(url.Values)
@@ -658,16 +711,19 @@ func (s *ExperimentalService) RackMembershipStatus(ctx context.Context, rackID u
 	return &out, nil
 }
 
-// TimeseriesQueryParams holds query, header, and body parameters for ExperimentalService.TimeseriesQuery.
+// TimeseriesQueryParams holds query, header, and body parameters for
+// ExperimentalService.TimeseriesQuery.
 type TimeseriesQueryParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.TimeseriesQuery
 }
 
-// TimeseriesQuery: Run project-scoped timeseries query
+// TimeseriesQuery runs project-scoped timeseries query.
 //
-// Queries are written in OxQL. Project must be specified by name or ID in URL query parameter. The OxQL query will only return timeseries data from the specified project.
+// Queries are written in OxQL. Project must be specified by name or ID in URL
+// query parameter. The OxQL query will only return timeseries data from the
+// specified project.
 func (s *ExperimentalService) TimeseriesQuery(ctx context.Context, params TimeseriesQueryParams) (*types.OxqlQueryResult, error) {
 	reqPath := "/v1/timeseries/query"
 	query := make(url.Values)

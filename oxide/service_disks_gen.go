@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // DisksService provides access to the "disks" Oxide API endpoints.
@@ -16,14 +17,15 @@ type DisksService struct {
 	client *Client
 }
 
-// DiskBulkWriteImportParams holds query, header, and body parameters for DisksService.BulkWriteImport.
+// DiskBulkWriteImportParams holds query, header, and body parameters for
+// DisksService.BulkWriteImport.
 type DiskBulkWriteImportParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.ImportBlocksBulkWrite
 }
 
-// BulkWriteImport: Import blocks into disk
+// BulkWriteImport imports blocks into disk.
 func (s *DisksService) BulkWriteImport(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportParams) error {
 	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk)) + "/bulk-write"
 	query := make(url.Values)
@@ -34,13 +36,14 @@ func (s *DisksService) BulkWriteImport(ctx context.Context, disk types.NameOrID,
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// DiskBulkWriteImportStartParams holds query, header, and body parameters for DisksService.BulkWriteImportStart.
+// DiskBulkWriteImportStartParams holds query, header, and body parameters for
+// DisksService.BulkWriteImportStart.
 type DiskBulkWriteImportStartParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// BulkWriteImportStart: Start importing blocks into disk
+// BulkWriteImportStart starts importing blocks into disk.
 //
 // Start the process of importing blocks into a disk
 func (s *DisksService) BulkWriteImportStart(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportStartParams) error {
@@ -53,13 +56,14 @@ func (s *DisksService) BulkWriteImportStart(ctx context.Context, disk types.Name
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers})
 }
 
-// DiskBulkWriteImportStopParams holds query, header, and body parameters for DisksService.BulkWriteImportStop.
+// DiskBulkWriteImportStopParams holds query, header, and body parameters for
+// DisksService.BulkWriteImportStop.
 type DiskBulkWriteImportStopParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// BulkWriteImportStop: Stop importing blocks into disk
+// BulkWriteImportStop stops importing blocks into disk.
 //
 // Stop the process of importing blocks into a disk
 func (s *DisksService) BulkWriteImportStop(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportStopParams) error {
@@ -72,14 +76,15 @@ func (s *DisksService) BulkWriteImportStop(ctx context.Context, disk types.NameO
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers})
 }
 
-// DiskCreateParams holds query, header, and body parameters for DisksService.Create.
+// DiskCreateParams holds query, header, and body parameters for
+// DisksService.Create.
 type DiskCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.DiskCreate
 }
 
-// Create: Create disk
+// Create creates disk.
 func (s *DisksService) Create(ctx context.Context, params DiskCreateParams) (*types.Disk, error) {
 	reqPath := "/v1/disks"
 	query := make(url.Values)
@@ -92,13 +97,14 @@ func (s *DisksService) Create(ctx context.Context, params DiskCreateParams) (*ty
 	return &out, nil
 }
 
-// DiskDeleteParams holds query, header, and body parameters for DisksService.Delete.
+// DiskDeleteParams holds query, header, and body parameters for
+// DisksService.Delete.
 type DiskDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Delete: Delete disk
+// Delete deletes disk.
 func (s *DisksService) Delete(ctx context.Context, disk types.NameOrID, params DiskDeleteParams) error {
 	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk))
 	query := make(url.Values)
@@ -109,14 +115,15 @@ func (s *DisksService) Delete(ctx context.Context, disk types.NameOrID, params D
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// DiskFinalizeImportParams holds query, header, and body parameters for DisksService.FinalizeImport.
+// DiskFinalizeImportParams holds query, header, and body parameters for
+// DisksService.FinalizeImport.
 type DiskFinalizeImportParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.FinalizeDisk
 }
 
-// FinalizeImport: Confirm disk block import completion
+// FinalizeImport confirms disk block import completion.
 func (s *DisksService) FinalizeImport(ctx context.Context, disk types.NameOrID, params DiskFinalizeImportParams) error {
 	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk)) + "/finalize"
 	query := make(url.Values)
@@ -127,7 +134,8 @@ func (s *DisksService) FinalizeImport(ctx context.Context, disk types.NameOrID, 
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodPost, path: reqPath, query: query, headers: headers, jsonBody: params.Body})
 }
 
-// DiskListParams holds query, header, and body parameters for DisksService.List.
+// DiskListParams holds query, header, and body parameters for
+// DisksService.List.
 type DiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -138,7 +146,7 @@ type DiskListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// List: List disks
+// List lists disks.
 func (s *DisksService) List(ctx context.Context, params DiskListParams) (*Page[types.Disk], error) {
 	reqPath := "/v1/disks"
 	query := make(url.Values)
@@ -173,13 +181,14 @@ func (s *DisksService) ListAll(ctx context.Context, params DiskListParams) iter.
 	})
 }
 
-// DiskViewParams holds query, header, and body parameters for DisksService.View.
+// DiskViewParams holds query, header, and body parameters for
+// DisksService.View.
 type DiskViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// View: Fetch disk
+// View fetches disk.
 func (s *DisksService) View(ctx context.Context, disk types.NameOrID, params DiskViewParams) (*types.Disk, error) {
 	reqPath := "/v1/disks/" + url.PathEscape(formatValue(disk))
 	query := make(url.Values)

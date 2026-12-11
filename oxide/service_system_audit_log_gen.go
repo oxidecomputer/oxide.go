@@ -4,22 +4,26 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemAuditLogService provides access to the "system/audit-log" Oxide API endpoints.
+// SystemAuditLogService provides access to the "system/audit-log" Oxide API
+// endpoints.
 type SystemAuditLogService struct {
 	client *Client
 }
 
-// AuditLogListParams holds query, header, and body parameters for SystemAuditLogService.List.
+// AuditLogListParams holds query, header, and body parameters for
+// SystemAuditLogService.List.
 type AuditLogListParams struct {
-	// End of time range (exclusive). Filters on `time_completed`. If omitted, the range extends to the present.
+	// End of time range (exclusive). Filters on `time_completed`. If omitted, the
+	// range extends to the present.
 	EndTime *time.Time
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -30,11 +34,21 @@ type AuditLogListParams struct {
 	StartTime *time.Time
 }
 
-// List: View audit log
+// List views audit log.
 //
-// A single item in the audit log represents both the beginning and end of the logged operation (represented by `time_started` and `time_completed`) so that clients do not have to find multiple entries and match them up by request ID to get the full picture of an operation. Because timestamps may not be unique, entries have also have a unique `id` that can be used to deduplicate items fetched from overlapping time intervals.
+// A single item in the audit log represents both the beginning and end of the
+// logged operation (represented by `time_started` and `time_completed`) so that
+// clients do not have to find multiple entries and match them up by request ID
+// to get the full picture of an operation. Because timestamps may not be
+// unique, entries have also have a unique `id` that can be used to deduplicate
+// items fetched from overlapping time intervals.
 //
-// Audit log entries are designed to be immutable: once you see an entry, fetching it again will never get you a different result. The list is ordered and filtered by `time_completed`, not `time_started`. If you fetch the audit log for a time range that is fully in the past, the resulting list is guaranteed to be complete, i.e., fetching the same timespan again later will always produce the same set of entries.
+// Audit log entries are designed to be immutable: once you see an entry,
+// fetching it again will never get you a different result. The list is ordered
+// and filtered by `time_completed`, not `time_started`. If you fetch the audit
+// log for a time range that is fully in the past, the resulting list is
+// guaranteed to be complete, i.e., fetching the same timespan again later will
+// always produce the same set of entries.
 func (s *SystemAuditLogService) List(ctx context.Context, params AuditLogListParams) (*Page[types.AuditLogEntry], error) {
 	reqPath := "/v1/system/audit-log"
 	query := make(url.Values)

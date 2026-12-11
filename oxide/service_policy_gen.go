@@ -4,9 +4,10 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"net/http"
 	"net/url"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // PolicyService provides access to the "policy" Oxide API endpoints.
@@ -14,12 +15,13 @@ type PolicyService struct {
 	client *Client
 }
 
-// SystemPolicyUpdateParams holds query, header, and body parameters for PolicyService.Update.
+// SystemPolicyUpdateParams holds query, header, and body parameters for
+// PolicyService.Update.
 type SystemPolicyUpdateParams struct {
 	Body types.FleetRolePolicy
 }
 
-// Update: Update top-level IAM policy
+// Update updates top-level IAM policy.
 func (s *PolicyService) Update(ctx context.Context, params SystemPolicyUpdateParams) (*types.FleetRolePolicy, error) {
 	reqPath := "/v1/system/policy"
 	var query url.Values
@@ -31,7 +33,7 @@ func (s *PolicyService) Update(ctx context.Context, params SystemPolicyUpdatePar
 	return &out, nil
 }
 
-// View: Fetch top-level IAM policy
+// View fetches top-level IAM policy.
 func (s *PolicyService) View(ctx context.Context) (*types.FleetRolePolicy, error) {
 	reqPath := "/v1/system/policy"
 	var query url.Values

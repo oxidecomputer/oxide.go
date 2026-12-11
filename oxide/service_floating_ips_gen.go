@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // FloatingIPsService provides access to the "floating-ips" Oxide API endpoints.
@@ -16,14 +17,15 @@ type FloatingIPsService struct {
 	client *Client
 }
 
-// FloatingIPAttachParams holds query, header, and body parameters for FloatingIPsService.Attach.
+// FloatingIPAttachParams holds query, header, and body parameters for
+// FloatingIPsService.Attach.
 type FloatingIPAttachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.FloatingIPAttach
 }
 
-// Attach: Attach floating IP
+// Attach attaches floating IP.
 //
 // Attach floating IP to an instance or other resource.
 func (s *FloatingIPsService) Attach(ctx context.Context, floatingIP types.NameOrID, params FloatingIPAttachParams) (*types.FloatingIP, error) {
@@ -40,16 +42,18 @@ func (s *FloatingIPsService) Attach(ctx context.Context, floatingIP types.NameOr
 	return &out, nil
 }
 
-// FloatingIPCreateParams holds query, header, and body parameters for FloatingIPsService.Create.
+// FloatingIPCreateParams holds query, header, and body parameters for
+// FloatingIPsService.Create.
 type FloatingIPCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.FloatingIPCreate
 }
 
-// Create: Create floating IP
+// Create creates floating IP.
 //
-// A specific IP address can be reserved, or an IP can be auto-allocated from a specific pool or the silo's default pool.
+// A specific IP address can be reserved, or an IP can be auto-allocated from a
+// specific pool or the silo's default pool.
 func (s *FloatingIPsService) Create(ctx context.Context, params FloatingIPCreateParams) (*types.FloatingIP, error) {
 	reqPath := "/v1/floating-ips"
 	query := make(url.Values)
@@ -62,13 +66,14 @@ func (s *FloatingIPsService) Create(ctx context.Context, params FloatingIPCreate
 	return &out, nil
 }
 
-// FloatingIPDeleteParams holds query, header, and body parameters for FloatingIPsService.Delete.
+// FloatingIPDeleteParams holds query, header, and body parameters for
+// FloatingIPsService.Delete.
 type FloatingIPDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Delete: Delete floating IP
+// Delete deletes floating IP.
 func (s *FloatingIPsService) Delete(ctx context.Context, floatingIP types.NameOrID, params FloatingIPDeleteParams) error {
 	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP))
 	query := make(url.Values)
@@ -79,13 +84,14 @@ func (s *FloatingIPsService) Delete(ctx context.Context, floatingIP types.NameOr
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// FloatingIPDetachParams holds query, header, and body parameters for FloatingIPsService.Detach.
+// FloatingIPDetachParams holds query, header, and body parameters for
+// FloatingIPsService.Detach.
 type FloatingIPDetachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Detach: Detach floating IP
+// Detach detaches floating IP.
 func (s *FloatingIPsService) Detach(ctx context.Context, floatingIP types.NameOrID, params FloatingIPDetachParams) (*types.FloatingIP, error) {
 	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP)) + "/detach"
 	query := make(url.Values)
@@ -100,7 +106,8 @@ func (s *FloatingIPsService) Detach(ctx context.Context, floatingIP types.NameOr
 	return &out, nil
 }
 
-// FloatingIPListParams holds query, header, and body parameters for FloatingIPsService.List.
+// FloatingIPListParams holds query, header, and body parameters for
+// FloatingIPsService.List.
 type FloatingIPListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -111,7 +118,7 @@ type FloatingIPListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// List: List floating IPs
+// List lists floating IPs.
 func (s *FloatingIPsService) List(ctx context.Context, params FloatingIPListParams) (*Page[types.FloatingIP], error) {
 	reqPath := "/v1/floating-ips"
 	query := make(url.Values)
@@ -146,14 +153,15 @@ func (s *FloatingIPsService) ListAll(ctx context.Context, params FloatingIPListP
 	})
 }
 
-// FloatingIPUpdateParams holds query, header, and body parameters for FloatingIPsService.Update.
+// FloatingIPUpdateParams holds query, header, and body parameters for
+// FloatingIPsService.Update.
 type FloatingIPUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.FloatingIPUpdate
 }
 
-// Update: Update floating IP
+// Update updates floating IP.
 func (s *FloatingIPsService) Update(ctx context.Context, floatingIP types.NameOrID, params FloatingIPUpdateParams) (*types.FloatingIP, error) {
 	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP))
 	query := make(url.Values)
@@ -168,13 +176,14 @@ func (s *FloatingIPsService) Update(ctx context.Context, floatingIP types.NameOr
 	return &out, nil
 }
 
-// FloatingIPViewParams holds query, header, and body parameters for FloatingIPsService.View.
+// FloatingIPViewParams holds query, header, and body parameters for
+// FloatingIPsService.View.
 type FloatingIPViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// View: Fetch floating IP
+// View fetches floating IP.
 func (s *FloatingIPsService) View(ctx context.Context, floatingIP types.NameOrID, params FloatingIPViewParams) (*types.FloatingIP, error) {
 	reqPath := "/v1/floating-ips/" + url.PathEscape(formatValue(floatingIP))
 	query := make(url.Values)

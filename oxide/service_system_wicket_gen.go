@@ -4,25 +4,31 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemWicketService provides access to the "system/wicket" Oxide API endpoints.
+// SystemWicketService provides access to the "system/wicket" Oxide API
+// endpoints.
 type SystemWicketService struct {
 	client *Client
 }
 
-// WicketSSHAuthCreateParams holds query, header, and body parameters for SystemWicketService.SSHAuthCreate.
+// WicketSSHAuthCreateParams holds query, header, and body parameters for
+// SystemWicketService.SSHAuthCreate.
 type WicketSSHAuthCreateParams struct {
 	Body types.WicketSSHAuthCreate
 }
 
-// SSHAuthCreate: Add an SSH authentication setting for access to `wicket`
+// SSHAuthCreate adds an SSH authentication setting for access to `wicket`.
 //
-// This setting is applied system-wide to SSH connections to `wicket` via the technician port. Application of the requested setting happens asynchronously in the background. Use the `wicket` SSH auth status endpoint to view the setting in effect on all sleds.
+// This setting is applied system-wide to SSH connections to `wicket` via the
+// technician port. Application of the requested setting happens asynchronously
+// in the background. Use the `wicket` SSH auth status endpoint to view the
+// setting in effect on all sleds.
 func (s *SystemWicketService) SSHAuthCreate(ctx context.Context, params WicketSSHAuthCreateParams) (*types.WicketSSHAuth, error) {
 	reqPath := "/v1/system/wicket/ssh-auth"
 	var query url.Values
@@ -34,9 +40,15 @@ func (s *SystemWicketService) SSHAuthCreate(ctx context.Context, params WicketSS
 	return &out, nil
 }
 
-// SSHAuthStatus: View the status of `wicket` SSH authentication across the system
+// SSHAuthStatus views the status of `wicket` SSH authentication across the
+// system.
 //
-// When a new `wicket` SSH authentication setting is created, the Oxide control plane asynchronously distributes that setting to all sleds. This endpoint reports the progress of that distribution. When `effective_generation` matches `target_generation`, then the latest setting is in effect. The response also includes details about the progress of distribution to each sled in the system.
+// When a new `wicket` SSH authentication setting is created, the Oxide control
+// plane asynchronously distributes that setting to all sleds. This endpoint
+// reports the progress of that distribution. When `effective_generation`
+// matches `target_generation`, then the latest setting is in effect. The
+// response also includes details about the progress of distribution to each
+// sled in the system.
 func (s *SystemWicketService) SSHAuthStatus(ctx context.Context) (*types.WicketSSHAuthStatus, error) {
 	reqPath := "/v1/system/wicket/ssh-auth/status"
 	var query url.Values
@@ -48,7 +60,8 @@ func (s *SystemWicketService) SSHAuthStatus(ctx context.Context) (*types.WicketS
 	return &out, nil
 }
 
-// WicketSSHAuthViewParams holds query, header, and body parameters for SystemWicketService.SSHAuthView.
+// WicketSSHAuthViewParams holds query, header, and body parameters for
+// SystemWicketService.SSHAuthView.
 type WicketSSHAuthViewParams struct {
 	// Generation of the `wicket` SSH authentication setting
 	//
@@ -56,9 +69,11 @@ type WicketSSHAuthViewParams struct {
 	Generation *uint64
 }
 
-// SSHAuthView: View the details of a `wicket` SSH setting
+// SSHAuthView views the details of a `wicket` SSH setting.
 //
-// This endpoint returns the most-recently-created setting by default. It can also return a setting specified by generation number; e.g., if the `wicket` SSH auth status endpoint indicates an older generation is still in effect.
+// This endpoint returns the most-recently-created setting by default. It can
+// also return a setting specified by generation number; e.g., if the `wicket`
+// SSH auth status endpoint indicates an older generation is still in effect.
 func (s *SystemWicketService) SSHAuthView(ctx context.Context, params WicketSSHAuthViewParams) (*types.WicketSSHAuth, error) {
 	reqPath := "/v1/system/wicket/ssh-auth"
 	query := make(url.Values)

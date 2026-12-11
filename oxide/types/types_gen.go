@@ -23,11 +23,14 @@ type Address struct {
 type AddressConfig struct {
 	// The set of addresses assigned to the port configuration.
 	Addresses []Address `json:"addresses"`
-	// Link to assign the addresses to. On ports that are not broken out, this is always phy0. On a 2x breakout the options are phy0 and phy1, on 4x phy0-phy3, etc.
+	// Link to assign the addresses to. On ports that are not broken out, this is
+	// always phy0. On a 2x breakout the options are phy0 and phy1, on 4x
+	// phy0-phy3, etc.
 	LinkName Name `json:"link_name"`
 }
 
-// Represents an address lot object, containing the id of the lot that can be used in other API calls.
+// Represents an address lot object, containing the id of the lot that can be
+// used in other API calls.
 type AddressLot struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
@@ -43,7 +46,8 @@ type AddressLot struct {
 	TimeModified time.Time `json:"time_modified"`
 }
 
-// An address lot block is a part of an address lot and contains a range of addresses. The range is inclusive.
+// An address lot block is a part of an address lot and contains a range of
+// addresses. The range is inclusive.
 type AddressLotBlock struct {
 	// The first address of the block (inclusive).
 	FirstAddress netip.Addr `json:"first_address"`
@@ -53,7 +57,8 @@ type AddressLotBlock struct {
 	LastAddress netip.Addr `json:"last_address"`
 }
 
-// Parameters for creating an address lot block. First and last addresses are inclusive.
+// Parameters for creating an address lot block. First and last addresses are
+// inclusive.
 type AddressLotBlockCreate struct {
 	// The first address in the lot (inclusive).
 	FirstAddress netip.Addr `json:"first_address"`
@@ -83,7 +88,8 @@ type AddressLotCreateResponse struct {
 type AddressLotKind string
 
 const (
-	// Infrastructure address lots are used for network infrastructure like addresses assigned to rack switches.
+	// Infrastructure address lots are used for network infrastructure like
+	// addresses assigned to rack switches.
 	AddressLotKindInfra AddressLotKind = "infra"
 	// Pool address lots are used by IP pools.
 	AddressLotKindPool AddressLotKind = "pool"
@@ -128,15 +134,19 @@ type AffinityGroupUpdate struct {
 	Name        *Name   `json:"name,omitzero"`
 }
 
-// Affinity policy used to describe "what to do when a request cannot be satisfied"
+// Affinity policy used to describe "what to do when a request cannot be
+// satisfied"
 //
 // Used for both Affinity and Anti-Affinity Groups
 type AffinityPolicy string
 
 const (
-	// Best-effort: instances can start even when the group's constraints cannot be satisfied.
+	// Best-effort: instances can start even when the group's constraints cannot be
+	// satisfied.
 	AffinityPolicyAllow AffinityPolicy = "allow"
-	// When the group's constraints cannot be satisfied, an instance start request will fail and the instance will remain stopped. Starting the instance may succeed later if conditions change, e.g., other instances stop.
+	// When the group's constraints cannot be satisfied, an instance start request
+	// will fail and the instance will remain stopped. Starting the instance may
+	// succeed later if conditions change, e.g., other instances stop.
 	AffinityPolicyFail AffinityPolicy = "fail"
 )
 
@@ -148,7 +158,8 @@ type AggregateBGPMessageHistory struct {
 
 // An alert.
 //
-// Alerts provide notifications about events that occurred in the system at a point in time. See the guide-level documentation on alerts for details.
+// Alerts provide notifications about events that occurred in the system at a
+// point in time. See the guide-level documentation on alerts for details.
 type Alert struct {
 	// The alert's class.
 	//
@@ -166,7 +177,10 @@ type Alert struct {
 	TimeModified time.Time `json:"time_modified"`
 	// The schema version of this alert's data payload.
 	//
-	// Alert schemas are versioned on a per-alert-class basis. The schema version for a particular alert class does not correspond to an Oxide API version. Clients should expect to encounter earlier schema versions when retrieving alerts recorded by an earlier version of the system software.
+	// Alert schemas are versioned on a per-alert-class basis. The schema version
+	// for a particular alert class does not correspond to an Oxide API version.
+	// Clients should expect to encounter earlier schema versions when retrieving
+	// alerts recorded by an earlier version of the system software.
 	//
 	// See the guide-level documentation on alerts for details.
 	Version uint32 `json:"version"`
@@ -194,7 +208,8 @@ type AlertDelivery struct {
 	ReceiverID uuid.UUID `json:"receiver_id"`
 	// The state of this delivery.
 	State AlertDeliveryState `json:"state"`
-	// The time at which this delivery began (i.e. the event was dispatched to the receiver).
+	// The time at which this delivery began (i.e. the event was dispatched to the
+	// receiver).
 	TimeStarted time.Time `json:"time_started"`
 	// Why this delivery was performed.
 	Trigger AlertDeliveryTrigger `json:"trigger"`
@@ -210,11 +225,13 @@ type AlertDeliveryState string
 const (
 	// The webhook event has not yet been delivered successfully.
 	//
-	// Either no delivery attempts have yet been performed, or the delivery has failed at least once but has retries remaining.
+	// Either no delivery attempts have yet been performed, or the delivery has
+	// failed at least once but has retries remaining.
 	AlertDeliveryStatePending AlertDeliveryState = "pending"
 	// The webhook event has been delivered successfully.
 	AlertDeliveryStateDelivered AlertDeliveryState = "delivered"
-	// The webhook delivery attempt has failed permanently and will not be retried again.
+	// The webhook delivery attempt has failed permanently and will not be retried
+	// again.
 	AlertDeliveryStateFailed AlertDeliveryState = "failed"
 )
 
@@ -234,9 +251,13 @@ const (
 type AlertProbeResult struct {
 	// The outcome of the probe delivery.
 	Probe AlertDelivery `json:"probe"`
-	// If the probe request succeeded, and resending failed deliveries on success was requested, the number of new delivery attempts started. Otherwise, if the probe did not succeed, or resending failed deliveries was not requested, this is null.
+	// If the probe request succeeded, and resending failed deliveries on success
+	// was requested, the number of new delivery attempts started. Otherwise, if
+	// the probe did not succeed, or resending failed deliveries was not requested,
+	// this is null.
 	//
-	// Note that this may be 0, if there were no events found which had not been delivered successfully to this receiver.
+	// Note that this may be 0, if there were no events found which had not been
+	// delivered successfully to this receiver.
 	ResendsStarted *uint `json:"resends_started,omitzero"`
 }
 
@@ -258,7 +279,9 @@ type AlertReceiver struct {
 	TimeModified time.Time `json:"time_modified"`
 }
 
-// A webhook event class subscription matches either a single event class exactly, or a glob pattern including wildcards that may match multiple event classes
+// A webhook event class subscription matches either a single event class
+// exactly, or a glob pattern including wildcards that may match multiple event
+// classes
 type AlertSubscription string
 
 type AlertSubscriptionCreate struct {
@@ -321,9 +344,12 @@ type AntiAffinityGroupUpdate struct {
 // Audit log entry
 type AuditLogEntry struct {
 	Actor AuditLogEntryActor `json:"actor"`
-	// How the user authenticated the request (access token, session, or SCIM token). Null for unauthenticated requests like login attempts.
+	// How the user authenticated the request (access token, session, or SCIM
+	// token). Null for unauthenticated requests like login attempts.
 	AuthMethod *AuthMethod `json:"auth_method,omitzero"`
-	// ID of the credential used for authentication. Null for unauthenticated requests. The value of `auth_method` indicates what kind of credential it is (access token, session, or SCIM token).
+	// ID of the credential used for authentication. Null for unauthenticated
+	// requests. The value of `auth_method` indicates what kind of credential it is
+	// (access token, session, or SCIM token).
 	CredentialID *uuid.UUID `json:"credential_id,omitzero"`
 	// Unique identifier for the audit log entry
 	ID uuid.UUID `json:"id"`
@@ -331,7 +357,9 @@ type AuditLogEntry struct {
 	OperationID string `json:"operation_id"`
 	// Request ID for tracing requests through the system
 	RequestID string `json:"request_id"`
-	// URI of the request, truncated to 512 characters. Will only include host and scheme for HTTP/2 requests. For HTTP/1.1, the URI will consist of only the path and query.
+	// URI of the request, truncated to 512 characters. Will only include host and
+	// scheme for HTTP/2 requests. For HTTP/1.1, the URI will consist of only the
+	// path and query.
 	RequestURI string `json:"request_uri"`
 	// Result of the operation
 	Result AuditLogEntryResult `json:"result"`
@@ -359,7 +387,11 @@ const (
 
 // Authorization scope for a timeseries.
 //
-// This describes the level at which a user must be authorized to read data from a timeseries. For example, fleet-scoping means the data is only visible to an operator or fleet reader. Project-scoped, on the other hand, indicates that a user will see data limited to the projects on which they have read permissions.
+// This describes the level at which a user must be authorized to read data from
+// a timeseries. For example, fleet-scoping means the data is only visible to an
+// operator or fleet reader. Project-scoped, on the other hand, indicates that a
+// user will see data limited to the projects on which they have read
+// permissions.
 type AuthzScope string
 
 const (
@@ -382,7 +414,8 @@ type Baseboard struct {
 
 // A representation of a Baseboard ID as used in the inventory subsystem.
 //
-// This type is essentially the same as a `Baseboard` except it doesn't have a revision or HW type (Gimlet, PC, Unknown).
+// This type is essentially the same as a `Baseboard` except it doesn't have a
+// revision or HW type (Gimlet, PC, Unknown).
 type BaseboardID struct {
 	// Oxide Part Number
 	PartNumber string `json:"part_number"`
@@ -408,15 +441,19 @@ type BFDSessionDisable struct {
 
 // Information about a bidirectional forwarding detection (BFD) session.
 type BFDSessionEnable struct {
-	// The negotiated Control packet transmission interval, multiplied by this variable, will be the Detection Time for this session (as seen by the remote system)
+	// The negotiated Control packet transmission interval, multiplied by this
+	// variable, will be the Detection Time for this session (as seen by the remote
+	// system)
 	DetectionThreshold uint8 `json:"detection_threshold"`
-	// Address the Oxide switch will listen on for BFD traffic. If `None` then the unspecified address (0.0.0.0 or ::) is used.
+	// Address the Oxide switch will listen on for BFD traffic. If `None` then the
+	// unspecified address (0.0.0.0 or ::) is used.
 	Local *netip.Addr `json:"local,omitzero"`
 	// Select either single-hop (RFC 5881) or multi-hop (RFC 5883)
 	Mode BFDMode `json:"mode"`
 	// Address of the remote peer to establish a BFD session with.
 	Remote netip.Addr `json:"remote"`
-	// The minimum interval, in microseconds, between received BFD Control packets that this system requires
+	// The minimum interval, in microseconds, between received BFD Control packets
+	// that this system requires
 	RequiredRx uint64 `json:"required_rx"`
 	// The slot of the switch within the rack to enable this session on.
 	SwitchSlot SwitchSlot `json:"switch_slot"`
@@ -431,7 +468,8 @@ const (
 	BFDStateDown BFDState = "down"
 	// The peer has detected a remote peer in the down state.
 	BFDStateInit BFDState = "init"
-	// The peer has detected a remote peer in the up or init state while in the init state.
+	// The peer has detected a remote peer in the up or init state while in the
+	// init state.
 	BFDStateUp BFDState = "up"
 )
 
@@ -445,7 +483,8 @@ type BFDStatus struct {
 	SwitchSlot         SwitchSlot  `json:"switch_slot"`
 }
 
-// Represents a BGP announce set by id. The id can be used with other API calls to view and manage the announce set.
+// Represents a BGP announce set by id. The id can be used with other API calls
+// to view and manage the announce set.
 type BGPAnnounceSet struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
@@ -501,11 +540,13 @@ type BGPConfig struct {
 	TimeCreated time.Time `json:"time_created"`
 	// Timestamp when this resource was last modified
 	TimeModified time.Time `json:"time_modified"`
-	// Optional virtual routing and forwarding identifier for this BGP configuration.
+	// Optional virtual routing and forwarding identifier for this BGP
+	// configuration.
 	VRF *string `json:"vrf,omitzero"`
 }
 
-// Parameters for creating a BGP configuration. This includes an autonomous system number (ASN) and a virtual routing and forwarding (VRF) identifier.
+// Parameters for creating a BGP configuration. This includes an autonomous
+// system number (ASN) and a virtual routing and forwarding (VRF) identifier.
 type BGPConfigCreate struct {
 	// The autonomous system number of this BGP configuration.
 	ASN              uint32   `json:"asn"`
@@ -514,7 +555,8 @@ type BGPConfigCreate struct {
 	// Maximum number of paths to use when multiple "best paths" exist
 	MaxPaths *MaxPathConfig `json:"max_paths,omitzero"`
 	Name     Name           `json:"name"`
-	// Optional virtual routing and forwarding identifier for this BGP configuration.
+	// Optional virtual routing and forwarding identifier for this BGP
+	// configuration.
 	VRF *Name `json:"vrf,omitzero"`
 }
 
@@ -554,9 +596,12 @@ type BGPImported struct {
 
 type BGPMessageHistory = jsontext.Value
 
-// A BGP peer configuration for an interface. Includes the set of announcements that will be advertised to the peer. The `bgp_config` parameter is a reference to global BGP parameters.
+// A BGP peer configuration for an interface. Includes the set of announcements
+// that will be advertised to the peer. The `bgp_config` parameter is a
+// reference to global BGP parameters.
 type BGPPeer struct {
-	// The address of the host to peer with, or specifying the configuration of an unnumbered BGP session.
+	// The address of the host to peer with, or specifying the configuration of an
+	// unnumbered BGP session.
 	Addr RouterPeerType `json:"addr"`
 	// Define export policy for a peer.
 	AllowedExport ImportExportPolicy `json:"allowed_export"`
@@ -568,7 +613,8 @@ type BGPPeer struct {
 	Communities []uint32 `json:"communities"`
 	// How long to wait between TCP connection retries (seconds).
 	ConnectRetry uint32 `json:"connect_retry"`
-	// How long to delay sending an open request after establishing a TCP session (seconds).
+	// How long to delay sending an open request after establishing a TCP session
+	// (seconds).
 	DelayOpen uint32 `json:"delay_open"`
 	// Enforce that the first AS in paths received from this peer is the peer's AS.
 	EnforceFirstAs bool `json:"enforce_first_as"`
@@ -593,7 +639,9 @@ type BGPPeer struct {
 }
 
 type BGPPeerConfig struct {
-	// Link that the peer is reachable on. On ports that are not broken out, this is always phy0. On a 2x breakout the options are phy0 and phy1, on 4x phy0-phy3, etc.
+	// Link that the peer is reachable on. On ports that are not broken out, this
+	// is always phy0. On a 2x breakout the options are phy0 and phy1, on 4x
+	// phy0-phy3, etc.
 	LinkName Name      `json:"link_name"`
 	Peers    []BGPPeer `json:"peers"`
 }
@@ -602,7 +650,8 @@ type BGPPeerConfig struct {
 type BGPPeerState string
 
 const (
-	// Initial state. Refuse all incoming BGP connections. No resources allocated to peer.
+	// Initial state. Refuse all incoming BGP connections. No resources allocated
+	// to peer.
 	BGPPeerStateIdle BGPPeerState = "idle"
 	// Waiting for the TCP connection to be completed.
 	BGPPeerStateConnect BGPPeerState = "connect"
@@ -612,11 +661,14 @@ const (
 	BGPPeerStateOpenSent BGPPeerState = "open_sent"
 	// Waiting for keepaliave or notification from peer.
 	BGPPeerStateOpenConfirm BGPPeerState = "open_confirm"
-	// There is an ongoing Connection Collision that hasn't yet been resolved. Two connections are maintained until one connection receives an Open or is able to progress into Established.
+	// There is an ongoing Connection Collision that hasn't yet been resolved. Two
+	// connections are maintained until one connection receives an Open or is able
+	// to progress into Established.
 	BGPPeerStateConnectionCollision BGPPeerState = "connection_collision"
 	// Synchronizing with peer.
 	BGPPeerStateSessionSetup BGPPeerState = "session_setup"
-	// Session established. Able to exchange update, notification and keepalive messages with peers.
+	// Session established. Able to exchange update, notification and keepalive
+	// messages with peers.
 	BGPPeerStateEstablished BGPPeerState = "established"
 )
 
@@ -768,11 +820,16 @@ type ConsoleSession struct {
 	TimeLastUsed time.Time `json:"time_last_used"`
 }
 
-// Result of the check that the control plane has finished recovering from previous expungements
+// Result of the check that the control plane has finished recovering from
+// previous expungements
 //
-// This check passes when the system has accounted for all expunged sleds and physical disks, has finished deploying replacements for any control plane components that were lost, and those replacements are working.
+// This check passes when the system has accounted for all expunged sleds and
+// physical disks, has finished deploying replacements for any control plane
+// components that were lost, and those replacements are working.
 //
-// This check may report risks while the system deploys control plane components for reasons other than repair, such as to a newly added sled or physical disk or as part of a self-service update.
+// This check may report risks while the system deploys control plane components
+// for reasons other than repair, such as to a newly added sled or physical disk
+// or as part of a self-service update.
 type ControlPlanePrecheck struct {
 	// Human-readable descriptions of risks found by this check
 	//
@@ -808,10 +865,12 @@ type CumulativeUint64 struct {
 type CurrentUser struct {
 	// Human-readable name that can identify the user
 	DisplayName string `json:"display_name"`
-	// Whether this user has the viewer role on the fleet. Used by the web console to determine whether to show system-level UI.
+	// Whether this user has the viewer role on the fleet. Used by the web console
+	// to determine whether to show system-level UI.
 	FleetViewer bool      `json:"fleet_viewer"`
 	ID          uuid.UUID `json:"id"`
-	// Whether this user has the admin role on their silo. Used by the web console to determine whether to show admin-only UI elements.
+	// Whether this user has the admin role on their silo. Used by the web console
+	// to determine whether to show admin-only UI elements.
 	SiloAdmin bool `json:"silo_admin"`
 	// Uuid of the silo to which this user belongs
 	SiloID uuid.UUID `json:"silo_id"`
@@ -867,10 +926,12 @@ type DerEncodedKeyPair struct {
 type DeviceAccessToken struct {
 	// A unique, immutable, system-controlled identifier for the token.
 	//
-	// Note that this ID is not the bearer token itself, which starts with "oxide-token-".
+	// Note that this ID is not the bearer token itself, which starts with
+	// "oxide-token-".
 	ID          uuid.UUID `json:"id"`
 	TimeCreated time.Time `json:"time_created"`
-	// Expiration timestamp. A null value means the token does not automatically expire.
+	// Expiration timestamp. A null value means the token does not automatically
+	// expire.
 	TimeExpires *time.Time `json:"time_expires,omitzero"`
 }
 
@@ -884,9 +945,16 @@ type DeviceAuthRequest struct {
 	ClientID uuid.UUID `json:"client_id"`
 	// Optional lifetime for the access token in seconds.
 	//
-	// This value will be validated during the confirmation step. If not specified, it defaults to the silo's max TTL, which can be seen at `/v1/auth-settings`.  If specified, must not exceed the silo's max TTL.
+	// This value will be validated during the confirmation step. If not specified,
+	// it defaults to the silo's max TTL, which can be seen at `/v1/auth-settings`.
+	// If specified, must not exceed the silo's max TTL.
 	//
-	// Some special logic applies when authenticating the confirmation request with an existing device token: the requested TTL must not produce an expiration time later than the authenticating token's expiration. If no TTL is specified, the expiration will be the lesser of the silo max and the authenticating token's expiration time. To get the longest allowed lifetime, omit the TTL and authenticate with a web console session.
+	// Some special logic applies when authenticating the confirmation request with
+	// an existing device token: the requested TTL must not produce an expiration
+	// time later than the authenticating token's expiration. If no TTL is
+	// specified, the expiration will be the lesser of the silo max and the
+	// authenticating token's expiration time. To get the longest allowed lifetime,
+	// omit the TTL and authenticate with a web console session.
 	TTLSeconds *uint32 `json:"ttl_seconds,omitzero"`
 }
 
@@ -942,11 +1010,14 @@ const (
 	DiskTypeLocal       DiskType = "local"
 )
 
-// Result of the check that data in distributed storage that was stored on expunged physical disks has been fully re-replicated
+// Result of the check that data in distributed storage that was stored on
+// expunged physical disks has been fully re-replicated
 //
-// Distributed storage includes distributed disks, snapshots, and images.  It does not include local disks.
+// Distributed storage includes distributed disks, snapshots, and images. It
+// does not include local disks.
 type DistributedStoragePrecheck struct {
-	// Number of expunged physical disks that still hold data for distributed storage
+	// Number of expunged physical disks that still hold data for distributed
+	// storage
 	ExpungedDisksWithData uint64 `json:"expunged_disks_with_data"`
 	// Number of region replacements that have not finished
 	RegionReplacementsInProgress uint64 `json:"region_replacements_in_progress"`
@@ -958,9 +1029,12 @@ type DistributedStoragePrecheck struct {
 	Risks []string `json:"risks"`
 }
 
-// A distribution is a sequence of bins and counts in those bins, and some statistical information tracked to compute the mean, standard deviation, and quantile estimates.
+// A distribution is a sequence of bins and counts in those bins, and some
+// statistical information tracked to compute the mean, standard deviation, and
+// quantile estimates.
 //
-// Min, max, and the p-* quantiles are treated as optional due to the possibility of distribution operations, like subtraction.
+// Min, max, and the p-* quantiles are treated as optional due to the
+// possibility of distribution operations, like subtraction.
 type DistributionDouble struct {
 	Bins         []float64 `json:"bins"`
 	Counts       []uint64  `json:"counts"`
@@ -973,9 +1047,12 @@ type DistributionDouble struct {
 	SumOfSamples float64   `json:"sum_of_samples"`
 }
 
-// A distribution is a sequence of bins and counts in those bins, and some statistical information tracked to compute the mean, standard deviation, and quantile estimates.
+// A distribution is a sequence of bins and counts in those bins, and some
+// statistical information tracked to compute the mean, standard deviation, and
+// quantile estimates.
 //
-// Min, max, and the p-* quantiles are treated as optional due to the possibility of distribution operations, like subtraction.
+// Min, max, and the p-* quantiles are treated as optional due to the
+// possibility of distribution operations, like subtraction.
 type DistributionInt64 struct {
 	Bins         []int64  `json:"bins"`
 	Counts       []uint64 `json:"counts"`
@@ -1001,13 +1078,16 @@ type Error struct {
 	RequestID string  `json:"request_id"`
 }
 
-// Result of checking whether it'd be dangerous to expunge a working sled or physical disk
+// Result of checking whether it'd be dangerous to expunge a working sled or
+// physical disk
 //
-// If `ok` is `true`, no check found any risks. Otherwise, each check lists the risks that it found.
+// If `ok` is `true`, no check found any risks. Otherwise, each check lists the
+// risks that it found.
 type ExpungePrecheck struct {
 	// Whether the control plane has finished recovering from previous expungements
 	ControlPlane ControlPlanePrecheck `json:"control_plane"`
-	// Whether data in distributed storage that was stored on expunged physical disks has been fully re-replicated
+	// Whether data in distributed storage that was stored on expunged physical
+	// disks has been fully re-replicated
 	DistributedStorage DistributedStoragePrecheck `json:"distributed_storage"`
 	// Whether all checks passed
 	//
@@ -1103,7 +1183,10 @@ const (
 
 // Parameters for finalizing a disk
 type FinalizeDisk struct {
-	// If specified a snapshot of the disk will be created with the given name during finalization. If not specified, a snapshot for the disk will _not_ be created. A snapshot can be manually created once the disk transitions into the `Detached` state.
+	// If specified a snapshot of the disk will be created with the given name
+	// during finalization. If not specified, a snapshot for the disk will _not_ be
+	// created. A snapshot can be manually created once the disk transitions into
+	// the `Detached` state.
 	SnapshotName *Name `json:"snapshot_name,omitzero"`
 }
 
@@ -1117,28 +1200,34 @@ const (
 
 // Policy for a particular resource
 //
-// Note that the Policy only describes access granted explicitly for this resource.  The policies of parent resources can also cause a user to have access to this resource.
+// Note that the Policy only describes access granted explicitly for this
+// resource. The policies of parent resources can also cause a user to have
+// access to this resource.
 type FleetRolePolicy struct {
 	// Roles directly assigned on this resource
 	RoleAssignments []FleetRoleRoleAssignment `json:"role_assignments"`
 }
 
-// Describes the assignment of a particular role on a particular resource to a particular identity (user, group, etc.)
+// Describes the assignment of a particular role on a particular resource to a
+// particular identity (user, group, etc.)
 //
-// The resource is not part of this structure.  Rather, `RoleAssignment`s are put into a `Policy` and that Policy is applied to a particular resource.
+// The resource is not part of this structure. Rather, `RoleAssignment`s are put
+// into a `Policy` and that Policy is applied to a particular resource.
 type FleetRoleRoleAssignment struct {
 	IdentityID   uuid.UUID    `json:"identity_id"`
 	IdentityType IdentityType `json:"identity_type"`
 	RoleName     FleetRole    `json:"role_name"`
 }
 
-// A Floating IP is a well-known IP address which can be attached and detached from instances.
+// A Floating IP is a well-known IP address which can be attached and detached
+// from instances.
 type FloatingIP struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
 	// Unique, immutable, system-controlled identifier for each resource
 	ID uuid.UUID `json:"id"`
-	// The ID of the instance that this Floating IP is attached to, if it is presently in use.
+	// The ID of the instance that this Floating IP is attached to, if it is
+	// presently in use.
 	InstanceID *uuid.UUID `json:"instance_id,omitzero"`
 	// The IP address held by this resource.
 	IP netip.Addr `json:"ip"`
@@ -1198,9 +1287,14 @@ type Group struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramDouble struct {
 	// The bins of the histogram.
 	Bins []BinDouble `json:"bins"`
@@ -1218,7 +1312,9 @@ type HistogramDouble struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1228,9 +1324,14 @@ type HistogramDouble struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramFloat struct {
 	// The bins of the histogram.
 	Bins []BinFloat `json:"bins"`
@@ -1248,7 +1349,9 @@ type HistogramFloat struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1258,9 +1361,14 @@ type HistogramFloat struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramInt16 struct {
 	// The bins of the histogram.
 	Bins []BinInt16 `json:"bins"`
@@ -1278,7 +1386,9 @@ type HistogramInt16 struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1288,9 +1398,14 @@ type HistogramInt16 struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramInt32 struct {
 	// The bins of the histogram.
 	Bins []BinInt32 `json:"bins"`
@@ -1308,7 +1423,9 @@ type HistogramInt32 struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1318,9 +1435,14 @@ type HistogramInt32 struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramInt64 struct {
 	// The bins of the histogram.
 	Bins []BinInt64 `json:"bins"`
@@ -1338,7 +1460,9 @@ type HistogramInt64 struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1348,9 +1472,14 @@ type HistogramInt64 struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramInt8 struct {
 	// The bins of the histogram.
 	Bins []BinInt8 `json:"bins"`
@@ -1368,7 +1497,9 @@ type HistogramInt8 struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1378,9 +1509,14 @@ type HistogramInt8 struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramUint16 struct {
 	// The bins of the histogram.
 	Bins []BinUint16 `json:"bins"`
@@ -1398,7 +1534,9 @@ type HistogramUint16 struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1408,9 +1546,14 @@ type HistogramUint16 struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramUint32 struct {
 	// The bins of the histogram.
 	Bins []BinUint32 `json:"bins"`
@@ -1428,7 +1571,9 @@ type HistogramUint32 struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1438,9 +1583,14 @@ type HistogramUint32 struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramUint64 struct {
 	// The bins of the histogram.
 	Bins []BinUint64 `json:"bins"`
@@ -1458,7 +1608,9 @@ type HistogramUint64 struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1468,9 +1620,14 @@ type HistogramUint64 struct {
 
 // Histogram metric
 //
-// A histogram maintains the count of any number of samples, over a set of bins. Bins are specified on construction via their _left_ edges, inclusive. There can't be any "gaps" in the bins, and an additional bin may be added to the left, right, or both so that the bins extend to the entire range of the support.
+// A histogram maintains the count of any number of samples, over a set of bins.
+// Bins are specified on construction via their _left_ edges, inclusive. There
+// can't be any "gaps" in the bins, and an additional bin may be added to the
+// left, right, or both so that the bins extend to the entire range of the
+// support.
 //
-// Note that any gaps, unsorted bins, or non-finite values will result in an error.
+// Note that any gaps, unsorted bins, or non-finite values will result in an
+// error.
 type HistogramUint8 struct {
 	// The bins of the histogram.
 	Bins []BinUint8 `json:"bins"`
@@ -1488,7 +1645,9 @@ type HistogramUint8 struct {
 	P99 Quantile `json:"p99"`
 	// M2 for Welford's algorithm for variance calculation.
 	//
-	// Read about [Welford's algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm) for more information on the algorithm.
+	// Read about [Welford's
+	// algorithm](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm)
+	// for more information on the algorithm.
 	SquaredMean float64 `json:"squared_mean"`
 	// The start time of the histogram.
 	StartTime time.Time `json:"start_time"`
@@ -1496,10 +1655,13 @@ type HistogramUint8 struct {
 	SumOfSamples int64 `json:"sum_of_samples"`
 }
 
-// A hostname identifies a host on a network, and is usually a dot-delimited sequence of labels, where each label contains only letters, digits, or the hyphen. See RFCs 1035 and 952 for more details.
+// A hostname identifies a host on a network, and is usually a dot-delimited
+// sequence of labels, where each label contains only letters, digits, or the
+// hyphen. See RFCs 1035 and 952 for more details.
 type Hostname string
 
-// An inclusive-inclusive range of ICMP(v6) types or codes. The second value may be omitted to represent a single parameter.
+// An inclusive-inclusive range of ICMP(v6) types or codes. The second value may
+// be omitted to represent a single parameter.
 type ICMPParamRange string
 
 // Supported set of sort modes for scanning by id only.
@@ -1545,7 +1707,9 @@ const (
 
 // View of an image
 //
-// If `project_id` is present then the image is only visible inside that project. If it's not present then the image is visible to all projects in the silo.
+// If `project_id` is present then the image is only visible inside that
+// project. If it's not present then the image is visible to all projects in the
+// silo.
 type Image struct {
 	// Size of blocks in bytes
 	BlockSize BlockSize `json:"block_size"`
@@ -1583,17 +1747,23 @@ type ImageCreate struct {
 	Version string `json:"version"`
 }
 
-// Describes whether a resource impacted by an active problem is currently impacted by that problem, or why it is no longer impacted.
+// Describes whether a resource impacted by an active problem is currently
+// impacted by that problem, or why it is no longer impacted.
 type ImpactState string
 
 const (
 	// The resource is currently impacted by the active problem.
 	ImpactStateActive ImpactState = "active"
-	// The resource has returned to a healthy state due to automated response or operator actions. It is no longer impacted by this problem, even if the problem remains active.
+	// The resource has returned to a healthy state due to automated response or
+	// operator actions. It is no longer impacted by this problem, even if the
+	// problem remains active.
 	ImpactStateRecovered ImpactState = "recovered"
-	// The resource is no longer impacted by the problem because the resource has been removed from service by an operator action.
+	// The resource is no longer impacted by the problem because the resource has
+	// been removed from service by an operator action.
 	//
-	// This occurs when an operator (or Oxide support) expunges a hardware resource (such as a physical disk or compute sled), or when a virtual resource (such as an instance or virtual disk) is deleted.
+	// This occurs when an operator (or Oxide support) expunges a hardware resource
+	// (such as a physical disk or compute sled), or when a virtual resource (such
+	// as an instance or virtual disk) is deleted.
 	ImpactStateOutOfService ImpactState = "out_of_service"
 )
 
@@ -1605,23 +1775,41 @@ type ImportBlocksBulkWrite struct {
 
 // View of an Instance
 type Instance struct {
-	// The time at which the auto-restart cooldown period for this instance completes, permitting it to be automatically restarted again. If the instance enters the `Failed` state, it will not be restarted until after this time.
+	// The time at which the auto-restart cooldown period for this instance
+	// completes, permitting it to be automatically restarted again. If the
+	// instance enters the `Failed` state, it will not be restarted until after
+	// this time.
 	//
-	// If this is not present, then either the instance has never been automatically restarted, or the cooldown period has already expired, allowing the instance to be restarted immediately if it fails.
+	// If this is not present, then either the instance has never been
+	// automatically restarted, or the cooldown period has already expired,
+	// allowing the instance to be restarted immediately if it fails.
 	AutoRestartCooldownExpiration *time.Time `json:"auto_restart_cooldown_expiration,omitzero"`
-	// `true` if this instance's auto-restart policy will permit the control plane to automatically restart it if it enters the `Failed` state.
+	// `true` if this instance's auto-restart policy will permit the control plane
+	// to automatically restart it if it enters the `Failed` state.
 	AutoRestartEnabled bool `json:"auto_restart_enabled"`
-	// The auto-restart policy configured for this instance, or `null` if no explicit policy has been configured.
+	// The auto-restart policy configured for this instance, or `null` if no
+	// explicit policy has been configured.
 	//
-	// This policy determines whether the instance should be automatically restarted by the control plane on failure. If this is `null`, the control plane will use the default policy when determining whether or not to automatically restart this instance, which may or may not allow it to be restarted. The value of the `auto_restart_enabled` field indicates whether the instance will be auto-restarted, based on its current policy or the default if it has no configured policy.
+	// This policy determines whether the instance should be automatically
+	// restarted by the control plane on failure. If this is `null`, the control
+	// plane will use the default policy when determining whether or not to
+	// automatically restart this instance, which may or may not allow it to be
+	// restarted. The value of the `auto_restart_enabled` field indicates whether
+	// the instance will be auto-restarted, based on its current policy or the
+	// default if it has no configured policy.
 	AutoRestartPolicy *InstanceAutoRestartPolicy `json:"auto_restart_policy,omitzero"`
 	// The ID of the disk used to boot this instance, if a specific one is assigned
 	BootDiskID *uuid.UUID `json:"boot_disk_id,omitzero"`
-	// The CPU platform for this instance. If this is `null`, the instance requires no particular CPU platform.
+	// The CPU platform for this instance. If this is `null`, the instance requires
+	// no particular CPU platform.
 	CPUPlatform *InstanceCPUPlatform `json:"cpu_platform,omitzero"`
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
-	// When true, this instance has opted in to jumbo frames (8500 byte MTU) on its primary network interface. The effective MTU also depends on the fleet-wide jumbo-frames opt-in; if that is disabled, the primary interface uses the default MTU regardless of this value. Changes only take effect on the next instance restart.
+	// When true, this instance has opted in to jumbo frames (8500 byte MTU) on its
+	// primary network interface. The effective MTU also depends on the fleet-wide
+	// jumbo-frames opt-in; if that is disabled, the primary interface uses the
+	// default MTU regardless of this value. Changes only take effect on the next
+	// instance restart.
 	EnableJumboFrames bool `json:"enable_jumbo_frames"`
 	// RFC1035-compliant hostname for the instance
 	Hostname string `json:"hostname"`
@@ -1636,30 +1824,43 @@ type Instance struct {
 	// ID for the project containing this instance
 	ProjectID uuid.UUID     `json:"project_id"`
 	RunState  InstanceState `json:"run_state"`
-	// How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+	// How long the guest is given to shut itself down before it is forcibly
+	// powered off, after an ACPI power button press.
 	//
-	// If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
+	// If the timeout period is configured for zero seconds, the instance is
+	// stopped as if power was immediately pulled; no notification is sent to the
+	// guest.
 	//
-	// This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout.
+	// This timeout period applies when the instance is non-forcefully stopped for
+	// any reason, including when waiting for a guest to stop as part of a call to
+	// the `instance_reboot` API. A stop or reboot request with `force: true`
+	// bypasses this timeout.
 	StopTimeoutSeconds StopTimeoutSeconds `json:"stop_timeout_seconds"`
 	// Timestamp when this resource was created
 	TimeCreated time.Time `json:"time_created"`
-	// The timestamp of the most recent time this instance was automatically restarted by the control plane.
+	// The timestamp of the most recent time this instance was automatically
+	// restarted by the control plane.
 	//
-	// If this is not present, then this instance has not been automatically restarted.
+	// If this is not present, then this instance has not been automatically
+	// restarted.
 	TimeLastAutoRestarted *time.Time `json:"time_last_auto_restarted,omitzero"`
 	// Timestamp when this resource was last modified
 	TimeModified        time.Time `json:"time_modified"`
 	TimeRunStateUpdated time.Time `json:"time_run_state_updated"`
 }
 
-// A policy determining when an instance should be automatically restarted by the control plane.
+// A policy determining when an instance should be automatically restarted by
+// the control plane.
 type InstanceAutoRestartPolicy string
 
 const (
-	// The instance should not be automatically restarted by the control plane if it fails.
+	// The instance should not be automatically restarted by the control plane if
+	// it fails.
 	InstanceAutoRestartPolicyNever InstanceAutoRestartPolicy = "never"
-	// If this instance is running and unexpectedly fails (e.g. due to a host software crash or unexpected host reboot), the control plane will make a best-effort attempt to restart it. The control plane may choose not to restart the instance to preserve the overall availability of the system.
+	// If this instance is running and unexpectedly fails (e.g. due to a host
+	// software crash or unexpected host reboot), the control plane will make a
+	// best-effort attempt to restart it. The control plane may choose not to
+	// restart the instance to preserve the overall availability of the system.
 	InstanceAutoRestartPolicyBestEffort InstanceAutoRestartPolicy = "best_effort"
 )
 
@@ -1670,37 +1871,75 @@ type InstanceCPUCount uint16
 //
 // When an instance specifies a required CPU platform:
 //
-// - The system may present CPU features to the instance that are only supported on that platform (or on newer platforms of the same lineage that also support those features). - The instance must run on hosts that have CPUs that support all the features of the required platform.
+// - The system may present CPU features to the instance that are only supported
+// on that platform (or on newer platforms of the same lineage that also support
+// those features). - The instance must run on hosts that have CPUs that support
+// all the features of the required platform.
 //
-// That is, the instance is restricted to hosts that have CPUs which support all features of the required platform, but in exchange the instance is able to use additional CPU features associated with the platform. Note that this may prevent an instance from starting (if the hosts that could run it are full but there is capacity on other incompatible hosts).
+// That is, the instance is restricted to hosts that have CPUs which support all
+// features of the required platform, but in exchange the instance is able to
+// use additional CPU features associated with the platform. Note that this may
+// prevent an instance from starting (if the hosts that could run it are full
+// but there is capacity on other incompatible hosts).
 //
-// If an instance does not specify a required CPU platform, then a host is chosen in accordance with any other placement constraints. Until that instance is stopped, it runs as if requiring the "minimum" CPU platform supported by that host. This maximizes the number of hosts that can run the VM if it later needs to migrate.
+// If an instance does not specify a required CPU platform, then a host is
+// chosen in accordance with any other placement constraints. Until that
+// instance is stopped, it runs as if requiring the "minimum" CPU platform
+// supported by that host. This maximizes the number of hosts that can run the
+// VM if it later needs to migrate.
 //
-// In all cases, the CPU features presented by a given CPU platform are a subset of what the corresponding hardware may actually support; features which cannot be used from a virtual environment or do not have full hypervisor support may be masked off.
+// In all cases, the CPU features presented by a given CPU platform are a subset
+// of what the corresponding hardware may actually support; features which
+// cannot be used from a virtual environment or do not have full hypervisor
+// support may be masked off.
 type InstanceCPUPlatform string
 
 const (
 	// An AMD Milan-like CPU platform.
 	InstanceCPUPlatformAmdMilan InstanceCPUPlatform = "amd_milan"
-	// An AMD Turin-like CPU platform. Prefer `amd_turin_v3` over this; this CPU platform is retained for instances that specifically requested it before `amd_turin_v3` was added.
+	// An AMD Turin-like CPU platform. Prefer `amd_turin_v3` over this; this CPU
+	// platform is retained for instances that specifically requested it before
+	// `amd_turin_v3` was added.
 	//
-	// This initial version of the Turin CPU platform includes no cache or TLB information in CPUID leaf `8000_0006`. While this was intentional, Oxide later discovered some guest software interprets the zeroed leaves as reporting cache sizes of 0 bytes and behaves incorrectly and unpredictably as a result (see [Propolis#1152](https://github.com/oxidecomputer/propolis/issues/1152)).
+	// This initial version of the Turin CPU platform includes no cache or TLB
+	// information in CPUID leaf `8000_0006`. While this was intentional, Oxide
+	// later discovered some guest software interprets the zeroed leaves as
+	// reporting cache sizes of 0 bytes and behaves incorrectly and unpredictably
+	// as a result (see
+	// [Propolis#1152](https://github.com/oxidecomputer/propolis/issues/1152)).
 	InstanceCPUPlatformAmdTurin InstanceCPUPlatform = "amd_turin"
-	// An AMD Turin-like CPU platform. Consider moving instances that explicitly require this platform to `amd_turin_v3` to avoid guest application crashes, numerical incorrectness, and degraded performance for certain workloads.
+	// An AMD Turin-like CPU platform. Consider moving instances that explicitly
+	// require this platform to `amd_turin_v3` to avoid guest application crashes,
+	// numerical incorrectness, and degraded performance for certain workloads.
 	//
-	// Compared to the previous `amd_turin`, this version of the Turin CPU platform presents cache and TLB information in CPUID leaf `8000_0006`, similar to the cache information presented by the initial Milan-like CPU platform.
+	// Compared to the previous `amd_turin`, this version of the Turin CPU platform
+	// presents cache and TLB information in CPUID leaf `8000_0006`, similar to the
+	// cache information presented by the initial Milan-like CPU platform.
 	//
-	// `amd_turin_v2` and `amd_turin` present all-zeros for extended cache topology CUPID leaf `8000_001D`. Some guest software incorrectly interprets these zeros as meaningful values despite leaf `8000_0001`'s `TopologyExtensions` bit indicating that leaf `8000_001D` is reserved. See [Propolis#1258](https://github.com/oxidecomputer/propolis/issues/1258) for some known-affected software and versions.
+	// `amd_turin_v2` and `amd_turin` present all-zeros for extended cache topology
+	// CUPID leaf `8000_001D`. Some guest software incorrectly interprets these
+	// zeros as meaningful values despite leaf `8000_0001`'s `TopologyExtensions`
+	// bit indicating that leaf `8000_001D` is reserved. See
+	// [Propolis#1258](https://github.com/oxidecomputer/propolis/issues/1258) for
+	// some known-affected software and versions.
 	//
-	// Finally, L2 cache associativity is presented incorrectly in this CPU version, and L2 TLB sizes are scaled by 32 without the corresponding `L2TlbSizeX32` bit set in the "Extended Feature Identification 2" leaf. These errors are both resolved in `amd_turin_v3` and later, but neither is known to cause issues for guest software.
+	// Finally, L2 cache associativity is presented incorrectly in this CPU
+	// version, and L2 TLB sizes are scaled by 32 without the corresponding
+	// `L2TlbSizeX32` bit set in the "Extended Feature Identification 2" leaf.
+	// These errors are both resolved in `amd_turin_v3` and later, but neither is
+	// known to cause issues for guest software.
 	InstanceCPUPlatformAmdTurinV2 InstanceCPUPlatform = "amd_turin_v2"
 	// An AMD Turin-like CPU platform.
 	//
-	// This version of the Turin CPU platform supports x2APIC, which can result in improved guest performance and reduced latencies for some workloads.
+	// This version of the Turin CPU platform supports x2APIC, which can result in
+	// improved guest performance and reduced latencies for some workloads.
 	//
-	// This version of the Turin CPU platform also presents cache information in both CPUID leaves `8000_0006` and `8000_001D`, addressing some guest software incompatibilities seen in prior versions of the Turin CPU platform.
+	// This version of the Turin CPU platform also presents cache information in
+	// both CPUID leaves `8000_0006` and `8000_001D`, addressing some guest
+	// software incompatibilities seen in prior versions of the Turin CPU platform.
 	//
-	// L3 caches as presented in `amd_turin_v3` more closely resemble hardware: L3 caches are up to 32 MiB, each shared across up to 16 vCPUs.
+	// L3 caches as presented in `amd_turin_v3` more closely resemble hardware: L3
+	// caches are up to 32 MiB, each shared across up to 16 vCPUs.
 	InstanceCPUPlatformAmdTurinV3 InstanceCPUPlatform = "amd_turin_v3"
 )
 
@@ -1710,32 +1949,59 @@ type InstanceCreate struct {
 	AntiAffinityGroups []NameOrID `json:"anti_affinity_groups,omitzero"`
 	// The auto-restart policy for this instance.
 	//
-	// This policy determines whether the instance should be automatically restarted by the control plane on failure. If this is `null`, no auto-restart policy will be explicitly configured for this instance, and the control plane will select the default policy when determining whether the instance can be automatically restarted.
+	// This policy determines whether the instance should be automatically
+	// restarted by the control plane on failure. If this is `null`, no
+	// auto-restart policy will be explicitly configured for this instance, and the
+	// control plane will select the default policy when determining whether the
+	// instance can be automatically restarted.
 	//
-	// Currently, the global default auto-restart policy is "best-effort", so instances with `null` auto-restart policies will be automatically restarted. However, in the future, the default policy may be configurable through other mechanisms, such as on a per-project basis. In that case, any configured default policy will be used if this is `null`.
+	// Currently, the global default auto-restart policy is "best-effort", so
+	// instances with `null` auto-restart policies will be automatically restarted.
+	// However, in the future, the default policy may be configurable through other
+	// mechanisms, such as on a per-project basis. In that case, any configured
+	// default policy will be used if this is `null`.
 	AutoRestartPolicy *InstanceAutoRestartPolicy `json:"auto_restart_policy,omitzero"`
 	// The disk the instance is configured to boot from.
 	//
-	// This disk can either be attached if it already exists or created along with the instance.
+	// This disk can either be attached if it already exists or created along with
+	// the instance.
 	//
-	// Specifying a boot disk is optional but recommended to ensure predictable boot behavior. The boot disk can be set during instance creation or later if the instance is stopped. The boot disk counts against the disk attachment limit.
+	// Specifying a boot disk is optional but recommended to ensure predictable
+	// boot behavior. The boot disk can be set during instance creation or later if
+	// the instance is stopped. The boot disk counts against the disk attachment
+	// limit.
 	//
-	// An instance that does not have a boot disk set will use the boot options specified in its UEFI settings, which are controlled by both the instance's UEFI firmware and the guest operating system. Boot options can change as disks are attached and detached, which may result in an instance that only boots to the EFI shell until a boot disk is set.
+	// An instance that does not have a boot disk set will use the boot options
+	// specified in its UEFI settings, which are controlled by both the instance's
+	// UEFI firmware and the guest operating system. Boot options can change as
+	// disks are attached and detached, which may result in an instance that only
+	// boots to the EFI shell until a boot disk is set.
 	BootDisk *InstanceDiskAttachment `json:"boot_disk,omitzero"`
-	// The CPU platform to be used for this instance. If this is `null`, the instance requires no particular CPU platform; when it is started the instance will have the most general CPU platform supported by the sled it is initially placed on.
+	// The CPU platform to be used for this instance. If this is `null`, the
+	// instance requires no particular CPU platform; when it is started the
+	// instance will have the most general CPU platform supported by the sled it is
+	// initially placed on.
 	CPUPlatform *InstanceCPUPlatform `json:"cpu_platform,omitzero"`
 	Description string               `json:"description"`
 	// A list of disks to be attached to the instance.
 	//
-	// Disk attachments of type "create" will be created, while those of type "attach" must already exist.
+	// Disk attachments of type "create" will be created, while those of type
+	// "attach" must already exist.
 	//
-	// The order of this list does not guarantee a boot order for the instance. Use the boot_disk attribute to specify a boot disk. When boot_disk is specified it will count against the disk attachment limit.
+	// The order of this list does not guarantee a boot order for the instance. Use
+	// the boot_disk attribute to specify a boot disk. When boot_disk is specified
+	// it will count against the disk attachment limit.
 	Disks []InstanceDiskAttachment `json:"disks,omitzero"`
-	// Enable jumbo frames (8500 byte MTU) on the instance's primary network interface. Requires the fleet-wide jumbo-frames opt-in to be enabled by an operator; otherwise this field must be `false`. Changes only take effect on the next instance restart.
+	// Enable jumbo frames (8500 byte MTU) on the instance's primary network
+	// interface. Requires the fleet-wide jumbo-frames opt-in to be enabled by an
+	// operator; otherwise this field must be `false`. Changes only take effect on
+	// the next instance restart.
 	EnableJumboFrames *bool `json:"enable_jumbo_frames,omitzero"`
 	// The external IP addresses provided to this instance.
 	//
-	// By default, all instances have outbound connectivity, but no inbound connectivity. These external addresses can be used to provide a fixed, known IP address for making inbound connections to the instance.
+	// By default, all instances have outbound connectivity, but no inbound
+	// connectivity. These external addresses can be used to provide a fixed, known
+	// IP address for making inbound connections to the instance.
 	ExternalIPs []ExternalIPCreate `json:"external_ips,omitzero"`
 	// The hostname to be assigned to the instance
 	Hostname Hostname `json:"hostname"`
@@ -1743,42 +2009,59 @@ type InstanceCreate struct {
 	Memory ByteCount `json:"memory"`
 	// Multicast groups this instance should join at creation.
 	//
-	// Groups can be specified by name, UUID, or IP address. Non-existent groups are created automatically.
+	// Groups can be specified by name, UUID, or IP address. Non-existent groups
+	// are created automatically.
 	MulticastGroups []MulticastGroupJoinSpec `json:"multicast_groups,omitzero"`
 	Name            Name                     `json:"name"`
 	// The number of vCPUs to be allocated to the instance
 	Ncpus InstanceCPUCount `json:"ncpus"`
 	// The network interfaces to be created for this instance.
 	NetworkInterfaces *InstanceNetworkInterfaceAttachment `json:"network_interfaces,omitzero"`
-	// An allowlist of SSH public keys to be transferred to the instance via cloud-init during instance creation.
+	// An allowlist of SSH public keys to be transferred to the instance via
+	// cloud-init during instance creation.
 	//
-	// If not provided, all SSH public keys from the user's profile will be sent. If an empty list is provided, no public keys will be transmitted to the instance.
+	// If not provided, all SSH public keys from the user's profile will be sent.
+	// If an empty list is provided, no public keys will be transmitted to the
+	// instance.
 	SSHPublicKeys []NameOrID `json:"ssh_public_keys,omitzero"`
 	// Should this instance be started upon creation; true by default.
 	Start *bool `json:"start,omitzero"`
-	// How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+	// How long the guest is given to shut itself down before it is forcibly
+	// powered off, after an ACPI power button press.
 	//
-	// If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
+	// If the timeout period is configured for zero seconds, the instance is
+	// stopped as if power was immediately pulled; no notification is sent to the
+	// guest.
 	//
-	// This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout.
+	// This timeout period applies when the instance is non-forcefully stopped for
+	// any reason, including when waiting for a guest to stop as part of a call to
+	// the `instance_reboot` API. A stop or reboot request with `force: true`
+	// bypasses this timeout.
 	//
-	// If not provided, the timeout period will be set to zero, meaning instance stop will be immediate with no notification.
+	// If not provided, the timeout period will be set to zero, meaning instance
+	// stop will be immediate with no notification.
 	StopTimeoutSeconds *StopTimeoutSeconds `json:"stop_timeout_seconds,omitzero"`
-	// User data for instance initialization systems (such as cloud-init). Must be a Base64-encoded string, as specified in RFC 4648 § 4 (+ and / characters with padding). Maximum 32 KiB unencoded data.
+	// User data for instance initialization systems (such as cloud-init). Must be
+	// a Base64-encoded string, as specified in RFC 4648 § 4 (+ and / characters
+	// with padding). Maximum 32 KiB unencoded data.
 	UserData []byte `json:"user_data,omitzero"`
 }
 
 // Parameters for joining an instance to a multicast group.
 //
-// When joining by IP address, the pool containing the multicast IP is auto-discovered from all linked multicast pools.
+// When joining by IP address, the pool containing the multicast IP is
+// auto-discovered from all linked multicast pools.
 type InstanceMulticastGroupJoin struct {
-	// IP version for pool selection when creating a group by name. Required if both IPv4 and IPv6 default multicast pools are linked.
+	// IP version for pool selection when creating a group by name. Required if
+	// both IPv4 and IPv6 default multicast pools are linked.
 	IPVersion *IPVersion `json:"ip_version,omitzero"`
-	// Source IPs for source-filtered multicast (SSM). Optional for ASM groups, required for SSM groups (232.0.0.0/8, ff3x::/32).
+	// Source IPs for source-filtered multicast (SSM). Optional for ASM groups,
+	// required for SSM groups (232.0.0.0/8, ff3x::/32).
 	SourceIPs []netip.Addr `json:"source_ips,omitzero"`
 }
 
-// An `InstanceNetworkInterface` represents a virtual network interface device attached to an instance.
+// An `InstanceNetworkInterface` represents a virtual network interface device
+// attached to an instance.
 type InstanceNetworkInterface struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
@@ -1792,7 +2075,8 @@ type InstanceNetworkInterface struct {
 	MAC MACAddr `json:"mac"`
 	// Unique, mutable, user-controlled identifier for each resource
 	Name Name `json:"name"`
-	// True if this interface is the primary for the instance to which it's attached.
+	// True if this interface is the primary for the instance to which it's
+	// attached.
 	Primary bool `json:"primary"`
 	// The subnet to which the interface belongs.
 	SubnetID uuid.UUID `json:"subnet_id"`
@@ -1809,7 +2093,8 @@ type InstanceNetworkInterfaceCreate struct {
 	Description string `json:"description"`
 	// The IP stack configuration for this interface.
 	//
-	// If not provided, a default configuration will be used, which creates a dual-stack IPv4 / IPv6 interface.
+	// If not provided, a default configuration will be used, which creates a
+	// dual-stack IPv4 / IPv6 interface.
 	IPConfig *PrivateIPStackCreate `json:"ip_config,omitzero"`
 	Name     Name                  `json:"name"`
 	// The VPC Subnet in which to create the interface.
@@ -1820,31 +2105,42 @@ type InstanceNetworkInterfaceCreate struct {
 
 // Parameters for updating an `InstanceNetworkInterface`
 //
-// Note that modifying IP addresses for an interface is not yet supported, a new interface must be created instead.
+// Note that modifying IP addresses for an interface is not yet supported, a new
+// interface must be created instead.
 type InstanceNetworkInterfaceUpdate struct {
 	Description *string `json:"description,omitzero"`
 	Name        *Name   `json:"name,omitzero"`
 	// Make a secondary interface the instance's primary interface.
 	//
-	// If applied to a secondary interface, that interface will become the primary on the next reboot of the instance. Note that this may have implications for routing between instances, as the new primary interface will be on a distinct subnet from the previous primary interface.
+	// If applied to a secondary interface, that interface will become the primary
+	// on the next reboot of the instance. Note that this may have implications for
+	// routing between instances, as the new primary interface will be on a
+	// distinct subnet from the previous primary interface.
 	//
-	// Note that this can only be used to select a new primary interface for an instance. Requests to change the primary interface into a secondary will return an error.
+	// Note that this can only be used to select a new primary interface for an
+	// instance. Requests to change the primary interface into a secondary will
+	// return an error.
 	Primary *bool `json:"primary,omitzero"`
-	// A set of additional networks that this interface may send and receive traffic on
+	// A set of additional networks that this interface may send and receive
+	// traffic on
 	TransitIPs []netip.Prefix `json:"transit_ips,omitzero"`
 }
 
 // Contents of an Instance's serial console buffer.
 type InstanceSerialConsoleData struct {
-	// The bytes starting from the requested offset up to either the end of the buffer or the request's `max_bytes`. Provided as a u8 array rather than a string, as it may not be UTF-8.
+	// The bytes starting from the requested offset up to either the end of the
+	// buffer or the request's `max_bytes`. Provided as a u8 array rather than a
+	// string, as it may not be UTF-8.
 	Data ByteArray `json:"data"`
-	// The absolute offset since boot (suitable for use as `byte_offset` in a subsequent request) of the last byte returned in `data`.
+	// The absolute offset since boot (suitable for use as `byte_offset` in a
+	// subsequent request) of the last byte returned in `data`.
 	LastByteOffset uint64 `json:"last_byte_offset"`
 }
 
 // Running state of an Instance (primarily: booted or stopped)
 //
-// This typically reflects whether it's starting, running, stopping, or stopped, but also includes states related to the Instance's lifecycle
+// This typically reflects whether it's starting, running, stopping, or stopped,
+// but also includes states related to the Instance's lifecycle
 type InstanceState string
 
 const (
@@ -1854,13 +2150,17 @@ const (
 	InstanceStateStarting InstanceState = "starting"
 	// The instance is currently running.
 	InstanceStateRunning InstanceState = "running"
-	// The instance has been requested to stop and a transition to "Stopped" is imminent.
+	// The instance has been requested to stop and a transition to "Stopped" is
+	// imminent.
 	InstanceStateStopping InstanceState = "stopping"
 	// The instance is currently stopped.
 	InstanceStateStopped InstanceState = "stopped"
-	// The instance is in the process of rebooting - it will remain in the "rebooting" state until the VM is starting once more.
+	// The instance is in the process of rebooting - it will remain in the
+	// "rebooting" state until the VM is starting once more.
 	InstanceStateRebooting InstanceState = "rebooting"
-	// The instance is in the process of migrating - it will remain in the "migrating" state until the migration process is complete and the destination propolis is ready to continue execution.
+	// The instance is in the process of migrating - it will remain in the
+	// "migrating" state until the migration process is complete and the
+	// destination propolis is ready to continue execution.
 	InstanceStateMigrating InstanceState = "migrating"
 	// The instance is attempting to recover from a failure.
 	InstanceStateRepairing InstanceState = "repairing"
@@ -1874,43 +2174,77 @@ const (
 type InstanceUpdate struct {
 	// The auto-restart policy for this instance.
 	//
-	// This policy determines whether the instance should be automatically restarted by the control plane on failure. If this is `null`, any explicitly configured auto-restart policy will be unset, and the control plane will select the default policy when determining whether the instance can be automatically restarted.
+	// This policy determines whether the instance should be automatically
+	// restarted by the control plane on failure. If this is `null`, any explicitly
+	// configured auto-restart policy will be unset, and the control plane will
+	// select the default policy when determining whether the instance can be
+	// automatically restarted.
 	//
-	// Currently, the global default auto-restart policy is "best-effort", so instances with `null` auto-restart policies will be automatically restarted. However, in the future, the default policy may be configurable through other mechanisms, such as on a per-project basis. In that case, any configured default policy will be used if this is `null`.
+	// Currently, the global default auto-restart policy is "best-effort", so
+	// instances with `null` auto-restart policies will be automatically restarted.
+	// However, in the future, the default policy may be configurable through other
+	// mechanisms, such as on a per-project basis. In that case, any configured
+	// default policy will be used if this is `null`.
 	AutoRestartPolicy *InstanceAutoRestartPolicy `json:"auto_restart_policy"`
 	// The disk the instance is configured to boot from.
 	//
-	// Setting a boot disk is optional but recommended to ensure predictable boot behavior. The boot disk can be set during instance creation or later if the instance is stopped. The boot disk counts against the disk attachment limit.
+	// Setting a boot disk is optional but recommended to ensure predictable boot
+	// behavior. The boot disk can be set during instance creation or later if the
+	// instance is stopped. The boot disk counts against the disk attachment limit.
 	//
-	// An instance that does not have a boot disk set will use the boot options specified in its UEFI settings, which are controlled by both the instance's UEFI firmware and the guest operating system. Boot options can change as disks are attached and detached, which may result in an instance that only boots to the EFI shell until a boot disk is set.
+	// An instance that does not have a boot disk set will use the boot options
+	// specified in its UEFI settings, which are controlled by both the instance's
+	// UEFI firmware and the guest operating system. Boot options can change as
+	// disks are attached and detached, which may result in an instance that only
+	// boots to the EFI shell until a boot disk is set.
 	BootDisk *NameOrID `json:"boot_disk"`
-	// The CPU platform to be used for this instance. If this is `null`, the instance requires no particular CPU platform; when it is started the instance will have the most general CPU platform supported by the sled it is initially placed on.
+	// The CPU platform to be used for this instance. If this is `null`, the
+	// instance requires no particular CPU platform; when it is started the
+	// instance will have the most general CPU platform supported by the sled it is
+	// initially placed on.
 	CPUPlatform *InstanceCPUPlatform `json:"cpu_platform"`
-	// Update the per-instance jumbo-frames opt-in. Setting this to `true` requires the fleet-wide jumbo-frames opt-in to be enabled. Changes only take effect on the next instance restart.
+	// Update the per-instance jumbo-frames opt-in. Setting this to `true` requires
+	// the fleet-wide jumbo-frames opt-in to be enabled. Changes only take effect
+	// on the next instance restart.
 	EnableJumboFrames bool `json:"enable_jumbo_frames"`
 	// The amount of RAM (in bytes) to be allocated to the instance
 	Memory ByteCount `json:"memory"`
 	// Multicast groups this instance should join.
 	//
-	// When specified, this replaces the instance's current multicast group membership with the new set of groups. The instance will leave any groups not listed here and join any new groups that are specified.
+	// When specified, this replaces the instance's current multicast group
+	// membership with the new set of groups. The instance will leave any groups
+	// not listed here and join any new groups that are specified.
 	//
-	// Each entry can specify the group by name, UUID, or IP address, along with optional source IP filtering for SSM (Source-Specific Multicast). When a group doesn't exist, it will be implicitly created using the default multicast pool (or you can specify `ip_version` to disambiguate if needed).
+	// Each entry can specify the group by name, UUID, or IP address, along with
+	// optional source IP filtering for SSM (Source-Specific Multicast). When a
+	// group doesn't exist, it will be implicitly created using the default
+	// multicast pool (or you can specify `ip_version` to disambiguate if needed).
 	//
-	// If not provided, the instance's multicast group membership will not be changed.
+	// If not provided, the instance's multicast group membership will not be
+	// changed.
 	MulticastGroups []MulticastGroupJoinSpec `json:"multicast_groups,omitzero"`
 	// The number of vCPUs to be allocated to the instance
 	Ncpus InstanceCPUCount `json:"ncpus"`
-	// How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+	// How long the guest is given to shut itself down before it is forcibly
+	// powered off, after an ACPI power button press.
 	//
-	// If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
+	// If the timeout period is configured for zero seconds, the instance is
+	// stopped as if power was immediately pulled; no notification is sent to the
+	// guest.
 	//
-	// This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout.
+	// This timeout period applies when the instance is non-forcefully stopped for
+	// any reason, including when waiting for a guest to stop as part of a call to
+	// the `instance_reboot` API. A stop or reboot request with `force: true`
+	// bypasses this timeout.
 	//
-	// This timeout applies starting from the next instance stop after the update completes; if a shutdown is in progress when the instance is updated, that in-progress shutdown's timeout (if any) is not altered.
+	// This timeout applies starting from the next instance stop after the update
+	// completes; if a shutdown is in progress when the instance is updated, that
+	// in-progress shutdown's timeout (if any) is not altered.
 	StopTimeoutSeconds StopTimeoutSeconds `json:"stop_timeout_seconds"`
 }
 
-// An internet gateway provides a path between VPC networks and external networks.
+// An internet gateway provides a path between VPC networks and external
+// networks.
 type InternetGateway struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
@@ -2019,9 +2353,12 @@ const (
 
 // Create-time parameters for an `IpPool`.
 //
-// For multicast pools, all ranges must be either Any-Source Multicast (ASM) or Source-Specific Multicast (SSM), but not both. Mixing ASM and SSM ranges in the same pool is not allowed.
+// For multicast pools, all ranges must be either Any-Source Multicast (ASM) or
+// Source-Specific Multicast (SSM), but not both. Mixing ASM and SSM ranges in
+// the same pool is not allowed.
 //
-// ASM: IPv4 addresses outside 232.0.0.0/8, IPv6 addresses with flag field != 3 SSM: IPv4 addresses in 232.0.0.0/8, IPv6 addresses with flag field = 3
+// ASM: IPv4 addresses outside 232.0.0.0/8, IPv6 addresses with flag field != 3
+// SSM: IPv4 addresses in 232.0.0.0/8, IPv6 addresses with flag field = 3
 type IPPoolCreate struct {
 	// What this pool is assigned to (defaults to Silos).
 	Assignment  *IPPoolAssignment `json:"assignment,omitzero"`
@@ -2036,9 +2373,12 @@ type IPPoolCreate struct {
 }
 
 type IPPoolLinkSilo struct {
-	// When a pool is the default for a silo, floating IPs and instance ephemeral IPs will come from that pool when no other pool is specified.
+	// When a pool is the default for a silo, floating IPs and instance ephemeral
+	// IPs will come from that pool when no other pool is specified.
 	//
-	// A silo can have at most one default pool per combination of pool type (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4 default pools total.
+	// A silo can have at most one default pool per combination of pool type
+	// (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4
+	// default pools total.
 	IsDefault bool     `json:"is_default"`
 	Silo      NameOrID `json:"silo"`
 }
@@ -2050,20 +2390,28 @@ type IPPoolRange struct {
 	TimeCreated time.Time `json:"time_created"`
 }
 
-// A link between an IP pool and a silo that allows one to allocate IPs from the pool within the silo
+// A link between an IP pool and a silo that allows one to allocate IPs from the
+// pool within the silo
 type IPPoolSiloLink struct {
 	IPPoolID uuid.UUID `json:"ip_pool_id"`
-	// When a pool is the default for a silo, floating IPs and instance ephemeral IPs will come from that pool when no other pool is specified.
+	// When a pool is the default for a silo, floating IPs and instance ephemeral
+	// IPs will come from that pool when no other pool is specified.
 	//
-	// A silo can have at most one default pool per combination of pool type (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4 default pools total.
+	// A silo can have at most one default pool per combination of pool type
+	// (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4
+	// default pools total.
 	IsDefault bool      `json:"is_default"`
 	SiloID    uuid.UUID `json:"silo_id"`
 }
 
 type IPPoolSiloUpdate struct {
-	// When a pool is the default for a silo, floating IPs and instance ephemeral IPs will come from that pool when no other pool is specified.
+	// When a pool is the default for a silo, floating IPs and instance ephemeral
+	// IPs will come from that pool when no other pool is specified.
 	//
-	// A silo can have at most one default pool per combination of pool type (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4 default pools total. When a pool is made default, an existing default of the same type and version will remain linked but will no longer be the default.
+	// A silo can have at most one default pool per combination of pool type
+	// (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4
+	// default pools total. When a pool is made default, an existing default of the
+	// same type and version will remain linked but will no longer be the default.
 	IsDefault bool `json:"is_default"`
 }
 
@@ -2087,7 +2435,12 @@ type IPPoolUpdate struct {
 
 // The utilization of IP addresses in a pool.
 //
-// Note that both the count of remaining addresses and the total capacity are integers, reported as floating point numbers. This accommodates allocations larger than a 64-bit integer, which is common with IPv6 address spaces. With very large IP Pools (> 2**53 addresses), integer precision will be lost, in exchange for representing the entire range. In such a case the pool still has many available addresses.
+// Note that both the count of remaining addresses and the total capacity are
+// integers, reported as floating point numbers. This accommodates allocations
+// larger than a 64-bit integer, which is common with IPv6 address spaces. With
+// very large IP Pools (> 2**53 addresses), integer precision will be lost, in
+// exchange for representing the entire range. In such a case the pool still has
+// many available addresses.
 type IPPoolUtilization struct {
 	// The total number of addresses in the pool.
 	Capacity float64 `json:"capacity"`
@@ -2119,16 +2472,20 @@ type IPv6Range struct {
 	Last  netip.Addr `json:"last"`
 }
 
-// An inclusive-inclusive range of IP ports. The second port may be omitted to represent a single port.
+// An inclusive-inclusive range of IP ports. The second port may be omitted to
+// represent a single port.
 type L4PortRange string
 
 // Switch link configuration.
 type LinkConfigCreate struct {
 	// Whether or not to set autonegotiation.
 	Autoneg bool `json:"autoneg"`
-	// The requested forward-error correction method.  If this is not specified, the standard FEC for the underlying media will be applied if it can be determined.
+	// The requested forward-error correction method. If this is not specified, the
+	// standard FEC for the underlying media will be applied if it can be
+	// determined.
 	FEC *LinkFEC `json:"fec,omitzero"`
-	// Link name. On ports that are not broken out, this is always phy0. On a 2x breakout the options are phy0 and phy1, on 4x phy0-phy3, etc.
+	// Link name. On ports that are not broken out, this is always phy0. On a 2x
+	// breakout the options are phy0 and phy1, on 4x phy0-phy3, etc.
 	LinkName Name `json:"link_name"`
 	// The link-layer discovery protocol (LLDP) configuration for the link.
 	LLDP LLDPLinkConfigCreate `json:"lldp"`
@@ -2214,7 +2571,10 @@ type LLDPLinkConfigCreate struct {
 	SystemName *string `json:"system_name,omitzero"`
 }
 
-// Information about LLDP advertisements from other network entities directly connected to a switch port.  This structure contains both metadata about when and where the neighbor was seen, as well as the specific information the neighbor was advertising.
+// Information about LLDP advertisements from other network entities directly
+// connected to a switch port. This structure contains both metadata about when
+// and where the neighbor was seen, as well as the specific information the
+// neighbor was advertising.
 type LLDPNeighbor struct {
 	// The LLDP chassis identifier advertised by the neighbor
 	ChassisID string `json:"chassis_id"`
@@ -2236,7 +2596,8 @@ type LLDPNeighbor struct {
 	SystemName *string `json:"system_name,omitzero"`
 }
 
-// A loopback address is an address that is assigned to a rack switch but is not associated with any particular port.
+// A loopback address is an address that is assigned to a rack switch but is not
+// associated with any particular port.
 type LoopbackAddress struct {
 	// The loopback IP address and prefix length.
 	Address netip.Prefix `json:"address"`
@@ -2246,7 +2607,8 @@ type LoopbackAddress struct {
 	ID uuid.UUID `json:"id"`
 	// The id of the rack where this loopback address is assigned.
 	RackID uuid.UUID `json:"rack_id"`
-	// The slot of the switch within the rack where this loopback address is assigned.
+	// The slot of the switch within the rack where this loopback address is
+	// assigned.
 	SwitchSlot SwitchSlot `json:"switch_slot"`
 }
 
@@ -2254,7 +2616,8 @@ type LoopbackAddress struct {
 type LoopbackAddressCreate struct {
 	// The address to create.
 	Address netip.Addr `json:"address"`
-	// The name or id of the address lot this loopback address will pull an address from.
+	// The name or id of the address lot this loopback address will pull an address
+	// from.
 	AddressLot NameOrID `json:"address_lot"`
 	// Address is an anycast address.
 	//
@@ -2264,7 +2627,8 @@ type LoopbackAddressCreate struct {
 	Mask uint8 `json:"mask"`
 	// The rack containing the switch this loopback address will be configured on.
 	RackID uuid.UUID `json:"rack_id"`
-	// The slot of the switch within the rack this loopback address will be configured on.
+	// The slot of the switch within the rack this loopback address will be
+	// configured on.
 	SwitchSlot SwitchSlot `json:"switch_slot"`
 }
 
@@ -2308,7 +2672,8 @@ type MulticastGroup struct {
 	Description string `json:"description"`
 	// True if any member joined without specifying source IPs (any-source).
 	//
-	// When true, at least one member receives traffic from any source rather than filtering to specific sources.
+	// When true, at least one member receives traffic from any source rather than
+	// filtering to specific sources.
 	HasAnySourceMember bool `json:"has_any_source_member"`
 	// Unique, immutable, system-controlled identifier for each resource
 	ID uuid.UUID `json:"id"`
@@ -2320,7 +2685,10 @@ type MulticastGroup struct {
 	Name Name `json:"name"`
 	// Deduplicated union of source IPs specified by members.
 	//
-	// Contains only sources from members that joined with explicit `source_ips`. Members using any-source multicast (empty `source_ips`) do not contribute, so a non-empty value does not imply all members use source filtering. For SSM addresses (232/8, ff3x::/32), this is always non-empty.
+	// Contains only sources from members that joined with explicit `source_ips`.
+	// Members using any-source multicast (empty `source_ips`) do not contribute,
+	// so a non-empty value does not imply all members use source filtering. For
+	// SSM addresses (232/8, ff3x::/32), this is always non-empty.
 	SourceIPs []netip.Addr `json:"source_ips"`
 	// Current state of the multicast group.
 	State string `json:"state"`
@@ -2335,13 +2703,16 @@ type MulticastGroupIdentifier string
 
 // Specification for joining a multicast group with optional source filtering.
 //
-// Used in `InstanceCreate` and `InstanceUpdate` to specify multicast group membership along with per-member source IP configuration.
+// Used in `InstanceCreate` and `InstanceUpdate` to specify multicast group
+// membership along with per-member source IP configuration.
 type MulticastGroupJoinSpec struct {
 	// The multicast group to join, specified by name, UUID, or IP address.
 	Group MulticastGroupIdentifier `json:"group"`
-	// IP version for pool selection when creating a group by name. Required if both IPv4 and IPv6 default multicast pools are linked.
+	// IP version for pool selection when creating a group by name. Required if
+	// both IPv4 and IPv6 default multicast pools are linked.
 	IPVersion *IPVersion `json:"ip_version,omitzero"`
-	// Source IPs for source-filtered multicast (SSM). Optional for ASM groups, required for SSM groups (232.0.0.0/8, ff3x::/32).
+	// Source IPs for source-filtered multicast (SSM). Optional for ASM groups,
+	// required for SSM groups (232.0.0.0/8, ff3x::/32).
 	SourceIPs []netip.Addr `json:"source_ips,omitzero"`
 }
 
@@ -2361,7 +2732,9 @@ type MulticastGroupMember struct {
 	Name Name `json:"name"`
 	// Source IP addresses for this member's multicast subscription.
 	//
-	// - **ASM**: Sources are optional. Empty array means any source is allowed. Non-empty array enables source filtering (IGMPv3/MLDv2). - **SSM**: Sources are required for SSM addresses (232/8, ff3x::/32).
+	// - **ASM**: Sources are optional. Empty array means any source is allowed.
+	// Non-empty array enables source filtering (IGMPv3/MLDv2). - **SSM**: Sources
+	// are required for SSM addresses (232/8, ff3x::/32).
 	SourceIPs []netip.Addr `json:"source_ips"`
 	// Current state of the multicast group membership.
 	State string `json:"state"`
@@ -2371,7 +2744,10 @@ type MulticastGroupMember struct {
 	TimeModified time.Time `json:"time_modified"`
 }
 
-// Names must begin with a lower case ASCII letter, be composed exclusively of lowercase ASCII, uppercase ASCII, numbers, and '-', and may not end with a '-'. Names cannot be a UUID, but they may contain a UUID. They can be at most 63 characters long.
+// Names must begin with a lower case ASCII letter, be composed exclusively of
+// lowercase ASCII, uppercase ASCII, numbers, and '-', and may not end with a
+// '-'. Names cannot be a UUID, but they may contain a UUID. They can be at most
+// 63 characters long.
 type Name string
 
 type NameOrID string
@@ -2412,31 +2788,41 @@ type NetworkInterface struct {
 
 // Summary of what the system is doing, intended for operators
 //
-// This is a best-effort debugging aid that may be incomplete or even misleading. (It should not be incorrect. However, the system is often waiting for multiple things to happen and the one reported here may not always be the most salient.)
+// This is a best-effort debugging aid that may be incomplete or even
+// misleading. (It should not be incorrect. However, the system is often waiting
+// for multiple things to happen and the one reported here may not always be the
+// most salient.)
 type OperatorNotes struct {
 	// What the system is doing at a high level
 	Status OperatorStatus `json:"status"`
 	// Human-readable summary of what the system is doing
 	StatusSummary string `json:"status_summary"`
-	// Additional details about `status` that may refer to undocumented system internals
+	// Additional details about `status` that may refer to undocumented system
+	// internals
 	//
-	// This information is not expected to be useful for most operators aside from passing it along to Oxide support, but it may be useful for those familiar with system internals.
+	// This information is not expected to be useful for most operators aside from
+	// passing it along to Oxide support, but it may be useful for those familiar
+	// with system internals.
 	StatusSupportDetails *string `json:"status_support_details,omitzero"`
 	// Time when these notes were last updated
 	//
-	// The system updates these notes periodically, even when nothing has changed. By contrast, `time_last_step_planned` in `UpdateStatus` only changes when the system decides to take a new step.
+	// The system updates these notes periodically, even when nothing has changed.
+	// By contrast, `time_last_step_planned` in `UpdateStatus` only changes when
+	// the system decides to take a new step.
 	TimeUpdated time.Time `json:"time_updated"`
 }
 
 // What the system is doing at a high level, as summarized for operators
 //
-// The `status_summary` and `status_support_details` fields of `OperatorNotes` describe the status in more detail.
+// The `status_summary` and `status_support_details` fields of `OperatorNotes`
+// describe the status in more detail.
 type OperatorStatus string
 
 const (
 	// The system is at rest because no changes are required
 	OperatorStatusAtRest OperatorStatus = "at_rest"
-	// The system is busy with reconfigurations that don't have a more specific description
+	// The system is busy with reconfigurations that don't have a more specific
+	// description
 	OperatorStatusBusy OperatorStatus = "busy"
 	// The system is waiting for resolution after having detected MUPdates
 	OperatorStatusWaitingForMupdateResolution OperatorStatus = "waiting_for_mupdate_resolution"
@@ -2454,7 +2840,9 @@ type OxqlQueryResult struct {
 
 // A table represents one or more timeseries with the same schema.
 //
-// A table is the result of an OxQL query. It contains a name, usually the name of the timeseries schema from which the data is derived, and any number of timeseries, which contain the actual data.
+// A table is the result of an OxQL query. It contains a name, usually the name
+// of the timeseries schema from which the data is derived, and any number of
+// timeseries, which contain the actual data.
 type OxqlTable struct {
 	// The name of the table.
 	Name string `json:"name"`
@@ -2475,7 +2863,8 @@ type Password string
 
 // View of a Physical Disk
 //
-// Physical disks reside in a particular sled and are used to store both Instance Disk data as well as internal metadata.
+// Physical disks reside in a particular sled and are used to store both
+// Instance Disk data as well as internal metadata.
 type PhysicalDisk struct {
 	FormFactor PhysicalDiskKind `json:"form_factor"`
 	// Unique, immutable, system-controlled identifier for each resource
@@ -2527,12 +2916,15 @@ const (
 	PhysicalDiskStateActive PhysicalDiskState = "active"
 	// The disk has been permanently removed from service.
 	//
-	// This is a terminal state: once a particular disk ID is decommissioned, it will never return to service. (The actual hardware may be reused, but it will be treated as a brand-new disk.)
+	// This is a terminal state: once a particular disk ID is decommissioned, it
+	// will never return to service. (The actual hardware may be reused, but it
+	// will be treated as a brand-new disk.)
 	PhysicalDiskStateDecommissioned PhysicalDiskState = "decommissioned"
 )
 
 type Ping struct {
-	// Whether the external API is reachable. Will always be Ok if the endpoint returns anything at all.
+	// Whether the external API is reachable. Will always be Ok if the endpoint
+	// returns anything at all.
 	Status PingStatus `json:"status"`
 }
 
@@ -2563,7 +2955,8 @@ type PrivateIPv4Config struct {
 type PrivateIPv4Stack struct {
 	// The VPC-private IPv4 address for the interface.
 	IP netip.Addr `json:"ip"`
-	// A set of additional IPv4 networks that this interface may send and receive traffic on.
+	// A set of additional IPv4 networks that this interface may send and receive
+	// traffic on.
 	TransitIPs []netip.Prefix `json:"transit_ips"`
 }
 
@@ -2589,7 +2982,8 @@ type PrivateIPv6Config struct {
 type PrivateIPv6Stack struct {
 	// The VPC-private IPv6 address for the interface.
 	IP netip.Addr `json:"ip"`
-	// A set of additional IPv6 networks that this interface may send and receive traffic on.
+	// A set of additional IPv6 networks that this interface may send and receive
+	// traffic on.
 	TransitIPs []netip.Prefix `json:"transit_ips"`
 }
 
@@ -2650,29 +3044,64 @@ type ProbeInfo struct {
 
 // An active or resolved problem detected by the fault management subsystem.
 //
-// Problems describe conditions in which some aspect of the system's operation is degraded. A problem is either *active*, if the condition is still ongoing, or *resolved*, once the fault management system has determined that the system is no longer impacted. The `state` field indicates whether a given problem is active or has been resolved. Resolved problems remain accessible for historical purposes.
+// Problems describe conditions in which some aspect of the system's operation
+// is degraded. A problem is either *active*, if the condition is still ongoing,
+// or *resolved*, once the fault management system has determined that the
+// system is no longer impacted. The `state` field indicates whether a given
+// problem is active or has been resolved. Resolved problems remain accessible
+// for historical purposes.
 //
-// A problem's *impacts* refers to the resources which are affected by an active problem at a given time. Both hardware resources (e.g. sleds, physical disks, switches, et cetera) and user-created virtual resources (e.g. instances, virtual disks, and so on) may be impacted by a problem. The list of impacted resources may change over time, as the system detects additional impacted resources, or as resources recover due to automated or operator response to the problem. To view the list of resources currently impacted by a problem, use the `problem_impact_list` API endpoint.
+// A problem's *impacts* refers to the resources which are affected by an active
+// problem at a given time. Both hardware resources (e.g. sleds, physical disks,
+// switches, et cetera) and user-created virtual resources (e.g. instances,
+// virtual disks, and so on) may be impacted by a problem. The list of impacted
+// resources may change over time, as the system detects additional impacted
+// resources, or as resources recover due to automated or operator response to
+// the problem. To view the list of resources currently impacted by a problem,
+// use the `problem_impact_list` API endpoint.
 //
-// Problems may cause, and may be caused by, other problems. A problem may have multiple causes, and may result in any number of other problems. The resolution of a problem that causes other problems may, or may not, result in the resolution of the caused problems, depending on the nature of the problem. Conversely, problems caused by another problem may be resolved without resolving the causing problem, again depending on the nature of the particular issue. Use the `problem_cause_list` and `problem_consequences_list` API endpoints to list any problems causing or caused by a given problem, respectively.
+// Problems may cause, and may be caused by, other problems. A problem may have
+// multiple causes, and may result in any number of other problems. The
+// resolution of a problem that causes other problems may, or may not, result in
+// the resolution of the caused problems, depending on the nature of the
+// problem. Conversely, problems caused by another problem may be resolved
+// without resolving the causing problem, again depending on the nature of the
+// particular issue. Use the `problem_cause_list` and
+// `problem_consequences_list` API endpoints to list any problems causing or
+// caused by a given problem, respectively.
 //
-// Alerts provide notifications regarding events that occurred over the course of an active problem. To view the list of alerts generated by a problem, use the `problem_alert_list` API endpoint. This list may be sorted by the alert's timestamp to provide a chronological view of the problem.
+// Alerts provide notifications regarding events that occurred over the course
+// of an active problem. To view the list of alerts generated by a problem, use
+// the `problem_alert_list` API endpoint. This list may be sorted by the alert's
+// timestamp to provide a chronological view of the problem.
 //
-// Support bundles may be attached to a problem to provide additional diagnostic data for operators and Oxide support. Use the `problem_support_bundle_list` API endpoint to list the support bundles attached to a problem.
+// Support bundles may be attached to a problem to provide additional diagnostic
+// data for operators and Oxide support. Use the `problem_support_bundle_list`
+// API endpoint to list the support bundles attached to a problem.
 type Problem struct {
-	// A description of any actions an operator should take in response to this problem.
+	// A description of any actions an operator should take in response to this
+	// problem.
 	//
 	// This may change as the problem progresses.
 	ActionRequired string `json:"action_required"`
 	// The problem's class.
 	//
-	// Problem classes indicate the broad category of the issue that this problem represents, while its problem code represents the specific nature of the issue. The class is determined by the problem code: all problems with the same problem code will have the same class.
+	// Problem classes indicate the broad category of the issue that this problem
+	// represents, while its problem code represents the specific nature of the
+	// issue. The class is determined by the problem code: all problems with the
+	// same problem code will have the same class.
 	//
-	// Problem classes are represented by dot-separated strings, in which each segment is more specific than the last. For example, a problem related to a rack's power shelf will have the problem code `hardware.power_shelf`.
+	// Problem classes are represented by dot-separated strings, in which each
+	// segment is more specific than the last. For example, a problem related to a
+	// rack's power shelf will have the problem code `hardware.power_shelf`.
 	Class string `json:"class"`
 	// The problem code describing this problem.
 	//
-	// Problem codes are opaque numeric identifiers that indicate the nature of the issue a problem represents. They may be used to reference documentation and service instructions for that particular kind of problem, and to communicate with Oxide support. The problem code may change if the diagnosis of the problem changes, which creates a new revision.
+	// Problem codes are opaque numeric identifiers that indicate the nature of the
+	// issue a problem represents. They may be used to reference documentation and
+	// service instructions for that particular kind of problem, and to communicate
+	// with Oxide support. The problem code may change if the diagnosis of the
+	// problem changes, which creates a new revision.
 	Code uint32 `json:"code"`
 	// A longer human-readable description of the problem.
 	//
@@ -2682,13 +3111,17 @@ type Problem struct {
 	ID uuid.UUID `json:"id"`
 	// The current revision number of this problem.
 	//
-	// The revision number is incremented each time the problem is updated. Changes to a problem's impact list, description, and relationships with other problems all increment the revision number.
+	// The revision number is incremented each time the problem is updated. Changes
+	// to a problem's impact list, description, and relationships with other
+	// problems all increment the revision number.
 	Revision uint64 `json:"revision"`
 	// The current state of this problem.
 	State ProblemState `json:"state"`
 	// A brief, human-readable summary of the problem.
 	//
-	// This is short enough to be used as a title. It is intended for display to humans, and is not a stable identifier. For a machine-consumable identifier, use the problem code field.
+	// This is short enough to be used as a title. It is intended for display to
+	// humans, and is not a stable identifier. For a machine-consumable identifier,
+	// use the problem code field.
 	Summary string `json:"summary"`
 	// Timestamp when this resource was created
 	TimeCreated time.Time `json:"time_created"`
@@ -2696,7 +3129,9 @@ type Problem struct {
 	TimeModified time.Time `json:"time_modified"`
 	// The time at which this problem entered its current `state`.
 	//
-	// For an active problem, this is the time at which the problem was first detected. For a resolved problem, this is the time at which the problem was determined to be resolved.
+	// For an active problem, this is the time at which the problem was first
+	// detected. For a resolved problem, this is the time at which the problem was
+	// determined to be resolved.
 	TimeStateChanged time.Time `json:"time_state_changed"`
 }
 
@@ -2712,13 +3147,18 @@ type ProblemImpact struct {
 	RevisionAdded uint64 `json:"revision_added"`
 	// Whether or not the resource remains impacted by the problem.
 	State ImpactState `json:"state"`
-	// The time at which the system first determined this resource to be impacted by the problem.
+	// The time at which the system first determined this resource to be impacted
+	// by the problem.
 	//
-	// Note: impact to this resource may predate this timestamp. This represents the first time at which the system detected the impact to this resource and determine that it was due to this problem.
+	// Note: impact to this resource may predate this timestamp. This represents
+	// the first time at which the system detected the impact to this resource and
+	// determine that it was due to this problem.
 	TimeDetected time.Time `json:"time_detected"`
 	// The time at which this impact entered its current `state`.
 	//
-	// For an impact that is still active, this is the same as `time_detected`. Otherwise, this is the time at which the resource recovered or was removed from service.
+	// For an impact that is still active, this is the same as `time_detected`.
+	// Otherwise, this is the time at which the resource recovered or was removed
+	// from service.
 	TimeStateChanged time.Time `json:"time_state_changed"`
 }
 
@@ -2730,7 +3170,8 @@ const (
 	ProblemStateActive ProblemState = "active"
 	// The system has determined that the problem no longer exists.
 	//
-	// A resolved problem never becomes active again. If a similar condition is detected again, a new problem with a new ID is created.
+	// A resolved problem never becomes active again. If a similar condition is
+	// detected again, a new problem with a new ID is created.
 	//
 	// Resolved problems are retained for historical purposes.
 	ProblemStateResolved ProblemState = "resolved"
@@ -2754,9 +3195,12 @@ type Project struct {
 type ProjectCreate struct {
 	// Default resources to create in the project
 	//
-	// Omit this field or pass `null` to create all defaults: currently, a default VPC with its own defaults. Pass an object to specify which resources to create. `{}` creates none.
+	// Omit this field or pass `null` to create all defaults: currently, a default
+	// VPC with its own defaults. Pass an object to specify which resources to
+	// create. `{}` creates none.
 	//
-	// For example, to create the default VPC but not its default subnet, pass `{"vpc": {"type": "explicit", "defaults": {}}}`.
+	// For example, to create the default VPC but not its default subnet, pass
+	// `{"vpc": {"type": "explicit", "defaults": {}}}`.
 	Defaults    *ProjectCreateDefaults `json:"defaults,omitzero"`
 	Description string                 `json:"description"`
 	Name        Name                   `json:"name"`
@@ -2764,11 +3208,14 @@ type ProjectCreate struct {
 
 // Default resources to create in a project
 //
-// Each field corresponds to one resource. Set a field to an object to create that resource. Omit it or pass `null` to skip it.
+// Each field corresponds to one resource. Set a field to an object to create
+// that resource. Omit it or pass `null` to skip it.
 type ProjectCreateDefaults struct {
 	// Create the default VPC. Omit this field or pass `null` to skip it.
 	//
-	// When present, the value also determines which of the VPC's own defaults to create: `{"type": "all"}` creates all of them, and `{"type": "explicit", "defaults": {...}}` creates only those specified.
+	// When present, the value also determines which of the VPC's own defaults to
+	// create: `{"type": "all"}` creates all of them, and `{"type": "explicit",
+	// "defaults": {...}}` creates only those specified.
 	VPC *VPCCreateDefaultsSelection `json:"vpc,omitzero"`
 }
 
@@ -2783,15 +3230,19 @@ const (
 
 // Policy for a particular resource
 //
-// Note that the Policy only describes access granted explicitly for this resource.  The policies of parent resources can also cause a user to have access to this resource.
+// Note that the Policy only describes access granted explicitly for this
+// resource. The policies of parent resources can also cause a user to have
+// access to this resource.
 type ProjectRolePolicy struct {
 	// Roles directly assigned on this resource
 	RoleAssignments []ProjectRoleRoleAssignment `json:"role_assignments"`
 }
 
-// Describes the assignment of a particular role on a particular resource to a particular identity (user, group, etc.)
+// Describes the assignment of a particular role on a particular resource to a
+// particular identity (user, group, etc.)
 //
-// The resource is not part of this structure.  Rather, `RoleAssignment`s are put into a `Policy` and that Policy is applied to a particular resource.
+// The resource is not part of this structure. Rather, `RoleAssignment`s are put
+// into a `Policy` and that Policy is applied to a particular resource.
 type ProjectRoleRoleAssignment struct {
 	IdentityID   uuid.UUID    `json:"identity_id"`
 	IdentityType IdentityType `json:"identity_type"`
@@ -2806,9 +3257,11 @@ type ProjectUpdate struct {
 
 // Structure for estimating the p-quantile of a population.
 //
-// This is based on the P² algorithm for estimating quantiles using constant space.
+// This is based on the P² algorithm for estimating quantiles using constant
+// space.
 //
-// The algorithm consists of maintaining five markers: the minimum, the p/2-, p-, and (1 + p)/2 quantiles, and the maximum.
+// The algorithm consists of maintaining five markers: the minimum, the p/2-,
+// p-, and (1 + p)/2 quantiles, and the maximum.
 type Quantile struct {
 	// The desired marker positions.
 	DesiredMarkerPositions []float64 `json:"desired_marker_positions"`
@@ -2816,7 +3269,10 @@ type Quantile struct {
 	MarkerHeights []float64 `json:"marker_heights"`
 	// The positions of the markers.
 	//
-	// We track sample size in the 5th position, as useful observations won't start until we've filled the heights at the 6th sample anyway This does deviate from the paper, but it's a more useful representation that works according to the paper's algorithm.
+	// We track sample size in the 5th position, as useful observations won't start
+	// until we've filled the heights at the 6th sample anyway This does deviate
+	// from the paper, but it's a more useful representation that works according
+	// to the paper's algorithm.
 	MarkerPositions []uint64 `json:"marker_positions"`
 	// The p value for the quantile.
 	P float64 `json:"p"`
@@ -2835,7 +3291,8 @@ type Rack struct {
 type RackMembershipAddSledsRequest struct {
 	// Optional overrides for various safety checks
 	//
-	// Overriding checks is dangerous and should only be done at the direction of Oxide support.
+	// Overriding checks is dangerous and should only be done at the direction of
+	// Oxide support.
 	OverridePrechecks *SledAddPrecheckOverrides `json:"override_prechecks,omitzero"`
 	SledIDs           []BaseboardID             `json:"sled_ids"`
 }
@@ -2848,7 +3305,8 @@ const (
 	RackMembershipChangeStateAborted    RackMembershipChangeState = "aborted"
 )
 
-// Status of the rack membership uniquely identified by the (rack_id, version) pair
+// Status of the rack membership uniquely identified by the (rack_id, version)
+// pair
 type RackMembershipStatus struct {
 	// All members of the rack for this version
 	Members       []BaseboardID             `json:"members"`
@@ -2859,11 +3317,13 @@ type RackMembershipStatus struct {
 	TimeCreated   time.Time                 `json:"time_created"`
 	// All members that have not yet confirmed this membership version
 	UnacknowledgedMembers []BaseboardID `json:"unacknowledged_members"`
-	// Version that uniquely identifies the rack membership at a given point in time
+	// Version that uniquely identifies the rack membership at a given point in
+	// time
 	Version RackMembershipVersion `json:"version"`
 }
 
-// A unique, monotonically increasing number representing the set of active sleds in a rack at a given point in time.
+// A unique, monotonically increasing number representing the set of active
+// sleds in a rack at a given point in time.
 type RackMembershipVersion uint64
 
 // Unadopted rack to add to the regional cluster.
@@ -2892,7 +3352,8 @@ type Route struct {
 	Dst netip.Prefix `json:"dst"`
 	// The route gateway.
 	Gw netip.Addr `json:"gw"`
-	// Route RIB priority. Higher priority indicates precedence within and across protocols.
+	// Route RIB priority. Higher priority indicates precedence within and across
+	// protocols.
 	RIBPriority *uint8 `json:"rib_priority,omitzero"`
 	// VLAN id the gateway is reachable over.
 	VID *uint16 `json:"vid,omitzero"`
@@ -2900,7 +3361,8 @@ type Route struct {
 
 // Route configuration data associated with a switch port configuration.
 type RouteConfig struct {
-	// Link name. On ports that are not broken out, this is always phy0. On a 2x breakout the options are phy0 and phy1, on 4x phy0-phy3, etc.
+	// Link name. On ports that are not broken out, this is always phy0. On a 2x
+	// breakout the options are phy0 and phy1, on 4x phy0-phy3, etc.
 	LinkName Name `json:"link_name"`
 	// The set of routes assigned to a switch port.
 	Routes []Route `json:"routes"`
@@ -2909,7 +3371,8 @@ type RouteConfig struct {
 // Router lifetime in seconds for unnumbered BGP peers
 type RouterLifetimeConfig uint16
 
-// A route defines a rule that governs where traffic should be sent based on its destination.
+// A route defines a rule that governs where traffic should be sent based on its
+// destination.
 type RouterRoute struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
@@ -2943,11 +3406,13 @@ type RouterRouteCreate struct {
 
 // The kind of a `RouterRoute`
 //
-// The kind determines certain attributes such as if the route is modifiable and describes how or where the route was created.
+// The kind determines certain attributes such as if the route is modifiable and
+// describes how or where the route was created.
 type RouterRouteKind string
 
 const (
-	// Determines the default destination of traffic, such as whether it goes to the internet or not.
+	// Determines the default destination of traffic, such as whether it goes to
+	// the internet or not.
 	//
 	// `Destination: An Internet Gateway` `Modifiable: true`
 	RouterRouteKindDefault RouterRouteKind = "default"
@@ -2981,7 +3446,8 @@ type SAMLIdentityProvider struct {
 	AcsURL string `json:"acs_url"`
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
-	// If set, attributes with this name will be considered to denote a user's group membership, where the values will be the group names.
+	// If set, attributes with this name will be considered to denote a user's
+	// group membership, where the values will be the group names.
 	GroupAttributeName *string `json:"group_attribute_name,omitzero"`
 	// Unique, immutable, system-controlled identifier for each resource
 	ID uuid.UUID `json:"id"`
@@ -3008,7 +3474,9 @@ type SAMLIdentityProviderCreate struct {
 	// Service provider endpoint where the response will be sent
 	AcsURL      string `json:"acs_url"`
 	Description string `json:"description"`
-	// If set, SAML attributes with this name will be considered to denote a user's group membership, where the attribute value(s) should be a comma-separated list of group names.
+	// If set, SAML attributes with this name will be considered to denote a user's
+	// group membership, where the attribute value(s) should be a comma-separated
+	// list of group names.
 	GroupAttributeName *string `json:"group_attribute_name,omitzero"`
 	// IdP's entity ID
 	IDPEntityID string `json:"idp_entity_id"`
@@ -3031,7 +3499,8 @@ type SCIMClientBearerToken struct {
 	TimeExpires *time.Time `json:"time_expires,omitzero"`
 }
 
-// The POST response is the only time the generated bearer token is returned to the client.
+// The POST response is the only time the generated bearer token is returned to
+// the client.
 type SCIMClientBearerTokenValue struct {
 	BearerToken string     `json:"bearer_token"`
 	ID          uuid.UUID  `json:"id"`
@@ -3041,7 +3510,11 @@ type SCIMClientBearerTokenValue struct {
 
 // Configuration of inbound ICMP allowed by API services.
 type ServiceICMPConfig struct {
-	// When enabled, Nexus is able to receive ICMP Destination Unreachable type 3 (port unreachable) and type 4 (fragmentation needed), Redirect, and Time Exceeded messages. These enable Nexus to perform Path MTU discovery and better cope with fragmentation issues. Otherwise all inbound ICMP traffic will be dropped.
+	// When enabled, Nexus is able to receive ICMP Destination Unreachable type 3
+	// (port unreachable) and type 4 (fragmentation needed), Redirect, and Time
+	// Exceeded messages. These enable Nexus to perform Path MTU discovery and
+	// better cope with fragmentation issues. Otherwise all inbound ICMP traffic
+	// will be dropped.
 	Enabled bool `json:"enabled"`
 }
 
@@ -3063,11 +3536,13 @@ type SetTargetReleaseParams struct {
 //
 // A Silo is the highest level unit of isolation.
 type Silo struct {
-	// Optionally, silos can have a group name that is automatically granted the silo admin role.
+	// Optionally, silos can have a group name that is automatically granted the
+	// silo admin role.
 	AdminGroupName *string `json:"admin_group_name,omitzero"`
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
-	// A non-discoverable silo can only be retrieved by ID - it will not be part of the "list all silos" output.
+	// A non-discoverable silo can only be retrieved by ID - it will not be part of
+	// the "list all silos" output.
 	Discoverable bool `json:"discoverable"`
 	// Unique, immutable, system-controlled identifier for each resource
 	ID uuid.UUID `json:"id"`
@@ -3075,7 +3550,8 @@ type Silo struct {
 	IdentityMode SiloIdentityMode `json:"identity_mode"`
 	// Mapping of which Fleet roles are conferred by each Silo role
 	//
-	// The default is that no Fleet roles are conferred by any Silo roles unless there's a corresponding entry in this map.
+	// The default is that no Fleet roles are conferred by any Silo roles unless
+	// there's a corresponding entry in this map.
 	MappedFleetRoles map[string][]FleetRole `json:"mapped_fleet_roles"`
 	// Unique, mutable, user-controlled identifier for each resource
 	Name Name `json:"name"`
@@ -3087,39 +3563,54 @@ type Silo struct {
 
 // View of silo authentication settings
 type SiloAuthSettings struct {
-	// Agreement text to display on local login pages. Users must agree before proceeding. Not intended to be shown on SAML login pages, as we expect the identity provider's login page to provide this text.
+	// Agreement text to display on local login pages. Users must agree before
+	// proceeding. Not intended to be shown on SAML login pages, as we expect the
+	// identity provider's login page to provide this text.
 	AgreementText *string `json:"agreement_text,omitzero"`
-	// Maximum lifetime of a device token in seconds. If set to null, users will be able to create tokens that do not expire.
+	// Maximum lifetime of a device token in seconds. If set to null, users will be
+	// able to create tokens that do not expire.
 	DeviceTokenMaxTTLSeconds *uint32   `json:"device_token_max_ttl_seconds,omitzero"`
 	SiloID                   uuid.UUID `json:"silo_id"`
 }
 
 // Updateable properties of a silo's settings.
 type SiloAuthSettingsUpdate struct {
-	// Agreement text to display on local login pages. Users must agree before proceeding. Not intended to be shown on SAML login pages, as we expect the identity provider's login page to provide this text.
+	// Agreement text to display on local login pages. Users must agree before
+	// proceeding. Not intended to be shown on SAML login pages, as we expect the
+	// identity provider's login page to provide this text.
 	//
 	// Changes may take up to about a minute to appear on login pages.
 	AgreementText *string `json:"agreement_text"`
-	// Maximum lifetime of a device token in seconds. If set to null, users will be able to create tokens that do not expire.
+	// Maximum lifetime of a device token in seconds. If set to null, users will be
+	// able to create tokens that do not expire.
 	DeviceTokenMaxTTLSeconds *uint32 `json:"device_token_max_ttl_seconds"`
 }
 
 // Create-time parameters for a `Silo`
 type SiloCreate struct {
-	// If set, this group will be created during Silo creation and granted the "Silo Admin" role. Identity providers can assert that users belong to this group and those users can log in and further initialize the Silo.
+	// If set, this group will be created during Silo creation and granted the
+	// "Silo Admin" role. Identity providers can assert that users belong to this
+	// group and those users can log in and further initialize the Silo.
 	//
-	// Note that if configuring a SAML based identity provider, group_attribute_name must be set for users to be considered part of a group. See `SamlIdentityProviderCreate` for more information.
+	// Note that if configuring a SAML based identity provider,
+	// group_attribute_name must be set for users to be considered part of a group.
+	// See `SamlIdentityProviderCreate` for more information.
 	AdminGroupName *string          `json:"admin_group_name,omitzero"`
 	Description    string           `json:"description"`
 	IdentityMode   SiloIdentityMode `json:"identity_mode"`
 	// Mapping of which Fleet roles are conferred by each Silo role
 	//
-	// The default is that no Fleet roles are conferred by any Silo roles unless there's a corresponding entry in this map.
+	// The default is that no Fleet roles are conferred by any Silo roles unless
+	// there's a corresponding entry in this map.
 	MappedFleetRoles map[string][]FleetRole `json:"mapped_fleet_roles,omitzero"`
 	Name             Name                   `json:"name"`
-	// Limits the amount of provisionable CPU, memory, and storage in the Silo. CPU and memory are only consumed by running instances, while storage is consumed by any disk or snapshot. A value of 0 means that resource is *not* provisionable.
+	// Limits the amount of provisionable CPU, memory, and storage in the Silo. CPU
+	// and memory are only consumed by running instances, while storage is consumed
+	// by any disk or snapshot. A value of 0 means that resource is *not*
+	// provisionable.
 	Quotas SiloQuotasCreate `json:"quotas"`
-	// Initial TLS certificates to be used for the new Silo's console and API endpoints.  These should be valid for the Silo's DNS name(s).
+	// Initial TLS certificates to be used for the new Silo's console and API
+	// endpoints. These should be valid for the Silo's DNS name(s).
 	TLSCertificates []CertificateCreate `json:"tls_certificates"`
 }
 
@@ -3127,11 +3618,16 @@ type SiloCreate struct {
 type SiloIdentityMode string
 
 const (
-	// Users are authenticated with SAML using an external authentication provider.  The system updates information about users and groups only during successful authentication (i.e,. "JIT provisioning" of users and groups).
+	// Users are authenticated with SAML using an external authentication provider.
+	// The system updates information about users and groups only during successful
+	// authentication (i.e,. "JIT provisioning" of users and groups).
 	SiloIdentityModeSAMLJit SiloIdentityMode = "saml_jit"
-	// The system is the source of truth about users.  There is no linkage to an external authentication provider or identity provider.
+	// The system is the source of truth about users. There is no linkage to an
+	// external authentication provider or identity provider.
 	SiloIdentityModeLocalOnly SiloIdentityMode = "local_only"
-	// Users are authenticated with SAML using an external authentication provider. Users and groups are managed with SCIM API calls, likely from the same authentication provider.
+	// Users are authenticated with SAML using an external authentication provider.
+	// Users and groups are managed with SCIM API calls, likely from the same
+	// authentication provider.
 	SiloIdentityModeSAMLSCIM SiloIdentityMode = "saml_scim"
 )
 
@@ -3143,9 +3639,12 @@ type SiloIPPool struct {
 	ID uuid.UUID `json:"id"`
 	// The IP version for the pool.
 	IPVersion IPVersion `json:"ip_version"`
-	// When a pool is the default for a silo, floating IPs and instance ephemeral IPs will come from that pool when no other pool is specified.
+	// When a pool is the default for a silo, floating IPs and instance ephemeral
+	// IPs will come from that pool when no other pool is specified.
 	//
-	// A silo can have at most one default pool per combination of pool type (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4 default pools total.
+	// A silo can have at most one default pool per combination of pool type
+	// (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4
+	// default pools total.
 	IsDefault bool `json:"is_default"`
 	// Unique, mutable, user-controlled identifier for each resource
 	Name Name `json:"name"`
@@ -3159,7 +3658,9 @@ type SiloIPPool struct {
 
 // Login agreement for a silo.
 type SiloLoginAgreement struct {
-	// Agreement text to display on local login pages. Users must agree before proceeding. Not intended to be shown on SAML login pages, as we expect the identity provider's login page to provide this text.
+	// Agreement text to display on local login pages. Users must agree before
+	// proceeding. Not intended to be shown on SAML login pages, as we expect the
+	// identity provider's login page to provide this text.
 	AgreementText *string `json:"agreement_text,omitzero"`
 }
 
@@ -3184,7 +3685,8 @@ type SiloQuotasCreate struct {
 	Storage ByteCount `json:"storage"`
 }
 
-// Updateable properties of a Silo's resource limits. If a value is omitted it will not be updated.
+// Updateable properties of a Silo's resource limits. If a value is omitted it
+// will not be updated.
 type SiloQuotasUpdate struct {
 	// The amount of virtual CPUs available for running instances in the Silo
 	CPUs *int64 `json:"cpus,omitzero"`
@@ -3205,15 +3707,19 @@ const (
 
 // Policy for a particular resource
 //
-// Note that the Policy only describes access granted explicitly for this resource.  The policies of parent resources can also cause a user to have access to this resource.
+// Note that the Policy only describes access granted explicitly for this
+// resource. The policies of parent resources can also cause a user to have
+// access to this resource.
 type SiloRolePolicy struct {
 	// Roles directly assigned on this resource
 	RoleAssignments []SiloRoleRoleAssignment `json:"role_assignments"`
 }
 
-// Describes the assignment of a particular role on a particular resource to a particular identity (user, group, etc.)
+// Describes the assignment of a particular role on a particular resource to a
+// particular identity (user, group, etc.)
 //
-// The resource is not part of this structure.  Rather, `RoleAssignment`s are put into a `Policy` and that Policy is applied to a particular resource.
+// The resource is not part of this structure. Rather, `RoleAssignment`s are put
+// into a `Policy` and that Policy is applied to a particular resource.
 type SiloRoleRoleAssignment struct {
 	IdentityID   uuid.UUID    `json:"identity_id"`
 	IdentityType IdentityType `json:"identity_type"`
@@ -3228,9 +3734,11 @@ type SiloSubnetPool struct {
 	ID uuid.UUID `json:"id"`
 	// The IP version for the pool.
 	IPVersion IPVersion `json:"ip_version"`
-	// When a pool is the default for a silo, external subnet allocations will come from that pool when no other pool is specified.
+	// When a pool is the default for a silo, external subnet allocations will come
+	// from that pool when no other pool is specified.
 	//
-	// A silo can have at most one default pool per IP version (IPv4 or IPv6), allowing up to 2 default pools total.
+	// A silo can have at most one default pool per IP version (IPv4 or IPv6),
+	// allowing up to 2 default pools total.
 	IsDefault bool `json:"is_default"`
 	// Unique, mutable, user-controlled identifier for each resource
 	Name Name `json:"name"`
@@ -3242,11 +3750,14 @@ type SiloSubnetPool struct {
 
 // View of a silo's resource utilization and capacity
 type SiloUtilization struct {
-	// Accounts for the total amount of resources reserved for silos via their quotas.
+	// Accounts for the total amount of resources reserved for silos via their
+	// quotas.
 	Allocated VirtualResourceCounts `json:"allocated"`
-	// Accounts for the total resources allocated by the silo, including CPU and memory for running instances and storage for disks and snapshots.
+	// Accounts for the total resources allocated by the silo, including CPU and
+	// memory for running instances and storage for disks and snapshots.
 	//
-	// Note that CPU and memory resources associated with stopped instances are not counted here.
+	// Note that CPU and memory resources associated with stopped instances are not
+	// counted here.
 	Provisioned VirtualResourceCounts `json:"provisioned"`
 	SiloID      uuid.UUID             `json:"silo_id"`
 	SiloName    Name                  `json:"silo_name"`
@@ -3261,7 +3772,8 @@ type Sled struct {
 	Policy SledPolicy `json:"policy"`
 	// The rack to which this Sled is currently attached
 	RackID uuid.UUID `json:"rack_id"`
-	// The physical slot in the rack where this sled was last observed to be located, or null if its location is not known at this time.
+	// The physical slot in the rack where this sled was last observed to be
+	// located, or null if its location is not known at this time.
 	Slot *uint16 `json:"slot,omitzero"`
 	// The current state of the sled.
 	State SledState `json:"state"`
@@ -3277,21 +3789,34 @@ type Sled struct {
 
 // Instructs the system to override safety checks when adding a sled
 type SledAddPrecheckOverrides struct {
-	// Add the requested sleds even if their software does not match the current target release
+	// Add the requested sleds even if their software does not match the current
+	// target release
 	//
-	// This allows sleds to be added even when their SP, RoT, RoT bootloader, or host OS phase 1 images cannot be confirmed to match those expected by the control plane. Adding sleds with mismatched software is not supported since the control plane needs compatible versions in order to communicate with the sled.
+	// This allows sleds to be added even when their SP, RoT, RoT bootloader, or
+	// host OS phase 1 images cannot be confirmed to match those expected by the
+	// control plane. Adding sleds with mismatched software is not supported since
+	// the control plane needs compatible versions in order to communicate with the
+	// sled.
 	//
-	// This override is provided for working around bugs and only in emergency situations. It should not generally be used.
+	// This override is provided for working around bugs and only in emergency
+	// situations. It should not generally be used.
 	AllowUnverifiedSledSoftware *bool `json:"allow_unverified_sled_software,omitzero"`
-	// Add the requested sleds even if the system has not settled on its current target release
+	// Add the requested sleds even if the system has not settled on its current
+	// target release
 	//
-	// This allows sleds to be added when the system is in the middle of a software update or if it has recently been MUPdated and that MUPdate hasn't been resolved. This is not generally supported because in order for adding a sled to work, the versions of software on that sled must match the rest of the control plane, but that's not well-defined in these two cases.
+	// This allows sleds to be added when the system is in the middle of a software
+	// update or if it has recently been MUPdated and that MUPdate hasn't been
+	// resolved. This is not generally supported because in order for adding a sled
+	// to work, the versions of software on that sled must match the rest of the
+	// control plane, but that's not well-defined in these two cases.
 	//
-	// This override is provided for working around bugs and only in emergency situations. It should not generally be used.
+	// This override is provided for working around bugs and only in emergency
+	// situations. It should not generally be used.
 	AllowWithoutSettledTargetRelease *bool `json:"allow_without_settled_target_release,omitzero"`
 }
 
-// Cubby where the sled being expunged was last known to be, and how the system learned that
+// Cubby where the sled being expunged was last known to be, and how the system
+// learned that
 type SledExpungeCubby struct {
 	// Physical slot in the rack
 	Slot uint16 `json:"slot"`
@@ -3301,23 +3826,33 @@ type SledExpungeCubby struct {
 
 // How the system learned which cubby the sled of an expunge request is in
 //
-// Only the most recent source is kept. For example, if a sled is found in a different cubby after it was found in inventory, the source becomes `relocated`.
+// Only the most recent source is kept. For example, if a sled is found in a
+// different cubby after it was found in inventory, the source becomes
+// `relocated`.
 type SledExpungeCubbySource string
 
 const (
-	// When the request was created, the sled was found in the latest inventory collection.
+	// When the request was created, the sled was found in the latest inventory
+	// collection.
 	SledExpungeCubbySourceInventory SledExpungeCubbySource = "inventory"
-	// When the request was created, the sled was not in the latest inventory collection. It was found later, while it was being powered off.
+	// When the request was created, the sled was not in the latest inventory
+	// collection. It was found later, while it was being powered off.
 	SledExpungeCubbySourceFoundAfterAbsent SledExpungeCubbySource = "found_after_absent"
-	// While the sled was being powered off, it was found in a different cubby from the one recorded before.
+	// While the sled was being powered off, it was found in a different cubby from
+	// the one recorded before.
 	SledExpungeCubbySourceRelocated SledExpungeCubbySource = "relocated"
 )
 
 // Overrides for limits on expunging a sled
 type SledExpungeLimitOverrides struct {
-	// Maximum number of distributed storage regions and region snapshots that may be stored on the sled's in-service physical disks and still expunge that sled via the external API
+	// Maximum number of distributed storage regions and region snapshots that may
+	// be stored on the sled's in-service physical disks and still expunge that
+	// sled via the external API
 	//
-	// Overriding this limit can result in allowing expunge operations that overload the control plane, requiring Oxide support over the technician port to restore service. This override is provided for working around problems at the direction of Oxide support. It should not generally be used.
+	// Overriding this limit can result in allowing expunge operations that
+	// overload the control plane, requiring Oxide support over the technician port
+	// to restore service. This override is provided for working around problems at
+	// the direction of Oxide support. It should not generally be used.
 	MaxCrucibleResources *uint32 `json:"max_crucible_resources,omitzero"`
 }
 
@@ -3325,11 +3860,13 @@ type SledExpungeLimitOverrides struct {
 type SledExpungeParams struct {
 	// Optional overrides for limits on this operation
 	//
-	// Overriding limits is dangerous and should only be done at the direction of Oxide support.
+	// Overriding limits is dangerous and should only be done at the direction of
+	// Oxide support.
 	OverrideLimits *SledExpungeLimitOverrides `json:"override_limits,omitzero"`
 	// Serial number of the sled to expunge
 	//
-	// This must exactly match the serial number of the sled in the path. It confirms that the caller means to expunge that sled.
+	// This must exactly match the serial number of the sled in the path. It
+	// confirms that the caller means to expunge that sled.
 	Serial string `json:"serial"`
 }
 
@@ -3343,7 +3880,8 @@ type SledExpungeRequest struct {
 	RackID RackUUID `json:"rack_id"`
 	// Version of the rack membership change that removes the sled
 	//
-	// Use this with `rack_membership_status` to check on that change, or with `rack_membership_abort` to abort it.
+	// Use this with `rack_membership_status` to check on that change, or with
+	// `rack_membership_abort` to abort it.
 	RackMembershipVersion RackMembershipVersion `json:"rack_membership_version"`
 	// ID of the sled being expunged
 	SledID SledUUID `json:"sled_id"`
@@ -3353,9 +3891,13 @@ type SledExpungeRequest struct {
 	TimeCreated time.Time `json:"time_created"`
 	// Timestamp when the request was last modified
 	TimeModified time.Time `json:"time_modified"`
-	// Timestamp when the request's state last changed, or when the request was created if its state hasn't changed since
+	// Timestamp when the request's state last changed, or when the request was
+	// created if its state hasn't changed since
 	//
-	// Use this to see how long the request has been in its current state. Unlike `time_modified`, this doesn't change when only `last_error` or the recorded cubby changes. For a finished request, this is the same as its `time_completed`.
+	// Use this to see how long the request has been in its current state. Unlike
+	// `time_modified`, this doesn't change when only `last_error` or the recorded
+	// cubby changes. For a finished request, this is the same as its
+	// `time_completed`.
 	TimeStateUpdated time.Time `json:"time_state_updated"`
 }
 
@@ -3373,7 +3915,8 @@ type SledExpungeResponse struct {
 type SledExpungeResponseOutcome string
 
 const (
-	// This call created a new request, and proposed the rack membership change that removes the sled.
+	// This call created a new request, and proposed the rack membership change
+	// that removes the sled.
 	SledExpungeResponseOutcomeCreated SledExpungeResponseOutcome = "created"
 	// The sled already had an unfinished request, which is returned unchanged.
 	SledExpungeResponseOutcomeExisting SledExpungeResponseOutcome = "existing"
@@ -3405,7 +3948,9 @@ type SledProvisionPolicy string
 const (
 	// New resources will be provisioned on this sled.
 	SledProvisionPolicyProvisionable SledProvisionPolicy = "provisionable"
-	// New resources will not be provisioned on this sled. However, if the sled is currently in service, existing resources will continue to be on this sled unless manually migrated off.
+	// New resources will not be provisioned on this sled. However, if the sled is
+	// currently in service, existing resources will continue to be on this sled
+	// unless manually migrated off.
 	SledProvisionPolicyNonProvisionable SledProvisionPolicy = "non_provisionable"
 )
 
@@ -3431,7 +3976,9 @@ const (
 	SledStateActive SledState = "active"
 	// The sled has been permanently removed from service.
 	//
-	// This is a terminal state: once a particular sled ID is decommissioned, it will never return to service. (The actual hardware may be reused, but it will be treated as a brand-new sled.)
+	// This is a terminal state: once a particular sled ID is decommissioned, it
+	// will never return to service. (The actual hardware may be reused, but it
+	// will be treated as a brand-new sled.)
 	SledStateDecommissioned SledState = "decommissioned"
 )
 
@@ -3498,14 +4045,18 @@ type SSHKeyCreate struct {
 	PublicKey string `json:"public_key"`
 }
 
-// How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+// How long the guest is given to shut itself down before it is forcibly powered
+// off, after an ACPI power button press.
 //
-// A timeout period of zero seconds results in no power button signal, instead stopping the instance immediately. This is analogous to simply pulling power from the instance; no notification is sent to the guest.
+// A timeout period of zero seconds results in no power button signal, instead
+// stopping the instance immediately. This is analogous to simply pulling power
+// from the instance; no notification is sent to the guest.
 type StopTimeoutSeconds uint64
 
 // Default resources to create in the default subnet
 //
-// Including this object in the request creates the default subnet. A subnet has no default resources yet, so the object is always empty.
+// Including this object in the request creates the default subnet. A subnet has
+// no default resources yet, so the object is always empty.
 type SubnetCreateDefaults struct{}
 
 // A pool of subnets for external subnet allocation
@@ -3527,14 +4078,16 @@ type SubnetPool struct {
 // Create a subnet pool
 type SubnetPoolCreate struct {
 	Description string `json:"description"`
-	// The IP version for this pool (IPv4 or IPv6). All subnets in the pool must match this version.
+	// The IP version for this pool (IPv4 or IPv6). All subnets in the pool must
+	// match this version.
 	IPVersion IPVersion `json:"ip_version"`
 	Name      Name      `json:"name"`
 }
 
 // Link a subnet pool to a silo
 type SubnetPoolLinkSilo struct {
-	// Whether this is the default subnet pool for the silo. When true, external subnet allocations that don't specify a pool use this one.
+	// Whether this is the default subnet pool for the silo. When true, external
+	// subnet allocations that don't specify a pool use this one.
 	IsDefault bool `json:"is_default"`
 	// The silo to link
 	Silo NameOrID `json:"silo"`
@@ -3544,9 +4097,13 @@ type SubnetPoolLinkSilo struct {
 type SubnetPoolMember struct {
 	// ID of the pool member
 	ID uuid.UUID `json:"id"`
-	// Maximum prefix length for allocations from this subnet; a larger prefix means smaller allocations are allowed (e.g. a /24 prefix yields smaller subnet allocations than a /16 prefix).
+	// Maximum prefix length for allocations from this subnet; a larger prefix
+	// means smaller allocations are allowed (e.g. a /24 prefix yields smaller
+	// subnet allocations than a /16 prefix).
 	MaxPrefixLength uint8 `json:"max_prefix_length"`
-	// Minimum prefix length for allocations from this subnet; a smaller prefix means larger allocations are allowed (e.g. a /16 prefix yields larger subnet allocations than a /24 prefix).
+	// Minimum prefix length for allocations from this subnet; a smaller prefix
+	// means larger allocations are allowed (e.g. a /16 prefix yields larger subnet
+	// allocations than a /24 prefix).
 	MinPrefixLength uint8 `json:"min_prefix_length"`
 	// The subnet CIDR
 	Subnet netip.Prefix `json:"subnet"`
@@ -3558,13 +4115,19 @@ type SubnetPoolMember struct {
 
 // Add a member (subnet) to a subnet pool
 type SubnetPoolMemberAdd struct {
-	// Maximum prefix length for allocations from this subnet; a larger prefix means smaller allocations are allowed (e.g. a /24 prefix yields smaller subnet allocations than a /16 prefix).
+	// Maximum prefix length for allocations from this subnet; a larger prefix
+	// means smaller allocations are allowed (e.g. a /24 prefix yields smaller
+	// subnet allocations than a /16 prefix).
 	//
-	// Valid values: 0-32 for IPv4, 0-128 for IPv6. Default if not specified is 32 for IPv4 and 128 for IPv6.
+	// Valid values: 0-32 for IPv4, 0-128 for IPv6. Default if not specified is 32
+	// for IPv4 and 128 for IPv6.
 	MaxPrefixLength *uint8 `json:"max_prefix_length,omitzero"`
-	// Minimum prefix length for allocations from this subnet; a smaller prefix means larger allocations are allowed (e.g. a /16 prefix yields larger subnet allocations than a /24 prefix).
+	// Minimum prefix length for allocations from this subnet; a smaller prefix
+	// means larger allocations are allowed (e.g. a /16 prefix yields larger subnet
+	// allocations than a /24 prefix).
 	//
-	// Valid values: 0-32 for IPv4, 0-128 for IPv6. Default if not specified is equal to the subnet's prefix length.
+	// Valid values: 0-32 for IPv4, 0-128 for IPv6. Default if not specified is
+	// equal to the subnet's prefix length.
 	MinPrefixLength *uint8 `json:"min_prefix_length,omitzero"`
 	// The subnet to add to the pool
 	Subnet netip.Prefix `json:"subnet"`
@@ -3597,7 +4160,12 @@ type SubnetPoolUpdate struct {
 
 // Utilization of addresses in a subnet pool.
 //
-// Note that both the count of remaining addresses and the total capacity are integers, reported as floating point numbers. This accommodates allocations larger than a 64-bit integer, which is common with IPv6 address spaces. With very large subnet pools (> 2**53 addresses), integer precision will be lost, in exchange for representing the entire range. In such a case the pool still has many available addresses.
+// Note that both the count of remaining addresses and the total capacity are
+// integers, reported as floating point numbers. This accommodates allocations
+// larger than a 64-bit integer, which is common with IPv6 address spaces. With
+// very large subnet pools (> 2**53 addresses), integer precision will be lost,
+// in exchange for representing the entire range. In such a case the pool still
+// has many available addresses.
 type SubnetPoolUtilization struct {
 	// The total number of addresses in the pool.
 	Capacity float64 `json:"capacity"`
@@ -3624,17 +4192,21 @@ type SupportBundleState string
 const (
 	// Support Bundle still actively being collected.
 	//
-	// This is the initial state for a Support Bundle, and it will automatically transition to either "Failing" or "Active".
+	// This is the initial state for a Support Bundle, and it will automatically
+	// transition to either "Failing" or "Active".
 	//
-	// If a user no longer wants to access a Support Bundle, they can request cancellation, which will transition to the "Destroying" state.
+	// If a user no longer wants to access a Support Bundle, they can request
+	// cancellation, which will transition to the "Destroying" state.
 	SupportBundleStateCollecting SupportBundleState = "collecting"
 	// Support Bundle is being destroyed.
 	//
 	// Once backing storage has been freed, this bundle is destroyed.
 	SupportBundleStateDestroying SupportBundleState = "destroying"
-	// Support Bundle was not created successfully, or was created and has lost backing storage.
+	// Support Bundle was not created successfully, or was created and has lost
+	// backing storage.
 	//
-	// The record of the bundle still exists for readability, but the only valid operation on these bundles is to destroy them.
+	// The record of the bundle still exists for readability, but the only valid
+	// operation on these bundles is to destroy them.
 	SupportBundleStateFailed SupportBundleState = "failed"
 	// Support Bundle has been processed, and is ready for usage.
 	SupportBundleStateActive SupportBundleState = "active"
@@ -3680,11 +4252,13 @@ type SwitchInterfaceConfig struct {
 	V6Enabled bool `json:"v6_enabled"`
 }
 
-// A layer-3 switch interface configuration. When IPv6 is enabled, a link local address will be created for the interface.
+// A layer-3 switch interface configuration. When IPv6 is enabled, a link local
+// address will be created for the interface.
 type SwitchInterfaceConfigCreate struct {
 	// What kind of switch interface this configuration represents.
 	Kind SwitchInterfaceKind `json:"kind"`
-	// Link name. On ports that are not broken out, this is always phy0. On a 2x breakout the options are phy0 and phy1, on 4x phy0-phy3, etc.
+	// Link name. On ports that are not broken out, this is always phy0. On a 2x
+	// breakout the options are phy0 and phy1, on 4x phy0-phy3, etc.
 	LinkName Name `json:"link_name"`
 	// Whether or not IPv6 is enabled.
 	V6Enabled bool `json:"v6_enabled"`
@@ -3698,7 +4272,8 @@ type SwitchPort struct {
 	ID uuid.UUID `json:"id"`
 	// The name of this switch port.
 	PortName Name `json:"port_name"`
-	// The primary settings group of this switch port. Will be `None` until this switch port is configured.
+	// The primary settings group of this switch port. Will be `None` until this
+	// switch port is configured.
 	PortSettingsID *uuid.UUID `json:"port_settings_id,omitzero"`
 	// The rack this switch port belongs to.
 	RackID uuid.UUID `json:"rack_id"`
@@ -3760,7 +4335,9 @@ const (
 type SwitchPortLinkConfig struct {
 	// Whether or not the link has autonegotiation enabled.
 	Autoneg bool `json:"autoneg"`
-	// The requested forward-error correction method.  If this is not specified, the standard FEC for the underlying media will be applied if it can be determined.
+	// The requested forward-error correction method. If this is not specified, the
+	// standard FEC for the underlying media will be applied if it can be
+	// determined.
 	FEC *LinkFEC `json:"fec,omitzero"`
 	// The name of this link.
 	LinkName Name `json:"link_name"`
@@ -3786,13 +4363,17 @@ type SwitchPortRouteConfig struct {
 	InterfaceName Name `json:"interface_name"`
 	// The port settings object this route configuration belongs to.
 	PortSettingsID uuid.UUID `json:"port_settings_id"`
-	// Route RIB priority. Higher priority indicates precedence within and across protocols.
+	// Route RIB priority. Higher priority indicates precedence within and across
+	// protocols.
 	RIBPriority *uint8 `json:"rib_priority,omitzero"`
-	// The VLAN identifier for the route. Use this if the gateway is reachable over an 802.1Q tagged L2 segment.
+	// The VLAN identifier for the route. Use this if the gateway is reachable over
+	// an 802.1Q tagged L2 segment.
 	VLANID *uint16 `json:"vlan_id,omitzero"`
 }
 
-// This structure contains all port settings information in one place. It's a convenience data structure for getting a complete view of a particular port's settings.
+// This structure contains all port settings information in one place. It's a
+// convenience data structure for getting a complete view of a particular port's
+// settings.
 type SwitchPortSettings struct {
 	// Layer 3 IP address settings.
 	Addresses []SwitchPortAddressView `json:"addresses"`
@@ -3820,7 +4401,10 @@ type SwitchPortSettings struct {
 	TimeModified time.Time `json:"time_modified"`
 }
 
-// Parameters for creating switch port settings. Switch port settings are the central data structure for setting up external networking. Switch port settings include link, interface, route, address and dynamic network protocol configuration.
+// Parameters for creating switch port settings. Switch port settings are the
+// central data structure for setting up external networking. Switch port
+// settings include link, interface, route, address and dynamic network protocol
+// configuration.
 type SwitchPortSettingsCreate struct {
 	// Address configurations.
 	Addresses []AddressConfig `json:"addresses"`
@@ -3838,7 +4422,9 @@ type SwitchPortSettingsCreate struct {
 	Routes []RouteConfig `json:"routes,omitzero"`
 }
 
-// This structure maps a port settings object to a port settings groups. Port settings objects may inherit settings from groups. This mapping defines the relationship between settings objects and the groups they reference.
+// This structure maps a port settings object to a port settings groups. Port
+// settings objects may inherit settings from groups. This mapping defines the
+// relationship between settings objects and the groups they reference.
 type SwitchPortSettingsGroups struct {
 	// The id of a port settings group being referenced by a port settings object.
 	PortSettingsGroupID uuid.UUID `json:"port_settings_group_id"`
@@ -3846,7 +4432,8 @@ type SwitchPortSettingsGroups struct {
 	PortSettingsID uuid.UUID `json:"port_settings_id"`
 }
 
-// A switch port settings identity whose id may be used to view additional details.
+// A switch port settings identity whose id may be used to view additional
+// details.
 type SwitchPortSettingsIdentity struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
@@ -3878,9 +4465,12 @@ const (
 	SystemMetricNameRamProvisioned              SystemMetricName = "ram_provisioned"
 )
 
-// Fleet-wide networking settings. Only fleet viewers may view these settings. Only fleet admins can modify them.
+// Fleet-wide networking settings. Only fleet viewers may view these settings.
+// Only fleet admins can modify them.
 type SystemNetworkingSettings struct {
-	// When true, end users may opt in to jumbo frames (8500 byte MTU) on the primary interface of an instance. When false, instance-level opt-in is ignored and the primary interface uses the default MTU.
+	// When true, end users may opt in to jumbo frames (8500 byte MTU) on the
+	// primary interface of an instance. When false, instance-level opt-in is
+	// ignored and the primary interface uses the default MTU.
 	ExternalJumboFramesOptInEnabled bool `json:"external_jumbo_frames_opt_in_enabled"`
 }
 
@@ -3892,9 +4482,15 @@ type SystemNetworkingSettingsUpdate struct {
 
 // Version information for the API and the system software serving it
 type SystemVersion struct {
-	// The latest API version this system supports, e.g., `2026112100.0.0`, equal to `info.version` in its OpenAPI document. A request with no `api-version` header is handled at this version. A request for a newer one is rejected. Clients should send the version they were built for, which may be older than this one. The official CLI and SDKs do so automatically.
+	// The latest API version this system supports, e.g., `2026112100.0.0`, equal
+	// to `info.version` in its OpenAPI document. A request with no `api-version`
+	// header is handled at this version. A request for a newer one is rejected.
+	// Clients should send the version they were built for, which may be older than
+	// this one. The official CLI and SDKs do so automatically.
 	APIVersion string `json:"api_version"`
-	// The release number of the system software serving this API, e.g., `24` for release 24. This number does not distinguish patch releases such as 24.1. Use it to find the right docs, release notes, and CLI or SDK versions.
+	// The release number of the system software serving this API, e.g., `24` for
+	// release 24. This number does not distinguish patch releases such as 24.1.
+	// Use it to find the right docs, release notes, and CLI or SDK versions.
 	SystemVersion string `json:"system_version"`
 }
 
@@ -3918,7 +4514,8 @@ const (
 
 // A timeseries contains a timestamped set of values from one source.
 //
-// This includes the typed key-value pairs that uniquely identify it, and the set of timestamps and data values from it.
+// This includes the typed key-value pairs that uniquely identify it, and the
+// set of timestamps and data values from it.
 type Timeseries struct {
 	Fields map[string]FieldValue `json:"fields"`
 	Points Points                `json:"points"`
@@ -3930,7 +4527,9 @@ type TimeseriesDescription struct {
 	Target string `json:"target"`
 }
 
-// Names are constructed by concatenating the target and metric names with ':'. Target and metric names must be lowercase alphanumeric characters with '_' separating words.
+// Names are constructed by concatenating the target and metric names with ':'.
+// Target and metric names must be lowercase alphanumeric characters with '_'
+// separating words.
 type TimeseriesName string
 
 // A timeseries query string, written in the Oximeter query language.
@@ -3941,7 +4540,8 @@ type TimeseriesQuery struct {
 
 // The schema for a timeseries.
 //
-// This includes the name of the timeseries, as well as the datum type of its metric and the schema for each field.
+// This includes the name of the timeseries, as well as the datum type of its
+// metric and the schema for each field.
 type TimeseriesSchema struct {
 	AuthzScope     AuthzScope            `json:"authz_scope"`
 	Created        time.Time             `json:"created"`
@@ -3957,13 +4557,16 @@ type TimeseriesSchema struct {
 type TUFRepo struct {
 	// The file name of the repository, as reported by the client that uploaded it
 	//
-	// This is intended for debugging. The file name may not match any particular pattern, and even if it does, it may not be accurate since it's just what the client reported.
+	// This is intended for debugging. The file name may not match any particular
+	// pattern, and even if it does, it may not be accurate since it's just what
+	// the client reported.
 	FileName string `json:"file_name"`
 	// The hash of the repository
 	Hash string `json:"hash"`
 	// The system version for this repository
 	//
-	// The system version is a top-level version number applied to all the software in the repository.
+	// The system version is a top-level version number applied to all the software
+	// in the repository.
 	SystemVersion string `json:"system_version"`
 	// Time the repository was uploaded
 	TimeCreated time.Time `json:"time_created"`
@@ -3974,7 +4577,8 @@ type TUFRepoUpload struct {
 	Status TUFRepoUploadStatus `json:"status"`
 }
 
-// Whether the uploaded TUF repo already existed or was new and had to be inserted. Part of `TufRepoUpload`.
+// Whether the uploaded TUF repo already existed or was new and had to be
+// inserted. Part of `TufRepoUpload`.
 type TUFRepoUploadStatus string
 
 const (
@@ -3984,7 +4588,8 @@ const (
 	TUFRepoUploadStatusInserted TUFRepoUploadStatus = "inserted"
 )
 
-// Per-port tx-eq overrides.  This can be used to fine-tune the transceiver equalization settings to improve signal integrity.
+// Per-port tx-eq overrides. This can be used to fine-tune the transceiver
+// equalization settings to improve signal integrity.
 type TxEqConfig struct {
 	// Main tap
 	Main *int32 `json:"main,omitzero"`
@@ -4006,7 +4611,8 @@ type UnadoptedPhysicalDisk struct {
 	Variant PhysicalDiskKind                 `json:"variant"`
 }
 
-// View of a rack that's joined the underlay network but hasn't been adopted into the regional cluster yet
+// View of a rack that's joined the underlay network but hasn't been adopted
+// into the regional cluster yet
 type UnadoptedRack struct {
 	RackID         uuid.UUID       `json:"rack_id"`
 	RackSubnet     netip.Prefix    `json:"rack_subnet"`
@@ -4015,7 +4621,9 @@ type UnadoptedRack struct {
 
 // View of an unadopted sled in an unadopted rack
 //
-// This is distinct from an `UninitializedSled`, which represents an uninitialized sled in an *adopted* rack; by contrast, this represents a sled in a rack that hasn't been adopted yet.
+// This is distinct from an `UninitializedSled`, which represents an
+// uninitialized sled in an *adopted* rack; by contrast, this represents a sled
+// in a rack that hasn't been adopted yet.
 type UnadoptedSled struct {
 	BaseboardID      BaseboardID `json:"baseboard_id"`
 	LastStartErr     *string     `json:"last_start_err,omitzero"`
@@ -4054,27 +4662,41 @@ type UpdateStatus struct {
 	//
 	// Keys will be either:
 	//
-	// * Semver-like release version strings * "install dataset", representing the initial rack software before any updates * "unknown", which means there is no TUF repo uploaded that matches the software running on the component)
+	// * Semver-like release version strings * "install dataset", representing the
+	// initial rack software before any updates * "unknown", which means there is
+	// no TUF repo uploaded that matches the software running on the component)
 	ComponentsByReleaseVersion map[string]uint `json:"components_by_release_version"`
-	// If true, the system has detected one or more known conditions that require Oxide support to resolve
+	// If true, the system has detected one or more known conditions that require
+	// Oxide support to resolve
 	//
-	// You should contact support to resolve these issues before proceeding with an update, or after one has completed. The checks underlying this field are not exhaustive, so this being `false` does not mean the entire system is completely healthy.
+	// You should contact support to resolve these issues before proceeding with an
+	// update, or after one has completed. The checks underlying this field are not
+	// exhaustive, so this being `false` does not mean the entire system is
+	// completely healthy.
 	ContactSupport bool `json:"contact_support"`
 	// Summary of what system is doing related to updates and repairs
 	Notes OperatorNotes `json:"notes"`
 	// Whether automatic update is suspended due to manual update activity
 	//
-	// After a manual support procedure that changes the system software, automatic update activity is suspended to avoid undoing the change. To resume automatic update, first upload the TUF repository matching the manually applied update, then set that as the target release.
+	// After a manual support procedure that changes the system software, automatic
+	// update activity is suspended to avoid undoing the change. To resume
+	// automatic update, first upload the TUF repository matching the manually
+	// applied update, then set that as the target release.
 	Suspended bool `json:"suspended"`
 	// Current target release of the system software
 	//
-	// This may not correspond to the actual system software running at the time of request; it is instead the release that the system should be moving towards as a goal state. The system asynchronously updates software to match this target release.
+	// This may not correspond to the actual system software running at the time of
+	// request; it is instead the release that the system should be moving towards
+	// as a goal state. The system asynchronously updates software to match this
+	// target release.
 	//
-	// Will only be null if a target release has never been set. In that case, the system is not automatically attempting to manage software versions.
+	// Will only be null if a target release has never been set. In that case, the
+	// system is not automatically attempting to manage software versions.
 	TargetRelease *TargetRelease `json:"target_release,omitzero"`
 	// Time of most recent update planning activity
 	//
-	// This is intended as a rough indicator of the last time something happened in the update planner.
+	// This is intended as a rough indicator of the last time something happened in
+	// the update planner.
 	TimeLastStepPlanned time.Time `json:"time_last_step_planned"`
 }
 
@@ -4082,7 +4704,8 @@ type UpdateStatus struct {
 type UpdatesTrustRoot struct {
 	// The UUID of this trusted root role.
 	ID uuid.UUID `json:"id"`
-	// The trusted root role itself, a JSON document as described by The Update Framework.
+	// The trusted root role itself, a JSON document as described by The Update
+	// Framework.
 	RootRole jsontext.Value `json:"root_role"`
 	// Time the trusted root role was added.
 	TimeCreated time.Time `json:"time_created"`
@@ -4103,7 +4726,8 @@ type User struct {
 
 // View of a Built-in User
 //
-// Built-in users are identities internal to the system, used when the control plane performs actions autonomously
+// Built-in users are identities internal to the system, used when the control
+// plane performs actions autonomously
 type UserBuiltin struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
@@ -4125,7 +4749,10 @@ type UserCreate struct {
 	Password UserPassword `json:"password"`
 }
 
-// Usernames must begin with a lower case ASCII letter, be composed exclusively of lowercase ASCII, uppercase ASCII, numbers, and '-', and may not end with a '-'. Usernames cannot be a UUID, but they may contain a UUID. They can be at most 63 characters long.
+// Usernames must begin with a lower case ASCII letter, be composed exclusively
+// of lowercase ASCII, uppercase ASCII, numbers, and '-', and may not end with a
+// '-'. Usernames cannot be a UUID, but they may contain a UUID. They can be at
+// most 63 characters long.
 type UserID string
 
 // Credentials for local user login
@@ -4136,11 +4763,14 @@ type UsernamePasswordCredentials struct {
 
 // View of the current silo's resource utilization and capacity
 type Utilization struct {
-	// The total amount of resources that can be provisioned in this silo. Actions that would exceed this limit will fail.
+	// The total amount of resources that can be provisioned in this silo. Actions
+	// that would exceed this limit will fail.
 	Capacity VirtualResourceCounts `json:"capacity"`
-	// Accounts for resources allocated to running instances or storage allocated via disks or snapshots.
+	// Accounts for resources allocated to running instances or storage allocated
+	// via disks or snapshots.
 	//
-	// Note that CPU and memory resources associated with stopped instances are not counted here, whereas associated disks will still be counted.
+	// Note that CPU and memory resources associated with stopped instances are not
+	// counted here, whereas associated disks will still be counted.
 	Provisioned VirtualResourceCounts `json:"provisioned"`
 }
 
@@ -4201,26 +4831,36 @@ type VPC struct {
 type VPCCreate struct {
 	// Default resources to create in the VPC
 	//
-	// Omit this field  or pass `null`  to create all defaults: currently, the default subnet. Pass an object to specify which resources to create. `{}` creates none.
+	// Omit this field or pass `null` to create all defaults: currently, the
+	// default subnet. Pass an object to specify which resources to create. `{}`
+	// creates none.
 	//
-	// This does not affect the system router, default firewall rules, or default internet gateway, which are always created and do not block deletion of the VPC.
+	// This does not affect the system router, default firewall rules, or default
+	// internet gateway, which are always created and do not block deletion of the
+	// VPC.
 	Defaults    *VPCCreateDefaults `json:"defaults,omitzero"`
 	Description string             `json:"description"`
 	DNSName     Name               `json:"dns_name"`
 	// The IPv6 prefix for this VPC
 	//
-	// All IPv6 subnets created from this VPC must be taken from this range, which should be a Unique Local Address in the range `fd00::/48`. The default subnet, if requested, will take the first `/64` range from this prefix.
+	// All IPv6 subnets created from this VPC must be taken from this range, which
+	// should be a Unique Local Address in the range `fd00::/48`. The default
+	// subnet, if requested, will take the first `/64` range from this prefix.
 	IPv6Prefix *netip.Prefix `json:"ipv6_prefix,omitzero"`
 	Name       Name          `json:"name"`
 }
 
 // Default resources to create in a VPC
 //
-// Each field corresponds to one resource. Set a field to an object to create that resource. Omit it or pass `null` to skip it.
+// Each field corresponds to one resource. Set a field to an object to create
+// that resource. Omit it or pass `null` to skip it.
 //
-// This does not affect the system router, default firewall rules, or default internet gateway, which are always created and do not block deletion of the VPC.
+// This does not affect the system router, default firewall rules, or default
+// internet gateway, which are always created and do not block deletion of the
+// VPC.
 type VPCCreateDefaults struct {
-	// Create the default subnet. Pass `{}` to create it and omit this field (or pass `null`) to skip it.
+	// Create the default subnet. Pass `{}` to create it and omit this field (or
+	// pass `null`) to skip it.
 	Subnet *SubnetCreateDefaults `json:"subnet,omitzero"`
 }
 
@@ -4271,9 +4911,14 @@ const (
 	VPCFirewallRuleDirectionOutbound VPCFirewallRuleDirection = "outbound"
 )
 
-// Filters reduce the scope of a firewall rule. Without filters, the rule applies to all packets to the targets (or from the targets, if it's an outbound rule). With multiple filters, the rule applies only to packets matching ALL filters. The maximum number of each type of filter is 256.
+// Filters reduce the scope of a firewall rule. Without filters, the rule
+// applies to all packets to the targets (or from the targets, if it's an
+// outbound rule). With multiple filters, the rule applies only to packets
+// matching ALL filters. The maximum number of each type of filter is 256.
 type VPCFirewallRuleFilter struct {
-	// If present, host filters match the "other end" of traffic from the target’s perspective: for an inbound rule, they match the source of traffic. For an outbound rule, they match the destination.
+	// If present, host filters match the "other end" of traffic from the target’s
+	// perspective: for an inbound rule, they match the source of traffic. For an
+	// outbound rule, they match the destination.
 	Hosts []VPCFirewallRuleHostFilter `json:"hosts,omitzero"`
 	// If present, the destination ports or port ranges this rule applies to.
 	Ports []L4PortRange `json:"ports,omitzero"`
@@ -4318,7 +4963,8 @@ type VPCFirewallRules struct {
 	Rules []VPCFirewallRule `json:"rules"`
 }
 
-// A VPC router defines a series of rules that indicate where traffic should be sent depending on its destination.
+// A VPC router defines a series of rules that indicate where traffic should be
+// sent depending on its destination.
 type VPCRouter struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
@@ -4354,7 +5000,9 @@ type VPCRouterUpdate struct {
 	Name        *Name   `json:"name,omitzero"`
 }
 
-// A VPC subnet represents a logical grouping for instances that allows network traffic between them, within an IPv4 subnetwork or optionally an IPv6 subnetwork.
+// A VPC subnet represents a logical grouping for instances that allows network
+// traffic between them, within an IPv4 subnetwork or optionally an IPv6
+// subnetwork.
 type VPCSubnet struct {
 	// ID for an attached custom router.
 	CustomRouterID *uuid.UUID `json:"custom_router_id,omitzero"`
@@ -4378,25 +5026,33 @@ type VPCSubnet struct {
 
 // Create-time parameters for a `VpcSubnet`
 type VPCSubnetCreate struct {
-	// An optional router, used to direct packets sent from hosts in this subnet to any destination address.
+	// An optional router, used to direct packets sent from hosts in this subnet to
+	// any destination address.
 	//
-	// Custom routers apply in addition to the VPC-wide *system* router, and have higher priority than the system router for an otherwise equal-prefix-length match.
+	// Custom routers apply in addition to the VPC-wide *system* router, and have
+	// higher priority than the system router for an otherwise equal-prefix-length
+	// match.
 	CustomRouter *NameOrID `json:"custom_router,omitzero"`
 	Description  string    `json:"description"`
 	// The IPv4 address range for this subnet.
 	//
-	// It must be allocated from an RFC 1918 private address range, and must not overlap with any other existing subnet in the VPC.
+	// It must be allocated from an RFC 1918 private address range, and must not
+	// overlap with any other existing subnet in the VPC.
 	IPv4Block netip.Prefix `json:"ipv4_block"`
 	// The IPv6 address range for this subnet.
 	//
-	// It must be allocated from the RFC 4193 Unique Local Address range, with the prefix equal to the parent VPC's prefix. A random `/64` block will be assigned if one is not provided. It must not overlap with any existing subnet in the VPC.
+	// It must be allocated from the RFC 4193 Unique Local Address range, with the
+	// prefix equal to the parent VPC's prefix. A random `/64` block will be
+	// assigned if one is not provided. It must not overlap with any existing
+	// subnet in the VPC.
 	IPv6Block *netip.Prefix `json:"ipv6_block,omitzero"`
 	Name      Name          `json:"name"`
 }
 
 // Updateable properties of a `VpcSubnet`
 type VPCSubnetUpdate struct {
-	// An optional router, used to direct packets sent from hosts in this subnet to any destination address.
+	// An optional router, used to direct packets sent from hosts in this subnet to
+	// any destination address.
 	CustomRouter *NameOrID `json:"custom_router,omitzero"`
 	Description  *string   `json:"description,omitzero"`
 	Name         *Name     `json:"name,omitzero"`
@@ -4419,18 +5075,21 @@ type WebhookCreate struct {
 	Secrets []string `json:"secrets"`
 	// A list of webhook event class subscriptions.
 	//
-	// If this list is empty or is not included in the request body, the webhook will not be subscribed to any events.
+	// If this list is empty or is not included in the request body, the webhook
+	// will not be subscribed to any events.
 	Subscriptions []AlertSubscription `json:"subscriptions,omitzero"`
 }
 
 // An individual delivery attempt for a webhook event.
 //
-// This represents a single HTTP request that was sent to the receiver, and its outcome.
+// This represents a single HTTP request that was sent to the receiver, and its
+// outcome.
 type WebhookDeliveryAttempt struct {
 	// The attempt number.
 	Attempt  uint                     `json:"attempt"`
 	Response *WebhookDeliveryResponse `json:"response,omitzero"`
-	// The outcome of this delivery attempt: either the event was delivered successfully, or the request failed for one of several reasons.
+	// The outcome of this delivery attempt: either the event was delivered
+	// successfully, or the request failed for one of several reasons.
 	Result WebhookDeliveryAttemptResult `json:"result"`
 	// The time at which the webhook delivery was attempted.
 	TimeSent time.Time `json:"time_sent"`
@@ -4441,11 +5100,13 @@ type WebhookDeliveryAttemptResult string
 const (
 	// The webhook event has been delivered successfully.
 	WebhookDeliveryAttemptResultSucceeded WebhookDeliveryAttemptResult = "succeeded"
-	// A webhook request was sent to the endpoint, and it returned a HTTP error status code indicating an error.
+	// A webhook request was sent to the endpoint, and it returned a HTTP error
+	// status code indicating an error.
 	WebhookDeliveryAttemptResultFailedHTTPError WebhookDeliveryAttemptResult = "failed_http_error"
 	// The webhook request could not be sent to the receiver endpoint.
 	WebhookDeliveryAttemptResultFailedUnreachable WebhookDeliveryAttemptResult = "failed_unreachable"
-	// A connection to the receiver endpoint was successfully established, but no response was received within the delivery timeout.
+	// A connection to the receiver endpoint was successfully established, but no
+	// response was received within the delivery timeout.
 	WebhookDeliveryAttemptResultFailedTimeout WebhookDeliveryAttemptResult = "failed_timeout"
 )
 
@@ -4467,7 +5128,8 @@ type WebhookReceiver struct {
 	ID uuid.UUID `json:"id"`
 	// Unique, mutable, user-controlled identifier for each resource
 	Name Name `json:"name"`
-	// A list containing the IDs of the secret keys used to sign payloads sent to this receiver.
+	// A list containing the IDs of the secret keys used to sign payloads sent to
+	// this receiver.
 	Secrets []WebhookSecret `json:"secrets"`
 	// The list of alert classes to which this receiver is subscribed.
 	Subscriptions []AlertSubscription `json:"subscriptions"`
@@ -4487,7 +5149,9 @@ type WebhookReceiverUpdate struct {
 
 // A view of a shared secret key assigned to a webhook receiver.
 //
-// Once a secret is created, the value of the secret is not available in the API, as it must remain secret. Instead, secrets are referenced by their unique IDs assigned when they are created.
+// Once a secret is created, the value of the secret is not available in the
+// API, as it must remain secret. Instead, secrets are referenced by their
+// unique IDs assigned when they are created.
 type WebhookSecret struct {
 	// The public unique ID of the secret.
 	ID uuid.UUID `json:"id"`
@@ -4517,7 +5181,8 @@ type WicketSSHAuth struct {
 	TimeCreated time.Time `json:"time_created"`
 }
 
-// Specification of how SSH access to `wicket` on the rack technician port is authenticated
+// Specification of how SSH access to `wicket` on the rack technician port is
+// authenticated
 type WicketSSHAuthCreate struct {
 	// Human-readable free-form text for this setting
 	Description string `json:"description"`
@@ -4529,15 +5194,22 @@ type WicketSSHAuthCreate struct {
 type WicketSSHAuthStatus struct {
 	// Generation of the setting that is currently in effect
 	//
-	// This should generally match `target_generation`, except when a new setting has recently been created and is still in the process of being applied.
+	// This should generally match `target_generation`, except when a new setting
+	// has recently been created and is still in the process of being applied.
 	//
-	// Ignores any sleds that are powered-off otherwise unable to report their status, so this may falsely report an effective generation based on only the sleds that are currently available. In cases where a precise answer is required, inspect the details of `sleds`, which includes the status of each individual sled (including noting which sleds are currently unknown).
+	// Ignores any sleds that are powered-off otherwise unable to report their
+	// status, so this may falsely report an effective generation based on only the
+	// sleds that are currently available. In cases where a precise answer is
+	// required, inspect the details of `sleds`, which includes the status of each
+	// individual sled (including noting which sleds are currently unknown).
 	EffectiveGeneration uint64 `json:"effective_generation"`
 	// Detailed status collected from each sled
 	Sleds []WicketSSHAuthStatusSled `json:"sleds"`
 	// Generation of the setting that the control plane is trying to apply
 	//
-	// The setting identified by this generation may not yet be in effect; to confirm the in-effect setting, compare this against the `effective_generation` field.
+	// The setting identified by this generation may not yet be in effect; to
+	// confirm the in-effect setting, compare this against the
+	// `effective_generation` field.
 	TargetGeneration uint64 `json:"target_generation"`
 	// Time at which the status finished being collected from each sled
 	TimeCollectionDone time.Time `json:"time_collection_done"`
@@ -4549,7 +5221,8 @@ type WicketSSHAuthStatus struct {
 type WicketSSHAuthStatusSled struct {
 	// The generation that the control plane has configured for this sled
 	//
-	// This generation may be behind the target generation if the control plane has not yet acted on a recently-created `wicket` SSH setting.
+	// This generation may be behind the target generation if the control plane has
+	// not yet acted on a recently-created `wicket` SSH setting.
 	ConfiguredGeneration uint64 `json:"configured_generation"`
 	// The status collected from the sled
 	Latest WicketSSHAuthStatusSledLatest `json:"latest"`
@@ -4561,10 +5234,14 @@ type WicketSSHAuthStatusSled struct {
 type WicketSSHKey struct {
 	// Human-readable free-form text for this key
 	//
-	// This is separate from any comment embedded in the key itself (e.g., the associated account name).
+	// This is separate from any comment embedded in the key itself (e.g., the
+	// associated account name).
 	Description string `json:"description"`
 	// The public key
 	//
-	// This is a single line of an OpenSSH `authorized_keys` file. Options are not allowed. Supported key algorithms are: `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`, `sk-ssh-ed25519@openssh.com`, `sk-ecdsa-sha2-nistp256@openssh.com`, `ssh-ed25519`, `ssh-rsa`.
+	// This is a single line of an OpenSSH `authorized_keys` file. Options are not
+	// allowed. Supported key algorithms are: `ecdsa-sha2-nistp256`,
+	// `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`, `sk-ssh-ed25519@openssh.com`,
+	// `sk-ecdsa-sha2-nistp256@openssh.com`, `ssh-ed25519`, `ssh-rsa`.
 	PublicKey string `json:"public_key"`
 }

@@ -4,17 +4,19 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"net/http"
 	"net/url"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemStatusService provides access to the "system/status" Oxide API endpoints.
+// SystemStatusService provides access to the "system/status" Oxide API
+// endpoints.
 type SystemStatusService struct {
 	client *Client
 }
 
-// Ping: Ping API
+// Ping pings API.
 //
 // Always responds with Ok if it responds at all.
 func (s *SystemStatusService) Ping(ctx context.Context) (*types.Ping, error) {
@@ -28,9 +30,12 @@ func (s *SystemStatusService) Ping(ctx context.Context) (*types.Ping, error) {
 	return &out, nil
 }
 
-// Version: Fetch version information
+// Version fetches version information.
 //
-// Returns the latest API version this system supports and the release number of the system software serving the API. No authentication is required, so this endpoint can be called before logging in to find the right docs and CLI or SDK versions.
+// Returns the latest API version this system supports and the release number of
+// the system software serving the API. No authentication is required, so this
+// endpoint can be called before logging in to find the right docs and CLI or
+// SDK versions.
 func (s *SystemStatusService) Version(ctx context.Context) (*types.SystemVersion, error) {
 	reqPath := "/v1/version"
 	var query url.Values

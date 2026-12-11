@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // InstancesService provides access to the "instances" Oxide API endpoints.
@@ -16,7 +17,8 @@ type InstancesService struct {
 	client *Client
 }
 
-// InstanceAntiAffinityGroupListParams holds query, header, and body parameters for InstancesService.AntiAffinityGroupList.
+// InstanceAntiAffinityGroupListParams holds query, header, and body parameters
+// for InstancesService.AntiAffinityGroupList.
 type InstanceAntiAffinityGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -27,7 +29,7 @@ type InstanceAntiAffinityGroupListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// AntiAffinityGroupList: List anti-affinity groups containing instance
+// AntiAffinityGroupList lists anti-affinity groups containing instance.
 func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, instance types.NameOrID, params InstanceAntiAffinityGroupListParams) (*Page[types.AntiAffinityGroup], error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/anti-affinity-groups"
 	query := make(url.Values)
@@ -51,7 +53,8 @@ func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, instance t
 	return &out, nil
 }
 
-// AntiAffinityGroupListAll returns an iterator over all pages of AntiAffinityGroupList.
+// AntiAffinityGroupListAll returns an iterator over all pages of
+// AntiAffinityGroupList.
 func (s *InstancesService) AntiAffinityGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceAntiAffinityGroupListParams) iter.Seq2[types.AntiAffinityGroup, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroup], error) {
 		p := params
@@ -62,14 +65,15 @@ func (s *InstancesService) AntiAffinityGroupListAll(ctx context.Context, instanc
 	})
 }
 
-// InstanceCreateParams holds query, header, and body parameters for InstancesService.Create.
+// InstanceCreateParams holds query, header, and body parameters for
+// InstancesService.Create.
 type InstanceCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.InstanceCreate
 }
 
-// Create: Create instance
+// Create creates instance.
 func (s *InstancesService) Create(ctx context.Context, params InstanceCreateParams) (*types.Instance, error) {
 	reqPath := "/v1/instances"
 	query := make(url.Values)
@@ -82,13 +86,14 @@ func (s *InstancesService) Create(ctx context.Context, params InstanceCreatePara
 	return &out, nil
 }
 
-// InstanceDeleteParams holds query, header, and body parameters for InstancesService.Delete.
+// InstanceDeleteParams holds query, header, and body parameters for
+// InstancesService.Delete.
 type InstanceDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Delete: Delete instance
+// Delete deletes instance.
 func (s *InstancesService) Delete(ctx context.Context, instance types.NameOrID, params InstanceDeleteParams) error {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)
@@ -99,14 +104,15 @@ func (s *InstancesService) Delete(ctx context.Context, instance types.NameOrID, 
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// InstanceDiskAttachParams holds query, header, and body parameters for InstancesService.DiskAttach.
+// InstanceDiskAttachParams holds query, header, and body parameters for
+// InstancesService.DiskAttach.
 type InstanceDiskAttachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.DiskPath
 }
 
-// DiskAttach: Attach disk to instance
+// DiskAttach attaches disk to instance.
 func (s *InstancesService) DiskAttach(ctx context.Context, instance types.NameOrID, params InstanceDiskAttachParams) (*types.Disk, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/disks/attach"
 	query := make(url.Values)
@@ -121,14 +127,15 @@ func (s *InstancesService) DiskAttach(ctx context.Context, instance types.NameOr
 	return &out, nil
 }
 
-// InstanceDiskDetachParams holds query, header, and body parameters for InstancesService.DiskDetach.
+// InstanceDiskDetachParams holds query, header, and body parameters for
+// InstancesService.DiskDetach.
 type InstanceDiskDetachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.DiskPath
 }
 
-// DiskDetach: Detach disk from instance
+// DiskDetach detaches disk from instance.
 func (s *InstancesService) DiskDetach(ctx context.Context, instance types.NameOrID, params InstanceDiskDetachParams) (*types.Disk, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/disks/detach"
 	query := make(url.Values)
@@ -143,7 +150,8 @@ func (s *InstancesService) DiskDetach(ctx context.Context, instance types.NameOr
 	return &out, nil
 }
 
-// InstanceDiskListParams holds query, header, and body parameters for InstancesService.DiskList.
+// InstanceDiskListParams holds query, header, and body parameters for
+// InstancesService.DiskList.
 type InstanceDiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -154,7 +162,7 @@ type InstanceDiskListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// DiskList: List disks for instance
+// DiskList lists disks for instance.
 func (s *InstancesService) DiskList(ctx context.Context, instance types.NameOrID, params InstanceDiskListParams) (*Page[types.Disk], error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/disks"
 	query := make(url.Values)
@@ -189,14 +197,15 @@ func (s *InstancesService) DiskListAll(ctx context.Context, instance types.NameO
 	})
 }
 
-// InstanceEphemeralIPAttachParams holds query, header, and body parameters for InstancesService.EphemeralIPAttach.
+// InstanceEphemeralIPAttachParams holds query, header, and body parameters for
+// InstancesService.EphemeralIPAttach.
 type InstanceEphemeralIPAttachParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.EphemeralIPCreate
 }
 
-// EphemeralIPAttach: Allocate and attach ephemeral IP to instance
+// EphemeralIPAttach allocates and attach ephemeral IP to instance.
 func (s *InstancesService) EphemeralIPAttach(ctx context.Context, instance types.NameOrID, params InstanceEphemeralIPAttachParams) (*types.ExternalIP, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/external-ips/ephemeral"
 	query := make(url.Values)
@@ -211,19 +220,22 @@ func (s *InstancesService) EphemeralIPAttach(ctx context.Context, instance types
 	return &out, nil
 }
 
-// InstanceEphemeralIPDetachParams holds query, header, and body parameters for InstancesService.EphemeralIPDetach.
+// InstanceEphemeralIPDetachParams holds query, header, and body parameters for
+// InstancesService.EphemeralIPDetach.
 type InstanceEphemeralIPDetachParams struct {
 	// The IP version of the ephemeral IP to detach.
 	//
-	// Required when the instance has both IPv4 and IPv6 ephemeral IPs. If only one ephemeral IP is attached, this field may be omitted.
+	// Required when the instance has both IPv4 and IPv6 ephemeral IPs. If only one
+	// ephemeral IP is attached, this field may be omitted.
 	IPVersion *types.IPVersion
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// EphemeralIPDetach: Detach and deallocate ephemeral IP from instance
+// EphemeralIPDetach detaches and deallocate ephemeral IP from instance.
 //
-// When an instance has both IPv4 and IPv6 ephemeral IPs, the `ip_version` query parameter must be specified to identify which IP to detach.
+// When an instance has both IPv4 and IPv6 ephemeral IPs, the `ip_version` query
+// parameter must be specified to identify which IP to detach.
 func (s *InstancesService) EphemeralIPDetach(ctx context.Context, instance types.NameOrID, params InstanceEphemeralIPDetachParams) error {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/external-ips/ephemeral"
 	query := make(url.Values)
@@ -237,13 +249,14 @@ func (s *InstancesService) EphemeralIPDetach(ctx context.Context, instance types
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// InstanceExternalIPListParams holds query, header, and body parameters for InstancesService.ExternalIPList.
+// InstanceExternalIPListParams holds query, header, and body parameters for
+// InstancesService.ExternalIPList.
 type InstanceExternalIPListParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// ExternalIPList: List external IP addresses
+// ExternalIPList lists external IP addresses.
 func (s *InstancesService) ExternalIPList(ctx context.Context, instance types.NameOrID, params InstanceExternalIPListParams) (*Page[types.ExternalIP], error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/external-ips"
 	query := make(url.Values)
@@ -258,13 +271,14 @@ func (s *InstancesService) ExternalIPList(ctx context.Context, instance types.Na
 	return &out, nil
 }
 
-// InstanceExternalSubnetListParams holds query, header, and body parameters for InstancesService.ExternalSubnetList.
+// InstanceExternalSubnetListParams holds query, header, and body parameters for
+// InstancesService.ExternalSubnetList.
 type InstanceExternalSubnetListParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// ExternalSubnetList: List external subnets attached to instance
+// ExternalSubnetList lists external subnets attached to instance.
 func (s *InstancesService) ExternalSubnetList(ctx context.Context, instance types.NameOrID, params InstanceExternalSubnetListParams) (*Page[types.ExternalSubnet], error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/external-subnets"
 	query := make(url.Values)
@@ -279,7 +293,8 @@ func (s *InstancesService) ExternalSubnetList(ctx context.Context, instance type
 	return &out, nil
 }
 
-// InstanceListParams holds query, header, and body parameters for InstancesService.List.
+// InstanceListParams holds query, header, and body parameters for
+// InstancesService.List.
 type InstanceListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -290,7 +305,7 @@ type InstanceListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// List: List instances
+// List lists instances.
 func (s *InstancesService) List(ctx context.Context, params InstanceListParams) (*Page[types.Instance], error) {
 	reqPath := "/v1/instances"
 	query := make(url.Values)
@@ -325,16 +340,18 @@ func (s *InstancesService) ListAll(ctx context.Context, params InstanceListParam
 	})
 }
 
-// InstanceNetworkInterfaceCreateParams holds query, header, and body parameters for InstancesService.NetworkInterfaceCreate.
+// InstanceNetworkInterfaceCreateParams holds query, header, and body parameters
+// for InstancesService.NetworkInterfaceCreate.
 type InstanceNetworkInterfaceCreateParams struct {
 	// Name or ID of the instance
 	Instance types.NameOrID
-	// Name or ID of the project, only required if `instance` is provided as a `Name`
+	// Name or ID of the project, only required if `instance` is provided as a
+	// `Name`
 	Project *types.NameOrID
 	Body    types.InstanceNetworkInterfaceCreate
 }
 
-// NetworkInterfaceCreate: Create network interface
+// NetworkInterfaceCreate creates network interface.
 func (s *InstancesService) NetworkInterfaceCreate(ctx context.Context, params InstanceNetworkInterfaceCreateParams) (*types.InstanceNetworkInterface, error) {
 	reqPath := "/v1/network-interfaces"
 	query := make(url.Values)
@@ -350,17 +367,22 @@ func (s *InstancesService) NetworkInterfaceCreate(ctx context.Context, params In
 	return &out, nil
 }
 
-// InstanceNetworkInterfaceDeleteParams holds query, header, and body parameters for InstancesService.NetworkInterfaceDelete.
+// InstanceNetworkInterfaceDeleteParams holds query, header, and body parameters
+// for InstancesService.NetworkInterfaceDelete.
 type InstanceNetworkInterfaceDeleteParams struct {
 	// Name or ID of the instance
 	Instance *types.NameOrID
-	// Name or ID of the project, only required if `instance` is provided as a `Name`
+	// Name or ID of the project, only required if `instance` is provided as a
+	// `Name`
 	Project *types.NameOrID
 }
 
-// NetworkInterfaceDelete: Delete network interface
+// NetworkInterfaceDelete deletes network interface.
 //
-// Note that the primary interface for an instance cannot be deleted if there are any secondary interfaces. A new primary interface must be designated first. The primary interface can be deleted if there are no secondary interfaces.
+// Note that the primary interface for an instance cannot be deleted if there
+// are any secondary interfaces. A new primary interface must be designated
+// first. The primary interface can be deleted if there are no secondary
+// interfaces.
 func (s *InstancesService) NetworkInterfaceDelete(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceDeleteParams) error {
 	reqPath := "/v1/network-interfaces/" + url.PathEscape(formatValue(interfaceParam))
 	query := make(url.Values)
@@ -374,7 +396,8 @@ func (s *InstancesService) NetworkInterfaceDelete(ctx context.Context, interface
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// InstanceNetworkInterfaceListParams holds query, header, and body parameters for InstancesService.NetworkInterfaceList.
+// InstanceNetworkInterfaceListParams holds query, header, and body parameters
+// for InstancesService.NetworkInterfaceList.
 type InstanceNetworkInterfaceListParams struct {
 	// Name or ID of the instance
 	Instance *types.NameOrID
@@ -382,12 +405,13 @@ type InstanceNetworkInterfaceListParams struct {
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
-	// Name or ID of the project, only required if `instance` is provided as a `Name`
+	// Name or ID of the project, only required if `instance` is provided as a
+	// `Name`
 	Project *types.NameOrID
 	SortBy  *types.NameOrIDSortMode
 }
 
-// NetworkInterfaceList: List network interfaces
+// NetworkInterfaceList lists network interfaces.
 func (s *InstancesService) NetworkInterfaceList(ctx context.Context, params InstanceNetworkInterfaceListParams) (*Page[types.InstanceNetworkInterface], error) {
 	reqPath := "/v1/network-interfaces"
 	query := make(url.Values)
@@ -414,7 +438,8 @@ func (s *InstancesService) NetworkInterfaceList(ctx context.Context, params Inst
 	return &out, nil
 }
 
-// NetworkInterfaceListAll returns an iterator over all pages of NetworkInterfaceList.
+// NetworkInterfaceListAll returns an iterator over all pages of
+// NetworkInterfaceList.
 func (s *InstancesService) NetworkInterfaceListAll(ctx context.Context, params InstanceNetworkInterfaceListParams) iter.Seq2[types.InstanceNetworkInterface, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.InstanceNetworkInterface], error) {
 		p := params
@@ -425,16 +450,18 @@ func (s *InstancesService) NetworkInterfaceListAll(ctx context.Context, params I
 	})
 }
 
-// InstanceNetworkInterfaceUpdateParams holds query, header, and body parameters for InstancesService.NetworkInterfaceUpdate.
+// InstanceNetworkInterfaceUpdateParams holds query, header, and body parameters
+// for InstancesService.NetworkInterfaceUpdate.
 type InstanceNetworkInterfaceUpdateParams struct {
 	// Name or ID of the instance
 	Instance *types.NameOrID
-	// Name or ID of the project, only required if `instance` is provided as a `Name`
+	// Name or ID of the project, only required if `instance` is provided as a
+	// `Name`
 	Project *types.NameOrID
 	Body    types.InstanceNetworkInterfaceUpdate
 }
 
-// NetworkInterfaceUpdate: Update network interface
+// NetworkInterfaceUpdate updates network interface.
 func (s *InstancesService) NetworkInterfaceUpdate(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceUpdateParams) (*types.InstanceNetworkInterface, error) {
 	reqPath := "/v1/network-interfaces/" + url.PathEscape(formatValue(interfaceParam))
 	query := make(url.Values)
@@ -452,15 +479,17 @@ func (s *InstancesService) NetworkInterfaceUpdate(ctx context.Context, interface
 	return &out, nil
 }
 
-// InstanceNetworkInterfaceViewParams holds query, header, and body parameters for InstancesService.NetworkInterfaceView.
+// InstanceNetworkInterfaceViewParams holds query, header, and body parameters
+// for InstancesService.NetworkInterfaceView.
 type InstanceNetworkInterfaceViewParams struct {
 	// Name or ID of the instance
 	Instance *types.NameOrID
-	// Name or ID of the project, only required if `instance` is provided as a `Name`
+	// Name or ID of the project, only required if `instance` is provided as a
+	// `Name`
 	Project *types.NameOrID
 }
 
-// NetworkInterfaceView: Fetch network interface
+// NetworkInterfaceView fetches network interface.
 func (s *InstancesService) NetworkInterfaceView(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceViewParams) (*types.InstanceNetworkInterface, error) {
 	reqPath := "/v1/network-interfaces/" + url.PathEscape(formatValue(interfaceParam))
 	query := make(url.Values)
@@ -478,15 +507,17 @@ func (s *InstancesService) NetworkInterfaceView(ctx context.Context, interfacePa
 	return &out, nil
 }
 
-// InstanceRebootParams holds query, header, and body parameters for InstancesService.Reboot.
+// InstanceRebootParams holds query, header, and body parameters for
+// InstancesService.Reboot.
 type InstanceRebootParams struct {
-	// Whether to override the instance's configured shutdown timeout, if any, and instead hard-stop the instance as part of a stop or reboot request.
+	// Whether to override the instance's configured shutdown timeout, if any, and
+	// instead hard-stop the instance as part of a stop or reboot request.
 	Force *bool
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Reboot: Reboot instance
+// Reboot reboots instance.
 func (s *InstancesService) Reboot(ctx context.Context, instance types.NameOrID, params InstanceRebootParams) (*types.Instance, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/reboot"
 	query := make(url.Values)
@@ -504,7 +535,8 @@ func (s *InstancesService) Reboot(ctx context.Context, instance types.NameOrID, 
 	return &out, nil
 }
 
-// InstanceSSHPublicKeyListParams holds query, header, and body parameters for InstancesService.SSHPublicKeyList.
+// InstanceSSHPublicKeyListParams holds query, header, and body parameters for
+// InstancesService.SSHPublicKeyList.
 type InstanceSSHPublicKeyListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -515,9 +547,11 @@ type InstanceSSHPublicKeyListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// SSHPublicKeyList: List SSH public keys for instance
+// SSHPublicKeyList lists SSH public keys for instance.
 //
-// List SSH public keys injected via cloud-init during instance creation. Note that this list is a snapshot in time and will not reflect updates made after the instance is created.
+// List SSH public keys injected via cloud-init during instance creation. Note
+// that this list is a snapshot in time and will not reflect updates made after
+// the instance is created.
 func (s *InstancesService) SSHPublicKeyList(ctx context.Context, instance types.NameOrID, params InstanceSSHPublicKeyListParams) (*Page[types.SSHKey], error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/ssh-public-keys"
 	query := make(url.Values)
@@ -552,19 +586,27 @@ func (s *InstancesService) SSHPublicKeyListAll(ctx context.Context, instance typ
 	})
 }
 
-// InstanceSerialConsoleParams holds query, header, and body parameters for InstancesService.SerialConsole.
+// InstanceSerialConsoleParams holds query, header, and body parameters for
+// InstancesService.SerialConsole.
 type InstanceSerialConsoleParams struct {
-	// Character index in the serial buffer from which to read, counting the bytes output since instance start. If this is not provided, `most_recent` must be provided, and if this *is* provided, `most_recent` must *not* be provided.
+	// Character index in the serial buffer from which to read, counting the bytes
+	// output since instance start. If this is not provided, `most_recent` must be
+	// provided, and if this *is* provided, `most_recent` must *not* be provided.
 	FromStart *uint64
-	// Maximum number of bytes of buffered serial console contents to return. If the requested range runs to the end of the available buffer, the data returned will be shorter than `max_bytes`.
+	// Maximum number of bytes of buffered serial console contents to return. If
+	// the requested range runs to the end of the available buffer, the data
+	// returned will be shorter than `max_bytes`.
 	MaxBytes *uint64
-	// Character index in the serial buffer from which to read, counting *backward* from the most recently buffered data retrieved from the instance. (See note on `from_start` about mutual exclusivity)
+	// Character index in the serial buffer from which to read, counting *backward*
+	// from the most recently buffered data retrieved from the instance. (See note
+	// on `from_start` about mutual exclusivity)
 	MostRecent *uint64
-	// Name or ID of the project, only required if `instance` is provided as a `Name`
+	// Name or ID of the project, only required if `instance` is provided as a
+	// `Name`
 	Project *types.NameOrID
 }
 
-// SerialConsole: Fetch instance serial console
+// SerialConsole fetches instance serial console.
 func (s *InstancesService) SerialConsole(ctx context.Context, instance types.NameOrID, params InstanceSerialConsoleParams) (*types.InstanceSerialConsoleData, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/serial-console"
 	query := make(url.Values)
@@ -588,15 +630,19 @@ func (s *InstancesService) SerialConsole(ctx context.Context, instance types.Nam
 	return &out, nil
 }
 
-// InstanceSerialConsoleStreamParams holds query, header, and body parameters for InstancesService.SerialConsoleStream.
+// InstanceSerialConsoleStreamParams holds query, header, and body parameters
+// for InstancesService.SerialConsoleStream.
 type InstanceSerialConsoleStreamParams struct {
-	// Character index in the serial buffer from which to read, counting *backward* from the most recently buffered data retrieved from the instance.
+	// Character index in the serial buffer from which to read, counting *backward*
+	// from the most recently buffered data retrieved from the instance.
 	MostRecent *uint64
-	// Name or ID of the project, only required if `instance` is provided as a `Name`
+	// Name or ID of the project, only required if `instance` is provided as a
+	// `Name`
 	Project *types.NameOrID
 }
 
-// SerialConsoleStreamRequest builds an authenticated WebSocket upgrade request for /v1/instances/{instance}/serial-console/stream.
+// SerialConsoleStreamRequest builds an authenticated WebSocket upgrade request
+// for /v1/instances/{instance}/serial-console/stream.
 func (s *InstancesService) SerialConsoleStreamRequest(instance types.NameOrID, params InstanceSerialConsoleStreamParams) (WebSocketRequest, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/serial-console/stream"
 	query := make(url.Values)
@@ -610,8 +656,10 @@ func (s *InstancesService) SerialConsoleStreamRequest(instance types.NameOrID, p
 	return s.client.buildWebSocketRequest(reqPath, query, headers)
 }
 
-// SerialConsoleStream: Stream instance serial console
-// Provide a dial callback using any WebSocket library (such as coder/websocket or gorilla/websocket).
+// SerialConsoleStream streams instance serial console.
+//
+// Provide a dial callback using any WebSocket library (such as coder/websocket
+// or gorilla/websocket).
 func (s *InstancesService) SerialConsoleStream[Conn any](ctx context.Context, instance types.NameOrID, params InstanceSerialConsoleStreamParams, dial func(ctx context.Context, req WebSocketRequest) (Conn, error)) (Conn, error) {
 	var zero Conn
 	req, err := s.SerialConsoleStreamRequest(instance, params)
@@ -621,13 +669,14 @@ func (s *InstancesService) SerialConsoleStream[Conn any](ctx context.Context, in
 	return dial(ctx, req)
 }
 
-// InstanceStartParams holds query, header, and body parameters for InstancesService.Start.
+// InstanceStartParams holds query, header, and body parameters for
+// InstancesService.Start.
 type InstanceStartParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Start: Boot instance
+// Start boots instance.
 func (s *InstancesService) Start(ctx context.Context, instance types.NameOrID, params InstanceStartParams) (*types.Instance, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/start"
 	query := make(url.Values)
@@ -642,15 +691,17 @@ func (s *InstancesService) Start(ctx context.Context, instance types.NameOrID, p
 	return &out, nil
 }
 
-// InstanceStopParams holds query, header, and body parameters for InstancesService.Stop.
+// InstanceStopParams holds query, header, and body parameters for
+// InstancesService.Stop.
 type InstanceStopParams struct {
-	// Whether to override the instance's configured shutdown timeout, if any, and instead hard-stop the instance as part of a stop or reboot request.
+	// Whether to override the instance's configured shutdown timeout, if any, and
+	// instead hard-stop the instance as part of a stop or reboot request.
 	Force *bool
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// Stop: Stop instance
+// Stop stops instance.
 func (s *InstancesService) Stop(ctx context.Context, instance types.NameOrID, params InstanceStopParams) (*types.Instance, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance)) + "/stop"
 	query := make(url.Values)
@@ -668,14 +719,15 @@ func (s *InstancesService) Stop(ctx context.Context, instance types.NameOrID, pa
 	return &out, nil
 }
 
-// InstanceUpdateParams holds query, header, and body parameters for InstancesService.Update.
+// InstanceUpdateParams holds query, header, and body parameters for
+// InstancesService.Update.
 type InstanceUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.InstanceUpdate
 }
 
-// Update: Update instance
+// Update updates instance.
 func (s *InstancesService) Update(ctx context.Context, instance types.NameOrID, params InstanceUpdateParams) (*types.Instance, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)
@@ -690,13 +742,14 @@ func (s *InstancesService) Update(ctx context.Context, instance types.NameOrID, 
 	return &out, nil
 }
 
-// InstanceViewParams holds query, header, and body parameters for InstancesService.View.
+// InstanceViewParams holds query, header, and body parameters for
+// InstancesService.View.
 type InstanceViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// View: Fetch instance
+// View fetches instance.
 func (s *InstancesService) View(ctx context.Context, instance types.NameOrID, params InstanceViewParams) (*types.Instance, error) {
 	reqPath := "/v1/instances/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)

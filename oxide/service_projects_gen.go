@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // ProjectsService provides access to the "projects" Oxide API endpoints.
@@ -16,12 +17,13 @@ type ProjectsService struct {
 	client *Client
 }
 
-// ProjectCreateParams holds query, header, and body parameters for ProjectsService.Create.
+// ProjectCreateParams holds query, header, and body parameters for
+// ProjectsService.Create.
 type ProjectCreateParams struct {
 	Body types.ProjectCreate
 }
 
-// Create: Create project
+// Create creates project.
 func (s *ProjectsService) Create(ctx context.Context, params ProjectCreateParams) (*types.Project, error) {
 	reqPath := "/v1/projects"
 	var query url.Values
@@ -33,7 +35,7 @@ func (s *ProjectsService) Create(ctx context.Context, params ProjectCreateParams
 	return &out, nil
 }
 
-// Delete: Delete project
+// Delete deletes project.
 func (s *ProjectsService) Delete(ctx context.Context, project types.NameOrID) error {
 	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project))
 	var query url.Values
@@ -41,7 +43,8 @@ func (s *ProjectsService) Delete(ctx context.Context, project types.NameOrID) er
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// ProjectListParams holds query, header, and body parameters for ProjectsService.List.
+// ProjectListParams holds query, header, and body parameters for
+// ProjectsService.List.
 type ProjectListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -50,7 +53,7 @@ type ProjectListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// List: List projects
+// List lists projects.
 func (s *ProjectsService) List(ctx context.Context, params ProjectListParams) (*Page[types.Project], error) {
 	reqPath := "/v1/projects"
 	query := make(url.Values)
@@ -82,12 +85,13 @@ func (s *ProjectsService) ListAll(ctx context.Context, params ProjectListParams)
 	})
 }
 
-// ProjectPolicyUpdateParams holds query, header, and body parameters for ProjectsService.PolicyUpdate.
+// ProjectPolicyUpdateParams holds query, header, and body parameters for
+// ProjectsService.PolicyUpdate.
 type ProjectPolicyUpdateParams struct {
 	Body types.ProjectRolePolicy
 }
 
-// PolicyUpdate: Update project's IAM policy
+// PolicyUpdate updates project's IAM policy.
 func (s *ProjectsService) PolicyUpdate(ctx context.Context, project types.NameOrID, params ProjectPolicyUpdateParams) (*types.ProjectRolePolicy, error) {
 	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project)) + "/policy"
 	var query url.Values
@@ -99,7 +103,7 @@ func (s *ProjectsService) PolicyUpdate(ctx context.Context, project types.NameOr
 	return &out, nil
 }
 
-// PolicyView: Fetch project's IAM policy
+// PolicyView fetches project's IAM policy.
 func (s *ProjectsService) PolicyView(ctx context.Context, project types.NameOrID) (*types.ProjectRolePolicy, error) {
 	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project)) + "/policy"
 	var query url.Values
@@ -111,12 +115,13 @@ func (s *ProjectsService) PolicyView(ctx context.Context, project types.NameOrID
 	return &out, nil
 }
 
-// ProjectUpdateParams holds query, header, and body parameters for ProjectsService.Update.
+// ProjectUpdateParams holds query, header, and body parameters for
+// ProjectsService.Update.
 type ProjectUpdateParams struct {
 	Body types.ProjectUpdate
 }
 
-// Update: Update project
+// Update updates project.
 func (s *ProjectsService) Update(ctx context.Context, project types.NameOrID, params ProjectUpdateParams) (*types.Project, error) {
 	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project))
 	var query url.Values
@@ -128,7 +133,7 @@ func (s *ProjectsService) Update(ctx context.Context, project types.NameOrID, pa
 	return &out, nil
 }
 
-// View: Fetch project
+// View fetches project.
 func (s *ProjectsService) View(ctx context.Context, project types.NameOrID) (*types.Project, error) {
 	reqPath := "/v1/projects/" + url.PathEscape(formatValue(project))
 	var query url.Values

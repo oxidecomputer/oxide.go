@@ -2,7 +2,8 @@
 
 package oxide
 
-// clientServices holds the generated top-level API service fields embedded in Client.
+// clientServices holds the generated top-level API service fields embedded in
+// Client.
 type clientServices struct {
 	Affinity        *AffinityService
 	ConsoleAuth     *ConsoleAuthService

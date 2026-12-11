@@ -20,12 +20,14 @@ type addressAllocatorVariant interface {
 	addressAllocatorVariant()
 }
 
-// NewAddressAllocator constructs a AddressAllocator wrapping a concrete variant value.
+// NewAddressAllocator constructs a AddressAllocator wrapping a concrete variant
+// value.
 func NewAddressAllocator(v addressAllocatorVariant) AddressAllocator {
 	return AddressAllocator{value: v}
 }
 
-// Value returns the concrete variant stored inside AddressAllocator for use in a type switch.
+// Value returns the concrete variant stored inside AddressAllocator for use in
+// a type switch.
 func (u AddressAllocator) Value() addressAllocatorVariant {
 	return u.value
 }
@@ -35,7 +37,8 @@ func (u AddressAllocator) IsZero() bool {
 	return u.value == nil
 }
 
-// Reserve a specific IP address. The pool is inferred from the address since IP pools cannot have overlapping ranges.
+// Reserve a specific IP address. The pool is inferred from the address since IP
+// pools cannot have overlapping ranges.
 type AddressAllocatorExplicit struct {
 	// The IP address to reserve.
 	IP netip.Addr `json:"ip"`
@@ -47,13 +50,16 @@ func (AddressAllocatorExplicit) addressAllocatorVariant() {}
 type AddressAllocatorAuto struct {
 	// Pool selection.
 	//
-	// If omitted, the silo's default pool is used. If the silo has default pools for both IPv4 and IPv6, the request will fail unless `ip_version` is specified.
+	// If omitted, the silo's default pool is used. If the silo has default pools
+	// for both IPv4 and IPv6, the request will fail unless `ip_version` is
+	// specified.
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 }
 
 func (AddressAllocatorAuto) addressAllocatorVariant() {}
 
-// AddressAllocatorUnrecognized represents a AddressAllocator variant not known to this SDK version.
+// AddressAllocatorUnrecognized represents a AddressAllocator variant not known
+// to this SDK version.
 type AddressAllocatorUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -61,7 +67,8 @@ type AddressAllocatorUnrecognized struct {
 
 func (AddressAllocatorUnrecognized) addressAllocatorVariant() {}
 
-// MarshalJSONTo encodes AddressAllocator into JSON using its "type" discriminator.
+// MarshalJSONTo encodes AddressAllocator into JSON using its "type"
+// discriminator.
 func (u AddressAllocator) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value AddressAllocator")
@@ -87,7 +94,8 @@ func (u AddressAllocator) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AddressAllocator from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes AddressAllocator from JSON using its "type"
+// discriminator.
 func (u *AddressAllocator) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -124,7 +132,8 @@ func (u *AddressAllocator) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A member of an Affinity Group
 //
-// Membership in a group is not exclusive - members may belong to multiple affinity / anti-affinity groups.
+// Membership in a group is not exclusive - members may belong to multiple
+// affinity / anti-affinity groups.
 //
 // Affinity Groups can contain up to 32 members.
 type AffinityGroupMember struct {
@@ -135,12 +144,14 @@ type affinityGroupMemberVariant interface {
 	affinityGroupMemberVariant()
 }
 
-// NewAffinityGroupMember constructs a AffinityGroupMember wrapping a concrete variant value.
+// NewAffinityGroupMember constructs a AffinityGroupMember wrapping a concrete
+// variant value.
 func NewAffinityGroupMember(v affinityGroupMemberVariant) AffinityGroupMember {
 	return AffinityGroupMember{value: v}
 }
 
-// Value returns the concrete variant stored inside AffinityGroupMember for use in a type switch.
+// Value returns the concrete variant stored inside AffinityGroupMember for use
+// in a type switch.
 func (u AffinityGroupMember) Value() affinityGroupMemberVariant {
 	return u.value
 }
@@ -161,7 +172,8 @@ type AffinityGroupMemberInstance struct {
 
 func (AffinityGroupMemberInstance) affinityGroupMemberVariant() {}
 
-// AffinityGroupMemberUnrecognized represents a AffinityGroupMember variant not known to this SDK version.
+// AffinityGroupMemberUnrecognized represents a AffinityGroupMember variant not
+// known to this SDK version.
 type AffinityGroupMemberUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -169,7 +181,8 @@ type AffinityGroupMemberUnrecognized struct {
 
 func (AffinityGroupMemberUnrecognized) affinityGroupMemberVariant() {}
 
-// MarshalJSONTo encodes AffinityGroupMember into JSON using its "type" discriminator.
+// MarshalJSONTo encodes AffinityGroupMember into JSON using its "type"
+// discriminator.
 func (u AffinityGroupMember) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value AffinityGroupMember")
@@ -190,7 +203,8 @@ func (u AffinityGroupMember) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AffinityGroupMember from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes AffinityGroupMember from JSON using its "type"
+// discriminator.
 func (u *AffinityGroupMember) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -223,7 +237,10 @@ func (u *AffinityGroupMember) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A list of attempts to deliver an alert to a receiver.
 //
-// The type of the delivery attempt model depends on the receiver type, as it may contain information specific to that delivery mechanism. For example, webhook delivery attempts contain the HTTP status code of the webhook request.
+// The type of the delivery attempt model depends on the receiver type, as it
+// may contain information specific to that delivery mechanism. For example,
+// webhook delivery attempts contain the HTTP status code of the webhook
+// request.
 type AlertDeliveryAttempts struct {
 	value alertDeliveryAttemptsVariant
 }
@@ -232,12 +249,14 @@ type alertDeliveryAttemptsVariant interface {
 	alertDeliveryAttemptsVariant()
 }
 
-// NewAlertDeliveryAttempts constructs a AlertDeliveryAttempts wrapping a concrete variant value.
+// NewAlertDeliveryAttempts constructs a AlertDeliveryAttempts wrapping a
+// concrete variant value.
 func NewAlertDeliveryAttempts(v alertDeliveryAttemptsVariant) AlertDeliveryAttempts {
 	return AlertDeliveryAttempts{value: v}
 }
 
-// Value returns the concrete variant stored inside AlertDeliveryAttempts for use in a type switch.
+// Value returns the concrete variant stored inside AlertDeliveryAttempts for
+// use in a type switch.
 func (u AlertDeliveryAttempts) Value() alertDeliveryAttemptsVariant {
 	return u.value
 }
@@ -254,7 +273,8 @@ type AlertDeliveryAttemptsWebhook struct {
 
 func (AlertDeliveryAttemptsWebhook) alertDeliveryAttemptsVariant() {}
 
-// AlertDeliveryAttemptsUnrecognized represents a AlertDeliveryAttempts variant not known to this SDK version.
+// AlertDeliveryAttemptsUnrecognized represents a AlertDeliveryAttempts variant
+// not known to this SDK version.
 type AlertDeliveryAttemptsUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -326,12 +346,14 @@ type alertReceiverKindVariant interface {
 	alertReceiverKindVariant()
 }
 
-// NewAlertReceiverKind constructs a AlertReceiverKind wrapping a concrete variant value.
+// NewAlertReceiverKind constructs a AlertReceiverKind wrapping a concrete
+// variant value.
 func NewAlertReceiverKind(v alertReceiverKindVariant) AlertReceiverKind {
 	return AlertReceiverKind{value: v}
 }
 
-// Value returns the concrete variant stored inside AlertReceiverKind for use in a type switch.
+// Value returns the concrete variant stored inside AlertReceiverKind for use in
+// a type switch.
 func (u AlertReceiverKind) Value() alertReceiverKindVariant {
 	return u.value
 }
@@ -345,13 +367,15 @@ func (u AlertReceiverKind) IsZero() bool {
 type AlertReceiverKindWebhook struct {
 	// The URL that webhook notification requests are sent to.
 	Endpoint string `json:"endpoint"`
-	// A list containing the IDs of the secret keys used to sign payloads sent to this receiver.
+	// A list containing the IDs of the secret keys used to sign payloads sent to
+	// this receiver.
 	Secrets []WebhookSecret `json:"secrets"`
 }
 
 func (AlertReceiverKindWebhook) alertReceiverKindVariant() {}
 
-// AlertReceiverKindUnrecognized represents a AlertReceiverKind variant not known to this SDK version.
+// AlertReceiverKindUnrecognized represents a AlertReceiverKind variant not
+// known to this SDK version.
 type AlertReceiverKindUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -359,7 +383,8 @@ type AlertReceiverKindUnrecognized struct {
 
 func (AlertReceiverKindUnrecognized) alertReceiverKindVariant() {}
 
-// MarshalJSONTo encodes AlertReceiverKind into JSON using its "kind" discriminator.
+// MarshalJSONTo encodes AlertReceiverKind into JSON using its "kind"
+// discriminator.
 func (u AlertReceiverKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value AlertReceiverKind")
@@ -380,7 +405,8 @@ func (u AlertReceiverKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AlertReceiverKind from JSON using its "kind" discriminator.
+// UnmarshalJSONFrom decodes AlertReceiverKind from JSON using its "kind"
+// discriminator.
 func (u *AlertReceiverKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -418,12 +444,14 @@ type allowedSourceIPsVariant interface {
 	allowedSourceIPsVariant()
 }
 
-// NewAllowedSourceIPs constructs a AllowedSourceIPs wrapping a concrete variant value.
+// NewAllowedSourceIPs constructs a AllowedSourceIPs wrapping a concrete variant
+// value.
 func NewAllowedSourceIPs(v allowedSourceIPsVariant) AllowedSourceIPs {
 	return AllowedSourceIPs{value: v}
 }
 
-// Value returns the concrete variant stored inside AllowedSourceIPs for use in a type switch.
+// Value returns the concrete variant stored inside AllowedSourceIPs for use in
+// a type switch.
 func (u AllowedSourceIPs) Value() allowedSourceIPsVariant {
 	return u.value
 }
@@ -447,7 +475,8 @@ type AllowedSourceIPsList struct {
 
 func (AllowedSourceIPsList) allowedSourceIPsVariant() {}
 
-// AllowedSourceIPsUnrecognized represents a AllowedSourceIPs variant not known to this SDK version.
+// AllowedSourceIPsUnrecognized represents a AllowedSourceIPs variant not known
+// to this SDK version.
 type AllowedSourceIPsUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -455,7 +484,8 @@ type AllowedSourceIPsUnrecognized struct {
 
 func (AllowedSourceIPsUnrecognized) allowedSourceIPsVariant() {}
 
-// MarshalJSONTo encodes AllowedSourceIPs into JSON using its "allow" discriminator.
+// MarshalJSONTo encodes AllowedSourceIPs into JSON using its "allow"
+// discriminator.
 func (u AllowedSourceIPs) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value AllowedSourceIPs")
@@ -480,7 +510,8 @@ func (u AllowedSourceIPs) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AllowedSourceIPs from JSON using its "allow" discriminator.
+// UnmarshalJSONFrom decodes AllowedSourceIPs from JSON using its "allow"
+// discriminator.
 func (u *AllowedSourceIPs) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -513,7 +544,8 @@ func (u *AllowedSourceIPs) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A member of an Anti-Affinity Group
 //
-// Membership in a group is not exclusive - members may belong to multiple affinity / anti-affinity groups.
+// Membership in a group is not exclusive - members may belong to multiple
+// affinity / anti-affinity groups.
 //
 // Anti-Affinity Groups can contain up to 32 members.
 type AntiAffinityGroupMember struct {
@@ -524,12 +556,14 @@ type antiAffinityGroupMemberVariant interface {
 	antiAffinityGroupMemberVariant()
 }
 
-// NewAntiAffinityGroupMember constructs a AntiAffinityGroupMember wrapping a concrete variant value.
+// NewAntiAffinityGroupMember constructs a AntiAffinityGroupMember wrapping a
+// concrete variant value.
 func NewAntiAffinityGroupMember(v antiAffinityGroupMemberVariant) AntiAffinityGroupMember {
 	return AntiAffinityGroupMember{value: v}
 }
 
-// Value returns the concrete variant stored inside AntiAffinityGroupMember for use in a type switch.
+// Value returns the concrete variant stored inside AntiAffinityGroupMember for
+// use in a type switch.
 func (u AntiAffinityGroupMember) Value() antiAffinityGroupMemberVariant {
 	return u.value
 }
@@ -550,7 +584,8 @@ type AntiAffinityGroupMemberInstance struct {
 
 func (AntiAffinityGroupMemberInstance) antiAffinityGroupMemberVariant() {}
 
-// AntiAffinityGroupMemberUnrecognized represents a AntiAffinityGroupMember variant not known to this SDK version.
+// AntiAffinityGroupMemberUnrecognized represents a AntiAffinityGroupMember
+// variant not known to this SDK version.
 type AntiAffinityGroupMemberUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -558,7 +593,8 @@ type AntiAffinityGroupMemberUnrecognized struct {
 
 func (AntiAffinityGroupMemberUnrecognized) antiAffinityGroupMemberVariant() {}
 
-// MarshalJSONTo encodes AntiAffinityGroupMember into JSON using its "type" discriminator.
+// MarshalJSONTo encodes AntiAffinityGroupMember into JSON using its "type"
+// discriminator.
 func (u AntiAffinityGroupMember) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value AntiAffinityGroupMember")
@@ -579,7 +615,8 @@ func (u AntiAffinityGroupMember) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AntiAffinityGroupMember from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes AntiAffinityGroupMember from JSON using its "type"
+// discriminator.
 func (u *AntiAffinityGroupMember) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -618,12 +655,14 @@ type auditLogEntryActorVariant interface {
 	auditLogEntryActorVariant()
 }
 
-// NewAuditLogEntryActor constructs a AuditLogEntryActor wrapping a concrete variant value.
+// NewAuditLogEntryActor constructs a AuditLogEntryActor wrapping a concrete
+// variant value.
 func NewAuditLogEntryActor(v auditLogEntryActorVariant) AuditLogEntryActor {
 	return AuditLogEntryActor{value: v}
 }
 
-// Value returns the concrete variant stored inside AuditLogEntryActor for use in a type switch.
+// Value returns the concrete variant stored inside AuditLogEntryActor for use
+// in a type switch.
 func (u AuditLogEntryActor) Value() auditLogEntryActorVariant {
 	return u.value
 }
@@ -656,7 +695,8 @@ type AuditLogEntryActorUnauthenticated struct{}
 
 func (AuditLogEntryActorUnauthenticated) auditLogEntryActorVariant() {}
 
-// AuditLogEntryActorUnrecognized represents a AuditLogEntryActor variant not known to this SDK version.
+// AuditLogEntryActorUnrecognized represents a AuditLogEntryActor variant not
+// known to this SDK version.
 type AuditLogEntryActorUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -664,7 +704,8 @@ type AuditLogEntryActorUnrecognized struct {
 
 func (AuditLogEntryActorUnrecognized) auditLogEntryActorVariant() {}
 
-// MarshalJSONTo encodes AuditLogEntryActor into JSON using its "kind" discriminator.
+// MarshalJSONTo encodes AuditLogEntryActor into JSON using its "kind"
+// discriminator.
 func (u AuditLogEntryActor) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value AuditLogEntryActor")
@@ -699,7 +740,8 @@ func (u AuditLogEntryActor) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AuditLogEntryActor from JSON using its "kind" discriminator.
+// UnmarshalJSONFrom decodes AuditLogEntryActor from JSON using its "kind"
+// discriminator.
 func (u *AuditLogEntryActor) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -751,12 +793,14 @@ type auditLogEntryResultVariant interface {
 	auditLogEntryResultVariant()
 }
 
-// NewAuditLogEntryResult constructs a AuditLogEntryResult wrapping a concrete variant value.
+// NewAuditLogEntryResult constructs a AuditLogEntryResult wrapping a concrete
+// variant value.
 func NewAuditLogEntryResult(v auditLogEntryResultVariant) AuditLogEntryResult {
 	return AuditLogEntryResult{value: v}
 }
 
-// Value returns the concrete variant stored inside AuditLogEntryResult for use in a type switch.
+// Value returns the concrete variant stored inside AuditLogEntryResult for use
+// in a type switch.
 func (u AuditLogEntryResult) Value() auditLogEntryResultVariant {
 	return u.value
 }
@@ -784,12 +828,16 @@ type AuditLogEntryResultError struct {
 
 func (AuditLogEntryResultError) auditLogEntryResultVariant() {}
 
-// After the logged operation completed, our attempt to write the result to the audit log failed, so it was automatically marked completed later by a background job. This does not imply that the operation itself timed out or failed, only our attempts to log its result.
+// After the logged operation completed, our attempt to write the result to the
+// audit log failed, so it was automatically marked completed later by a
+// background job. This does not imply that the operation itself timed out or
+// failed, only our attempts to log its result.
 type AuditLogEntryResultUnknown struct{}
 
 func (AuditLogEntryResultUnknown) auditLogEntryResultVariant() {}
 
-// AuditLogEntryResultUnrecognized represents a AuditLogEntryResult variant not known to this SDK version.
+// AuditLogEntryResultUnrecognized represents a AuditLogEntryResult variant not
+// known to this SDK version.
 type AuditLogEntryResultUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -797,7 +845,8 @@ type AuditLogEntryResultUnrecognized struct {
 
 func (AuditLogEntryResultUnrecognized) auditLogEntryResultVariant() {}
 
-// MarshalJSONTo encodes AuditLogEntryResult into JSON using its "kind" discriminator.
+// MarshalJSONTo encodes AuditLogEntryResult into JSON using its "kind"
+// discriminator.
 func (u AuditLogEntryResult) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value AuditLogEntryResult")
@@ -827,7 +876,8 @@ func (u AuditLogEntryResult) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes AuditLogEntryResult from JSON using its "kind" discriminator.
+// UnmarshalJSONFrom decodes AuditLogEntryResult from JSON using its "kind"
+// discriminator.
 func (u *AuditLogEntryResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -866,7 +916,9 @@ func (u *AuditLogEntryResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeDouble struct {
 	value binRangeDoubleVariant
 }
@@ -875,12 +927,14 @@ type binRangeDoubleVariant interface {
 	binRangeDoubleVariant()
 }
 
-// NewBinRangeDouble constructs a BinRangeDouble wrapping a concrete variant value.
+// NewBinRangeDouble constructs a BinRangeDouble wrapping a concrete variant
+// value.
 func NewBinRangeDouble(v binRangeDoubleVariant) BinRangeDouble {
 	return BinRangeDouble{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeDouble for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeDouble for use in a
+// type switch.
 func (u BinRangeDouble) Value() binRangeDoubleVariant {
 	return u.value
 }
@@ -912,7 +966,8 @@ type BinRangeDoubleRangeFrom struct {
 
 func (BinRangeDoubleRangeFrom) binRangeDoubleVariant() {}
 
-// BinRangeDoubleUnrecognized represents a BinRangeDouble variant not known to this SDK version.
+// BinRangeDoubleUnrecognized represents a BinRangeDouble variant not known to
+// this SDK version.
 type BinRangeDoubleUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -920,7 +975,8 @@ type BinRangeDoubleUnrecognized struct {
 
 func (BinRangeDoubleUnrecognized) binRangeDoubleVariant() {}
 
-// MarshalJSONTo encodes BinRangeDouble into JSON using its "type" discriminator.
+// MarshalJSONTo encodes BinRangeDouble into JSON using its "type"
+// discriminator.
 func (u BinRangeDouble) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeDouble")
@@ -951,7 +1007,8 @@ func (u BinRangeDouble) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeDouble from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeDouble from JSON using its "type"
+// discriminator.
 func (u *BinRangeDouble) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -994,7 +1051,9 @@ func (u *BinRangeDouble) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeFloat struct {
 	value binRangeFloatVariant
 }
@@ -1003,12 +1062,14 @@ type binRangeFloatVariant interface {
 	binRangeFloatVariant()
 }
 
-// NewBinRangeFloat constructs a BinRangeFloat wrapping a concrete variant value.
+// NewBinRangeFloat constructs a BinRangeFloat wrapping a concrete variant
+// value.
 func NewBinRangeFloat(v binRangeFloatVariant) BinRangeFloat {
 	return BinRangeFloat{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeFloat for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeFloat for use in a
+// type switch.
 func (u BinRangeFloat) Value() binRangeFloatVariant {
 	return u.value
 }
@@ -1040,7 +1101,8 @@ type BinRangeFloatRangeFrom struct {
 
 func (BinRangeFloatRangeFrom) binRangeFloatVariant() {}
 
-// BinRangeFloatUnrecognized represents a BinRangeFloat variant not known to this SDK version.
+// BinRangeFloatUnrecognized represents a BinRangeFloat variant not known to
+// this SDK version.
 type BinRangeFloatUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -1079,7 +1141,8 @@ func (u BinRangeFloat) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeFloat from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeFloat from JSON using its "type"
+// discriminator.
 func (u *BinRangeFloat) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1122,7 +1185,9 @@ func (u *BinRangeFloat) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeInt16 struct {
 	value binRangeInt16Variant
 }
@@ -1131,12 +1196,14 @@ type binRangeInt16Variant interface {
 	binRangeInt16Variant()
 }
 
-// NewBinRangeInt16 constructs a BinRangeInt16 wrapping a concrete variant value.
+// NewBinRangeInt16 constructs a BinRangeInt16 wrapping a concrete variant
+// value.
 func NewBinRangeInt16(v binRangeInt16Variant) BinRangeInt16 {
 	return BinRangeInt16{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeInt16 for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeInt16 for use in a
+// type switch.
 func (u BinRangeInt16) Value() binRangeInt16Variant {
 	return u.value
 }
@@ -1168,7 +1235,8 @@ type BinRangeInt16RangeFrom struct {
 
 func (BinRangeInt16RangeFrom) binRangeInt16Variant() {}
 
-// BinRangeInt16Unrecognized represents a BinRangeInt16 variant not known to this SDK version.
+// BinRangeInt16Unrecognized represents a BinRangeInt16 variant not known to
+// this SDK version.
 type BinRangeInt16Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -1207,7 +1275,8 @@ func (u BinRangeInt16) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeInt16 from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeInt16 from JSON using its "type"
+// discriminator.
 func (u *BinRangeInt16) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1250,7 +1319,9 @@ func (u *BinRangeInt16) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeInt32 struct {
 	value binRangeInt32Variant
 }
@@ -1259,12 +1330,14 @@ type binRangeInt32Variant interface {
 	binRangeInt32Variant()
 }
 
-// NewBinRangeInt32 constructs a BinRangeInt32 wrapping a concrete variant value.
+// NewBinRangeInt32 constructs a BinRangeInt32 wrapping a concrete variant
+// value.
 func NewBinRangeInt32(v binRangeInt32Variant) BinRangeInt32 {
 	return BinRangeInt32{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeInt32 for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeInt32 for use in a
+// type switch.
 func (u BinRangeInt32) Value() binRangeInt32Variant {
 	return u.value
 }
@@ -1296,7 +1369,8 @@ type BinRangeInt32RangeFrom struct {
 
 func (BinRangeInt32RangeFrom) binRangeInt32Variant() {}
 
-// BinRangeInt32Unrecognized represents a BinRangeInt32 variant not known to this SDK version.
+// BinRangeInt32Unrecognized represents a BinRangeInt32 variant not known to
+// this SDK version.
 type BinRangeInt32Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -1335,7 +1409,8 @@ func (u BinRangeInt32) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeInt32 from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeInt32 from JSON using its "type"
+// discriminator.
 func (u *BinRangeInt32) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1378,7 +1453,9 @@ func (u *BinRangeInt32) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeInt64 struct {
 	value binRangeInt64Variant
 }
@@ -1387,12 +1464,14 @@ type binRangeInt64Variant interface {
 	binRangeInt64Variant()
 }
 
-// NewBinRangeInt64 constructs a BinRangeInt64 wrapping a concrete variant value.
+// NewBinRangeInt64 constructs a BinRangeInt64 wrapping a concrete variant
+// value.
 func NewBinRangeInt64(v binRangeInt64Variant) BinRangeInt64 {
 	return BinRangeInt64{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeInt64 for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeInt64 for use in a
+// type switch.
 func (u BinRangeInt64) Value() binRangeInt64Variant {
 	return u.value
 }
@@ -1424,7 +1503,8 @@ type BinRangeInt64RangeFrom struct {
 
 func (BinRangeInt64RangeFrom) binRangeInt64Variant() {}
 
-// BinRangeInt64Unrecognized represents a BinRangeInt64 variant not known to this SDK version.
+// BinRangeInt64Unrecognized represents a BinRangeInt64 variant not known to
+// this SDK version.
 type BinRangeInt64Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -1463,7 +1543,8 @@ func (u BinRangeInt64) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeInt64 from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeInt64 from JSON using its "type"
+// discriminator.
 func (u *BinRangeInt64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1506,7 +1587,9 @@ func (u *BinRangeInt64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeInt8 struct {
 	value binRangeInt8Variant
 }
@@ -1520,7 +1603,8 @@ func NewBinRangeInt8(v binRangeInt8Variant) BinRangeInt8 {
 	return BinRangeInt8{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeInt8 for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeInt8 for use in a
+// type switch.
 func (u BinRangeInt8) Value() binRangeInt8Variant {
 	return u.value
 }
@@ -1552,7 +1636,8 @@ type BinRangeInt8RangeFrom struct {
 
 func (BinRangeInt8RangeFrom) binRangeInt8Variant() {}
 
-// BinRangeInt8Unrecognized represents a BinRangeInt8 variant not known to this SDK version.
+// BinRangeInt8Unrecognized represents a BinRangeInt8 variant not known to this
+// SDK version.
 type BinRangeInt8Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -1591,7 +1676,8 @@ func (u BinRangeInt8) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeInt8 from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeInt8 from JSON using its "type"
+// discriminator.
 func (u *BinRangeInt8) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1634,7 +1720,9 @@ func (u *BinRangeInt8) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeUint16 struct {
 	value binRangeUint16Variant
 }
@@ -1643,12 +1731,14 @@ type binRangeUint16Variant interface {
 	binRangeUint16Variant()
 }
 
-// NewBinRangeUint16 constructs a BinRangeUint16 wrapping a concrete variant value.
+// NewBinRangeUint16 constructs a BinRangeUint16 wrapping a concrete variant
+// value.
 func NewBinRangeUint16(v binRangeUint16Variant) BinRangeUint16 {
 	return BinRangeUint16{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeUint16 for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeUint16 for use in a
+// type switch.
 func (u BinRangeUint16) Value() binRangeUint16Variant {
 	return u.value
 }
@@ -1680,7 +1770,8 @@ type BinRangeUint16RangeFrom struct {
 
 func (BinRangeUint16RangeFrom) binRangeUint16Variant() {}
 
-// BinRangeUint16Unrecognized represents a BinRangeUint16 variant not known to this SDK version.
+// BinRangeUint16Unrecognized represents a BinRangeUint16 variant not known to
+// this SDK version.
 type BinRangeUint16Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -1688,7 +1779,8 @@ type BinRangeUint16Unrecognized struct {
 
 func (BinRangeUint16Unrecognized) binRangeUint16Variant() {}
 
-// MarshalJSONTo encodes BinRangeUint16 into JSON using its "type" discriminator.
+// MarshalJSONTo encodes BinRangeUint16 into JSON using its "type"
+// discriminator.
 func (u BinRangeUint16) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint16")
@@ -1719,7 +1811,8 @@ func (u BinRangeUint16) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeUint16 from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeUint16 from JSON using its "type"
+// discriminator.
 func (u *BinRangeUint16) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1762,7 +1855,9 @@ func (u *BinRangeUint16) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeUint32 struct {
 	value binRangeUint32Variant
 }
@@ -1771,12 +1866,14 @@ type binRangeUint32Variant interface {
 	binRangeUint32Variant()
 }
 
-// NewBinRangeUint32 constructs a BinRangeUint32 wrapping a concrete variant value.
+// NewBinRangeUint32 constructs a BinRangeUint32 wrapping a concrete variant
+// value.
 func NewBinRangeUint32(v binRangeUint32Variant) BinRangeUint32 {
 	return BinRangeUint32{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeUint32 for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeUint32 for use in a
+// type switch.
 func (u BinRangeUint32) Value() binRangeUint32Variant {
 	return u.value
 }
@@ -1808,7 +1905,8 @@ type BinRangeUint32RangeFrom struct {
 
 func (BinRangeUint32RangeFrom) binRangeUint32Variant() {}
 
-// BinRangeUint32Unrecognized represents a BinRangeUint32 variant not known to this SDK version.
+// BinRangeUint32Unrecognized represents a BinRangeUint32 variant not known to
+// this SDK version.
 type BinRangeUint32Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -1816,7 +1914,8 @@ type BinRangeUint32Unrecognized struct {
 
 func (BinRangeUint32Unrecognized) binRangeUint32Variant() {}
 
-// MarshalJSONTo encodes BinRangeUint32 into JSON using its "type" discriminator.
+// MarshalJSONTo encodes BinRangeUint32 into JSON using its "type"
+// discriminator.
 func (u BinRangeUint32) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint32")
@@ -1847,7 +1946,8 @@ func (u BinRangeUint32) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeUint32 from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeUint32 from JSON using its "type"
+// discriminator.
 func (u *BinRangeUint32) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -1890,7 +1990,9 @@ func (u *BinRangeUint32) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeUint64 struct {
 	value binRangeUint64Variant
 }
@@ -1899,12 +2001,14 @@ type binRangeUint64Variant interface {
 	binRangeUint64Variant()
 }
 
-// NewBinRangeUint64 constructs a BinRangeUint64 wrapping a concrete variant value.
+// NewBinRangeUint64 constructs a BinRangeUint64 wrapping a concrete variant
+// value.
 func NewBinRangeUint64(v binRangeUint64Variant) BinRangeUint64 {
 	return BinRangeUint64{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeUint64 for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeUint64 for use in a
+// type switch.
 func (u BinRangeUint64) Value() binRangeUint64Variant {
 	return u.value
 }
@@ -1936,7 +2040,8 @@ type BinRangeUint64RangeFrom struct {
 
 func (BinRangeUint64RangeFrom) binRangeUint64Variant() {}
 
-// BinRangeUint64Unrecognized represents a BinRangeUint64 variant not known to this SDK version.
+// BinRangeUint64Unrecognized represents a BinRangeUint64 variant not known to
+// this SDK version.
 type BinRangeUint64Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -1944,7 +2049,8 @@ type BinRangeUint64Unrecognized struct {
 
 func (BinRangeUint64Unrecognized) binRangeUint64Variant() {}
 
-// MarshalJSONTo encodes BinRangeUint64 into JSON using its "type" discriminator.
+// MarshalJSONTo encodes BinRangeUint64 into JSON using its "type"
+// discriminator.
 func (u BinRangeUint64) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value BinRangeUint64")
@@ -1975,7 +2081,8 @@ func (u BinRangeUint64) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeUint64 from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeUint64 from JSON using its "type"
+// discriminator.
 func (u *BinRangeUint64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -2018,7 +2125,9 @@ func (u *BinRangeUint64) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // A type storing a range over `T`.
 //
-// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
+// This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom`
+// types in the standard library. Those cover `(..end)`, `(start..end)`, and
+// `(start..)` respectively.
 type BinRangeUint8 struct {
 	value binRangeUint8Variant
 }
@@ -2027,12 +2136,14 @@ type binRangeUint8Variant interface {
 	binRangeUint8Variant()
 }
 
-// NewBinRangeUint8 constructs a BinRangeUint8 wrapping a concrete variant value.
+// NewBinRangeUint8 constructs a BinRangeUint8 wrapping a concrete variant
+// value.
 func NewBinRangeUint8(v binRangeUint8Variant) BinRangeUint8 {
 	return BinRangeUint8{value: v}
 }
 
-// Value returns the concrete variant stored inside BinRangeUint8 for use in a type switch.
+// Value returns the concrete variant stored inside BinRangeUint8 for use in a
+// type switch.
 func (u BinRangeUint8) Value() binRangeUint8Variant {
 	return u.value
 }
@@ -2064,7 +2175,8 @@ type BinRangeUint8RangeFrom struct {
 
 func (BinRangeUint8RangeFrom) binRangeUint8Variant() {}
 
-// BinRangeUint8Unrecognized represents a BinRangeUint8 variant not known to this SDK version.
+// BinRangeUint8Unrecognized represents a BinRangeUint8 variant not known to
+// this SDK version.
 type BinRangeUint8Unrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -2103,7 +2215,8 @@ func (u BinRangeUint8) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes BinRangeUint8 from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes BinRangeUint8 from JSON using its "type"
+// discriminator.
 func (u *BinRangeUint8) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -2158,7 +2271,8 @@ func NewDatum(v datumVariant) Datum {
 	return Datum{value: v}
 }
 
-// Value returns the concrete variant stored inside Datum for use in a type switch.
+// Value returns the concrete variant stored inside Datum for use in a type
+// switch.
 func (u Datum) Value() datumVariant {
 	return u.value
 }
@@ -2704,7 +2818,8 @@ func NewDigest(v digestVariant) Digest {
 	return Digest{value: v}
 }
 
-// Value returns the concrete variant stored inside Digest for use in a type switch.
+// Value returns the concrete variant stored inside Digest for use in a type
+// switch.
 func (u Digest) Value() digestVariant {
 	return u.value
 }
@@ -2794,7 +2909,8 @@ func NewDiskBackend(v diskBackendVariant) DiskBackend {
 	return DiskBackend{value: v}
 }
 
-// Value returns the concrete variant stored inside DiskBackend for use in a type switch.
+// Value returns the concrete variant stored inside DiskBackend for use in a
+// type switch.
 func (u DiskBackend) Value() diskBackendVariant {
 	return u.value
 }
@@ -2815,7 +2931,8 @@ type DiskBackendDistributed struct {
 
 func (DiskBackendDistributed) diskBackendVariant() {}
 
-// DiskBackendUnrecognized represents a DiskBackend variant not known to this SDK version.
+// DiskBackendUnrecognized represents a DiskBackend variant not known to this
+// SDK version.
 type DiskBackendUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -2848,7 +2965,8 @@ func (u DiskBackend) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes DiskBackend from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes DiskBackend from JSON using its "type"
+// discriminator.
 func (u *DiskBackend) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -2893,7 +3011,8 @@ func NewDiskSource(v diskSourceVariant) DiskSource {
 	return DiskSource{value: v}
 }
 
-// Value returns the concrete variant stored inside DiskSource for use in a type switch.
+// Value returns the concrete variant stored inside DiskSource for use in a type
+// switch.
 func (u DiskSource) Value() diskSourceVariant {
 	return u.value
 }
@@ -2929,14 +3048,16 @@ type DiskSourceImage struct {
 
 func (DiskSourceImage) diskSourceVariant() {}
 
-// Create a blank disk that will accept bulk writes or pull blocks from an external source.
+// Create a blank disk that will accept bulk writes or pull blocks from an
+// external source.
 type DiskSourceImportingBlocks struct {
 	BlockSize BlockSize `json:"block_size"`
 }
 
 func (DiskSourceImportingBlocks) diskSourceVariant() {}
 
-// DiskSourceUnrecognized represents a DiskSource variant not known to this SDK version.
+// DiskSourceUnrecognized represents a DiskSource variant not known to this SDK
+// version.
 type DiskSourceUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -2980,7 +3101,8 @@ func (u DiskSource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes DiskSource from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes DiskSource from JSON using its "type"
+// discriminator.
 func (u *DiskSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3041,7 +3163,8 @@ func NewDiskState(v diskStateVariant) DiskState {
 	return DiskState{value: v}
 }
 
-// Value returns the concrete variant stored inside DiskState for use in a type switch.
+// Value returns the concrete variant stored inside DiskState for use in a type
+// switch.
 func (u DiskState) Value() diskStateVariant {
 	return u.value
 }
@@ -3117,7 +3240,8 @@ type DiskStateFaulted struct{}
 
 func (DiskStateFaulted) diskStateVariant() {}
 
-// DiskStateUnrecognized represents a DiskState variant not known to this SDK version.
+// DiskStateUnrecognized represents a DiskState variant not known to this SDK
+// version.
 type DiskStateUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -3192,7 +3316,8 @@ func (u DiskState) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes DiskState from JSON using its "state" discriminator.
+// UnmarshalJSONFrom decodes DiskState from JSON using its "state"
+// discriminator.
 func (u *DiskState) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3264,7 +3389,8 @@ func NewExternalIP(v externalIPVariant) ExternalIP {
 	return ExternalIP{value: v}
 }
 
-// Value returns the concrete variant stored inside ExternalIP for use in a type switch.
+// Value returns the concrete variant stored inside ExternalIP for use in a type
+// switch.
 func (u ExternalIP) Value() externalIPVariant {
 	return u.value
 }
@@ -3297,13 +3423,15 @@ type ExternalIPEphemeral struct {
 
 func (ExternalIPEphemeral) externalIPVariant() {}
 
-// A Floating IP is a well-known IP address which can be attached and detached from instances.
+// A Floating IP is a well-known IP address which can be attached and detached
+// from instances.
 type ExternalIPFloating struct {
 	// Human-readable free-form text about a resource
 	Description string `json:"description"`
 	// Unique, immutable, system-controlled identifier for each resource
 	ID uuid.UUID `json:"id"`
-	// The ID of the instance that this Floating IP is attached to, if it is presently in use.
+	// The ID of the instance that this Floating IP is attached to, if it is
+	// presently in use.
 	InstanceID *uuid.UUID `json:"instance_id,omitzero"`
 	// The IP address held by this resource.
 	IP netip.Addr `json:"ip"`
@@ -3321,7 +3449,8 @@ type ExternalIPFloating struct {
 
 func (ExternalIPFloating) externalIPVariant() {}
 
-// ExternalIPUnrecognized represents a ExternalIP variant not known to this SDK version.
+// ExternalIPUnrecognized represents a ExternalIP variant not known to this SDK
+// version.
 type ExternalIPUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -3360,7 +3489,8 @@ func (u ExternalIP) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ExternalIP from JSON using its "kind" discriminator.
+// UnmarshalJSONFrom decodes ExternalIP from JSON using its "kind"
+// discriminator.
 func (u *ExternalIP) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3410,12 +3540,14 @@ type externalIPCreateVariant interface {
 	externalIPCreateVariant()
 }
 
-// NewExternalIPCreate constructs a ExternalIPCreate wrapping a concrete variant value.
+// NewExternalIPCreate constructs a ExternalIPCreate wrapping a concrete variant
+// value.
 func NewExternalIPCreate(v externalIPCreateVariant) ExternalIPCreate {
 	return ExternalIPCreate{value: v}
 }
 
-// Value returns the concrete variant stored inside ExternalIPCreate for use in a type switch.
+// Value returns the concrete variant stored inside ExternalIPCreate for use in
+// a type switch.
 func (u ExternalIPCreate) Value() externalIPCreateVariant {
 	return u.value
 }
@@ -3425,7 +3557,8 @@ func (u ExternalIPCreate) IsZero() bool {
 	return u.value == nil
 }
 
-// An IP address providing both inbound and outbound access. The address is automatically assigned from a pool.
+// An IP address providing both inbound and outbound access. The address is
+// automatically assigned from a pool.
 type ExternalIPCreateEphemeral struct {
 	// Pool to allocate from.
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
@@ -3433,7 +3566,8 @@ type ExternalIPCreateEphemeral struct {
 
 func (ExternalIPCreateEphemeral) externalIPCreateVariant() {}
 
-// An IP address providing both inbound and outbound access. The address is an existing floating IP object assigned to the current project.
+// An IP address providing both inbound and outbound access. The address is an
+// existing floating IP object assigned to the current project.
 //
 // The floating IP must not be in use by another instance or service.
 type ExternalIPCreateFloating struct {
@@ -3442,7 +3576,8 @@ type ExternalIPCreateFloating struct {
 
 func (ExternalIPCreateFloating) externalIPCreateVariant() {}
 
-// ExternalIPCreateUnrecognized represents a ExternalIPCreate variant not known to this SDK version.
+// ExternalIPCreateUnrecognized represents a ExternalIPCreate variant not known
+// to this SDK version.
 type ExternalIPCreateUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -3450,7 +3585,8 @@ type ExternalIPCreateUnrecognized struct {
 
 func (ExternalIPCreateUnrecognized) externalIPCreateVariant() {}
 
-// MarshalJSONTo encodes ExternalIPCreate into JSON using its "type" discriminator.
+// MarshalJSONTo encodes ExternalIPCreate into JSON using its "type"
+// discriminator.
 func (u ExternalIPCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value ExternalIPCreate")
@@ -3476,7 +3612,8 @@ func (u ExternalIPCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ExternalIPCreate from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes ExternalIPCreate from JSON using its "type"
+// discriminator.
 func (u *ExternalIPCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3520,12 +3657,14 @@ type externalSubnetAllocatorVariant interface {
 	externalSubnetAllocatorVariant()
 }
 
-// NewExternalSubnetAllocator constructs a ExternalSubnetAllocator wrapping a concrete variant value.
+// NewExternalSubnetAllocator constructs a ExternalSubnetAllocator wrapping a
+// concrete variant value.
 func NewExternalSubnetAllocator(v externalSubnetAllocatorVariant) ExternalSubnetAllocator {
 	return ExternalSubnetAllocator{value: v}
 }
 
-// Value returns the concrete variant stored inside ExternalSubnetAllocator for use in a type switch.
+// Value returns the concrete variant stored inside ExternalSubnetAllocator for
+// use in a type switch.
 func (u ExternalSubnetAllocator) Value() externalSubnetAllocatorVariant {
 	return u.value
 }
@@ -3547,7 +3686,9 @@ func (ExternalSubnetAllocatorExplicit) externalSubnetAllocatorVariant() {}
 type ExternalSubnetAllocatorAuto struct {
 	// Pool selection.
 	//
-	// If omitted, this field uses the silo's default pool. If the silo has default pools for both IPv4 and IPv6, the request will fail unless `ip_version` is specified in the pool selector.
+	// If omitted, this field uses the silo's default pool. If the silo has default
+	// pools for both IPv4 and IPv6, the request will fail unless `ip_version` is
+	// specified in the pool selector.
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 	// The prefix length for the allocated subnet (e.g., 24 for a /24).
 	PrefixLength uint8 `json:"prefix_length"`
@@ -3555,7 +3696,8 @@ type ExternalSubnetAllocatorAuto struct {
 
 func (ExternalSubnetAllocatorAuto) externalSubnetAllocatorVariant() {}
 
-// ExternalSubnetAllocatorUnrecognized represents a ExternalSubnetAllocator variant not known to this SDK version.
+// ExternalSubnetAllocatorUnrecognized represents a ExternalSubnetAllocator
+// variant not known to this SDK version.
 type ExternalSubnetAllocatorUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -3563,7 +3705,8 @@ type ExternalSubnetAllocatorUnrecognized struct {
 
 func (ExternalSubnetAllocatorUnrecognized) externalSubnetAllocatorVariant() {}
 
-// MarshalJSONTo encodes ExternalSubnetAllocator into JSON using its "type" discriminator.
+// MarshalJSONTo encodes ExternalSubnetAllocator into JSON using its "type"
+// discriminator.
 func (u ExternalSubnetAllocator) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value ExternalSubnetAllocator")
@@ -3589,7 +3732,8 @@ func (u ExternalSubnetAllocator) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ExternalSubnetAllocator from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes ExternalSubnetAllocator from JSON using its "type"
+// discriminator.
 func (u *ExternalSubnetAllocator) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3638,7 +3782,8 @@ func NewFieldValue(v fieldValueVariant) FieldValue {
 	return FieldValue{value: v}
 }
 
-// Value returns the concrete variant stored inside FieldValue for use in a type switch.
+// Value returns the concrete variant stored inside FieldValue for use in a type
+// switch.
 func (u FieldValue) Value() fieldValueVariant {
 	return u.value
 }
@@ -3720,7 +3865,8 @@ type FieldValueBool struct {
 
 func (FieldValueBool) fieldValueVariant() {}
 
-// FieldValueUnrecognized represents a FieldValue variant not known to this SDK version.
+// FieldValueUnrecognized represents a FieldValue variant not known to this SDK
+// version.
 type FieldValueUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -3804,7 +3950,8 @@ func (u FieldValue) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes FieldValue from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes FieldValue from JSON using its "type"
+// discriminator.
 func (u *FieldValue) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -3931,12 +4078,14 @@ type idpMetadataSourceVariant interface {
 	idpMetadataSourceVariant()
 }
 
-// NewIDPMetadataSource constructs a IDPMetadataSource wrapping a concrete variant value.
+// NewIDPMetadataSource constructs a IDPMetadataSource wrapping a concrete
+// variant value.
 func NewIDPMetadataSource(v idpMetadataSourceVariant) IDPMetadataSource {
 	return IDPMetadataSource{value: v}
 }
 
-// Value returns the concrete variant stored inside IDPMetadataSource for use in a type switch.
+// Value returns the concrete variant stored inside IDPMetadataSource for use in
+// a type switch.
 func (u IDPMetadataSource) Value() idpMetadataSourceVariant {
 	return u.value
 }
@@ -3958,7 +4107,8 @@ type IDPMetadataSourceBase64EncodedXML struct {
 
 func (IDPMetadataSourceBase64EncodedXML) idpMetadataSourceVariant() {}
 
-// IDPMetadataSourceUnrecognized represents a IDPMetadataSource variant not known to this SDK version.
+// IDPMetadataSourceUnrecognized represents a IDPMetadataSource variant not
+// known to this SDK version.
 type IDPMetadataSourceUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -3966,7 +4116,8 @@ type IDPMetadataSourceUnrecognized struct {
 
 func (IDPMetadataSourceUnrecognized) idpMetadataSourceVariant() {}
 
-// MarshalJSONTo encodes IDPMetadataSource into JSON using its "type" discriminator.
+// MarshalJSONTo encodes IDPMetadataSource into JSON using its "type"
+// discriminator.
 func (u IDPMetadataSource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value IDPMetadataSource")
@@ -3992,7 +4143,8 @@ func (u IDPMetadataSource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes IDPMetadataSource from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes IDPMetadataSource from JSON using its "type"
+// discriminator.
 func (u *IDPMetadataSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4041,7 +4193,8 @@ func NewImageSource(v imageSourceVariant) ImageSource {
 	return ImageSource{value: v}
 }
 
-// Value returns the concrete variant stored inside ImageSource for use in a type switch.
+// Value returns the concrete variant stored inside ImageSource for use in a
+// type switch.
 func (u ImageSource) Value() imageSourceVariant {
 	return u.value
 }
@@ -4057,7 +4210,8 @@ type ImageSourceSnapshot struct {
 
 func (ImageSourceSnapshot) imageSourceVariant() {}
 
-// ImageSourceUnrecognized represents a ImageSource variant not known to this SDK version.
+// ImageSourceUnrecognized represents a ImageSource variant not known to this
+// SDK version.
 type ImageSourceUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -4086,7 +4240,8 @@ func (u ImageSource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ImageSource from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes ImageSource from JSON using its "type"
+// discriminator.
 func (u *ImageSource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4124,12 +4279,14 @@ type impactedResourceVariant interface {
 	impactedResourceVariant()
 }
 
-// NewImpactedResource constructs a ImpactedResource wrapping a concrete variant value.
+// NewImpactedResource constructs a ImpactedResource wrapping a concrete variant
+// value.
 func NewImpactedResource(v impactedResourceVariant) ImpactedResource {
 	return ImpactedResource{value: v}
 }
 
-// Value returns the concrete variant stored inside ImpactedResource for use in a type switch.
+// Value returns the concrete variant stored inside ImpactedResource for use in
+// a type switch.
 func (u ImpactedResource) Value() impactedResourceVariant {
 	return u.value
 }
@@ -4202,7 +4359,8 @@ type ImpactedResourceSilo struct {
 
 func (ImpactedResourceSilo) impactedResourceVariant() {}
 
-// ImpactedResourceUnrecognized represents a ImpactedResource variant not known to this SDK version.
+// ImpactedResourceUnrecognized represents a ImpactedResource variant not known
+// to this SDK version.
 type ImpactedResourceUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -4210,7 +4368,8 @@ type ImpactedResourceUnrecognized struct {
 
 func (ImpactedResourceUnrecognized) impactedResourceVariant() {}
 
-// MarshalJSONTo encodes ImpactedResource into JSON using its "resource_type" discriminator.
+// MarshalJSONTo encodes ImpactedResource into JSON using its "resource_type"
+// discriminator.
 func (u ImpactedResource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value ImpactedResource")
@@ -4271,7 +4430,8 @@ func (u ImpactedResource) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ImpactedResource from JSON using its "resource_type" discriminator.
+// UnmarshalJSONFrom decodes ImpactedResource from JSON using its
+// "resource_type" discriminator.
 func (u *ImpactedResource) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4357,12 +4517,14 @@ type importExportPolicyVariant interface {
 	importExportPolicyVariant()
 }
 
-// NewImportExportPolicy constructs a ImportExportPolicy wrapping a concrete variant value.
+// NewImportExportPolicy constructs a ImportExportPolicy wrapping a concrete
+// variant value.
 func NewImportExportPolicy(v importExportPolicyVariant) ImportExportPolicy {
 	return ImportExportPolicy{value: v}
 }
 
-// Value returns the concrete variant stored inside ImportExportPolicy for use in a type switch.
+// Value returns the concrete variant stored inside ImportExportPolicy for use
+// in a type switch.
 func (u ImportExportPolicy) Value() importExportPolicyVariant {
 	return u.value
 }
@@ -4383,7 +4545,8 @@ type ImportExportPolicyAllow struct {
 
 func (ImportExportPolicyAllow) importExportPolicyVariant() {}
 
-// ImportExportPolicyUnrecognized represents a ImportExportPolicy variant not known to this SDK version.
+// ImportExportPolicyUnrecognized represents a ImportExportPolicy variant not
+// known to this SDK version.
 type ImportExportPolicyUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -4391,7 +4554,8 @@ type ImportExportPolicyUnrecognized struct {
 
 func (ImportExportPolicyUnrecognized) importExportPolicyVariant() {}
 
-// MarshalJSONTo encodes ImportExportPolicy into JSON using its "type" discriminator.
+// MarshalJSONTo encodes ImportExportPolicy into JSON using its "type"
+// discriminator.
 func (u ImportExportPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value ImportExportPolicy")
@@ -4416,7 +4580,8 @@ func (u ImportExportPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ImportExportPolicy from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes ImportExportPolicy from JSON using its "type"
+// discriminator.
 func (u *ImportExportPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4458,12 +4623,14 @@ type instanceDiskAttachmentVariant interface {
 	instanceDiskAttachmentVariant()
 }
 
-// NewInstanceDiskAttachment constructs a InstanceDiskAttachment wrapping a concrete variant value.
+// NewInstanceDiskAttachment constructs a InstanceDiskAttachment wrapping a
+// concrete variant value.
 func NewInstanceDiskAttachment(v instanceDiskAttachmentVariant) InstanceDiskAttachment {
 	return InstanceDiskAttachment{value: v}
 }
 
-// Value returns the concrete variant stored inside InstanceDiskAttachment for use in a type switch.
+// Value returns the concrete variant stored inside InstanceDiskAttachment for
+// use in a type switch.
 func (u InstanceDiskAttachment) Value() instanceDiskAttachmentVariant {
 	return u.value
 }
@@ -4493,7 +4660,8 @@ type InstanceDiskAttachmentAttach struct {
 
 func (InstanceDiskAttachmentAttach) instanceDiskAttachmentVariant() {}
 
-// InstanceDiskAttachmentUnrecognized represents a InstanceDiskAttachment variant not known to this SDK version.
+// InstanceDiskAttachmentUnrecognized represents a InstanceDiskAttachment
+// variant not known to this SDK version.
 type InstanceDiskAttachmentUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -4501,7 +4669,8 @@ type InstanceDiskAttachmentUnrecognized struct {
 
 func (InstanceDiskAttachmentUnrecognized) instanceDiskAttachmentVariant() {}
 
-// MarshalJSONTo encodes InstanceDiskAttachment into JSON using its "type" discriminator.
+// MarshalJSONTo encodes InstanceDiskAttachment into JSON using its "type"
+// discriminator.
 func (u InstanceDiskAttachment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value InstanceDiskAttachment")
@@ -4527,7 +4696,8 @@ func (u InstanceDiskAttachment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes InstanceDiskAttachment from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes InstanceDiskAttachment from JSON using its "type"
+// discriminator.
 func (u *InstanceDiskAttachment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4562,7 +4732,8 @@ func (u *InstanceDiskAttachment) UnmarshalJSONFrom(dec *jsontext.Decoder) error 
 	return nil
 }
 
-// Describes an attachment of an `InstanceNetworkInterface` to an `Instance`, at the time the instance is created.
+// Describes an attachment of an `InstanceNetworkInterface` to an `Instance`, at
+// the time the instance is created.
 type InstanceNetworkInterfaceAttachment struct {
 	value instanceNetworkInterfaceAttachmentVariant
 }
@@ -4571,45 +4742,52 @@ type instanceNetworkInterfaceAttachmentVariant interface {
 	instanceNetworkInterfaceAttachmentVariant()
 }
 
-// NewInstanceNetworkInterfaceAttachment constructs a InstanceNetworkInterfaceAttachment wrapping a concrete variant value.
+// NewInstanceNetworkInterfaceAttachment constructs a
+// InstanceNetworkInterfaceAttachment wrapping a concrete variant value.
 func NewInstanceNetworkInterfaceAttachment(v instanceNetworkInterfaceAttachmentVariant) InstanceNetworkInterfaceAttachment {
 	return InstanceNetworkInterfaceAttachment{value: v}
 }
 
-// Value returns the concrete variant stored inside InstanceNetworkInterfaceAttachment for use in a type switch.
+// Value returns the concrete variant stored inside
+// InstanceNetworkInterfaceAttachment for use in a type switch.
 func (u InstanceNetworkInterfaceAttachment) Value() instanceNetworkInterfaceAttachmentVariant {
 	return u.value
 }
 
-// IsZero reports whether InstanceNetworkInterfaceAttachment holds no variant value.
+// IsZero reports whether InstanceNetworkInterfaceAttachment holds no variant
+// value.
 func (u InstanceNetworkInterfaceAttachment) IsZero() bool {
 	return u.value == nil
 }
 
 // Create one or more `InstanceNetworkInterface`s for the `Instance`.
 //
-// If more than one interface is provided, then the first will be designated the primary interface for the instance.
+// If more than one interface is provided, then the first will be designated the
+// primary interface for the instance.
 type InstanceNetworkInterfaceAttachmentCreate struct {
 	Params []InstanceNetworkInterfaceCreate `json:"params"`
 }
 
 func (InstanceNetworkInterfaceAttachmentCreate) instanceNetworkInterfaceAttachmentVariant() {}
 
-// Create a single primary interface with an automatically-assigned IPv4 address.
+// Create a single primary interface with an automatically-assigned IPv4
+// address.
 //
 // The IP will be pulled from the Project's default VPC / VPC Subnet.
 type InstanceNetworkInterfaceAttachmentDefaultIPv4 struct{}
 
 func (InstanceNetworkInterfaceAttachmentDefaultIPv4) instanceNetworkInterfaceAttachmentVariant() {}
 
-// Create a single primary interface with an automatically-assigned IPv6 address.
+// Create a single primary interface with an automatically-assigned IPv6
+// address.
 //
 // The IP will be pulled from the Project's default VPC / VPC Subnet.
 type InstanceNetworkInterfaceAttachmentDefaultIPv6 struct{}
 
 func (InstanceNetworkInterfaceAttachmentDefaultIPv6) instanceNetworkInterfaceAttachmentVariant() {}
 
-// Create a single primary interface with automatically-assigned IPv4 and IPv6 addresses.
+// Create a single primary interface with automatically-assigned IPv4 and IPv6
+// addresses.
 //
 // The IPs will be pulled from the Project's default VPC / VPC Subnet.
 type InstanceNetworkInterfaceAttachmentDefaultDualStack struct{}
@@ -4622,7 +4800,8 @@ type InstanceNetworkInterfaceAttachmentNone struct{}
 
 func (InstanceNetworkInterfaceAttachmentNone) instanceNetworkInterfaceAttachmentVariant() {}
 
-// InstanceNetworkInterfaceAttachmentUnrecognized represents a InstanceNetworkInterfaceAttachment variant not known to this SDK version.
+// InstanceNetworkInterfaceAttachmentUnrecognized represents a
+// InstanceNetworkInterfaceAttachment variant not known to this SDK version.
 type InstanceNetworkInterfaceAttachmentUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -4630,7 +4809,8 @@ type InstanceNetworkInterfaceAttachmentUnrecognized struct {
 
 func (InstanceNetworkInterfaceAttachmentUnrecognized) instanceNetworkInterfaceAttachmentVariant() {}
 
-// MarshalJSONTo encodes InstanceNetworkInterfaceAttachment into JSON using its "type" discriminator.
+// MarshalJSONTo encodes InstanceNetworkInterfaceAttachment into JSON using its
+// "type" discriminator.
 func (u InstanceNetworkInterfaceAttachment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value InstanceNetworkInterfaceAttachment")
@@ -4667,7 +4847,8 @@ func (u InstanceNetworkInterfaceAttachment) MarshalJSONTo(enc *jsontext.Encoder)
 	}
 }
 
-// UnmarshalJSONFrom decodes InstanceNetworkInterfaceAttachment from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes InstanceNetworkInterfaceAttachment from JSON using
+// its "type" discriminator.
 func (u *InstanceNetworkInterfaceAttachment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4717,7 +4898,8 @@ func NewInterfaceNum(v interfaceNumVariant) InterfaceNum {
 	return InterfaceNum{value: v}
 }
 
-// Value returns the concrete variant stored inside InterfaceNum for use in a type switch.
+// Value returns the concrete variant stored inside InterfaceNum for use in a
+// type switch.
 func (u InterfaceNum) Value() interfaceNumVariant {
 	return u.value
 }
@@ -4745,7 +4927,8 @@ type InterfaceNumPortNumber struct {
 
 func (InterfaceNumPortNumber) interfaceNumVariant() {}
 
-// InterfaceNumUnrecognized represents a InterfaceNum variant not known to this SDK version.
+// InterfaceNumUnrecognized represents a InterfaceNum variant not known to this
+// SDK version.
 type InterfaceNumUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -4845,7 +5028,8 @@ func NewIPRange(v ipRangeVariant) IPRange {
 	return IPRange{value: v}
 }
 
-// Value returns the concrete variant stored inside IPRange for use in a type switch.
+// Value returns the concrete variant stored inside IPRange for use in a type
+// switch.
 func (u IPRange) Value() ipRangeVariant {
 	return u.value
 }
@@ -4867,7 +5051,8 @@ type IPRangeV6 struct {
 
 func (IPRangeV6) ipRangeVariant() {}
 
-// IPRangeUnrecognized represents a IPRange variant not known to this SDK version.
+// IPRangeUnrecognized represents a IPRange variant not known to this SDK
+// version.
 type IPRangeUnrecognized struct {
 	Raw jsontext.Value
 }
@@ -4894,7 +5079,8 @@ func (u IPRange) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes untagged IPRange from JSON by matching variant structure.
+// UnmarshalJSONFrom decodes untagged IPRange from JSON by matching variant
+// structure.
 func (u *IPRange) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -4931,12 +5117,14 @@ type iPv4AssignmentVariant interface {
 	iPv4AssignmentVariant()
 }
 
-// NewIPv4Assignment constructs a IPv4Assignment wrapping a concrete variant value.
+// NewIPv4Assignment constructs a IPv4Assignment wrapping a concrete variant
+// value.
 func NewIPv4Assignment(v iPv4AssignmentVariant) IPv4Assignment {
 	return IPv4Assignment{value: v}
 }
 
-// Value returns the concrete variant stored inside IPv4Assignment for use in a type switch.
+// Value returns the concrete variant stored inside IPv4Assignment for use in a
+// type switch.
 func (u IPv4Assignment) Value() iPv4AssignmentVariant {
 	return u.value
 }
@@ -4958,7 +5146,8 @@ type IPv4AssignmentExplicit struct {
 
 func (IPv4AssignmentExplicit) iPv4AssignmentVariant() {}
 
-// IPv4AssignmentUnrecognized represents a IPv4Assignment variant not known to this SDK version.
+// IPv4AssignmentUnrecognized represents a IPv4Assignment variant not known to
+// this SDK version.
 type IPv4AssignmentUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -4966,7 +5155,8 @@ type IPv4AssignmentUnrecognized struct {
 
 func (IPv4AssignmentUnrecognized) iPv4AssignmentVariant() {}
 
-// MarshalJSONTo encodes IPv4Assignment into JSON using its "type" discriminator.
+// MarshalJSONTo encodes IPv4Assignment into JSON using its "type"
+// discriminator.
 func (u IPv4Assignment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value IPv4Assignment")
@@ -4991,7 +5181,8 @@ func (u IPv4Assignment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes IPv4Assignment from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes IPv4Assignment from JSON using its "type"
+// discriminator.
 func (u *IPv4Assignment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5033,12 +5224,14 @@ type iPv6AssignmentVariant interface {
 	iPv6AssignmentVariant()
 }
 
-// NewIPv6Assignment constructs a IPv6Assignment wrapping a concrete variant value.
+// NewIPv6Assignment constructs a IPv6Assignment wrapping a concrete variant
+// value.
 func NewIPv6Assignment(v iPv6AssignmentVariant) IPv6Assignment {
 	return IPv6Assignment{value: v}
 }
 
-// Value returns the concrete variant stored inside IPv6Assignment for use in a type switch.
+// Value returns the concrete variant stored inside IPv6Assignment for use in a
+// type switch.
 func (u IPv6Assignment) Value() iPv6AssignmentVariant {
 	return u.value
 }
@@ -5060,7 +5253,8 @@ type IPv6AssignmentExplicit struct {
 
 func (IPv6AssignmentExplicit) iPv6AssignmentVariant() {}
 
-// IPv6AssignmentUnrecognized represents a IPv6Assignment variant not known to this SDK version.
+// IPv6AssignmentUnrecognized represents a IPv6Assignment variant not known to
+// this SDK version.
 type IPv6AssignmentUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -5068,7 +5262,8 @@ type IPv6AssignmentUnrecognized struct {
 
 func (IPv6AssignmentUnrecognized) iPv6AssignmentVariant() {}
 
-// MarshalJSONTo encodes IPv6Assignment into JSON using its "type" discriminator.
+// MarshalJSONTo encodes IPv6Assignment into JSON using its "type"
+// discriminator.
 func (u IPv6Assignment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value IPv6Assignment")
@@ -5093,7 +5288,8 @@ func (u IPv6Assignment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes IPv6Assignment from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes IPv6Assignment from JSON using its "type"
+// discriminator.
 func (u *IPv6Assignment) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5134,12 +5330,14 @@ type networkAddressVariant interface {
 	networkAddressVariant()
 }
 
-// NewNetworkAddress constructs a NetworkAddress wrapping a concrete variant value.
+// NewNetworkAddress constructs a NetworkAddress wrapping a concrete variant
+// value.
 func NewNetworkAddress(v networkAddressVariant) NetworkAddress {
 	return NetworkAddress{value: v}
 }
 
-// Value returns the concrete variant stored inside NetworkAddress for use in a type switch.
+// Value returns the concrete variant stored inside NetworkAddress for use in a
+// type switch.
 func (u NetworkAddress) Value() networkAddressVariant {
 	return u.value
 }
@@ -5161,7 +5359,8 @@ type NetworkAddressIEEE802 struct {
 
 func (NetworkAddressIEEE802) networkAddressVariant() {}
 
-// NetworkAddressUnrecognized represents a NetworkAddress variant not known to this SDK version.
+// NetworkAddressUnrecognized represents a NetworkAddress variant not known to
+// this SDK version.
 type NetworkAddressUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -5245,12 +5444,14 @@ type networkInterfaceKindVariant interface {
 	networkInterfaceKindVariant()
 }
 
-// NewNetworkInterfaceKind constructs a NetworkInterfaceKind wrapping a concrete variant value.
+// NewNetworkInterfaceKind constructs a NetworkInterfaceKind wrapping a concrete
+// variant value.
 func NewNetworkInterfaceKind(v networkInterfaceKindVariant) NetworkInterfaceKind {
 	return NetworkInterfaceKind{value: v}
 }
 
-// Value returns the concrete variant stored inside NetworkInterfaceKind for use in a type switch.
+// Value returns the concrete variant stored inside NetworkInterfaceKind for use
+// in a type switch.
 func (u NetworkInterfaceKind) Value() networkInterfaceKindVariant {
 	return u.value
 }
@@ -5281,7 +5482,8 @@ type NetworkInterfaceKindProbe struct {
 
 func (NetworkInterfaceKindProbe) networkInterfaceKindVariant() {}
 
-// NetworkInterfaceKindUnrecognized represents a NetworkInterfaceKind variant not known to this SDK version.
+// NetworkInterfaceKindUnrecognized represents a NetworkInterfaceKind variant
+// not known to this SDK version.
 type NetworkInterfaceKindUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -5289,7 +5491,8 @@ type NetworkInterfaceKindUnrecognized struct {
 
 func (NetworkInterfaceKindUnrecognized) networkInterfaceKindVariant() {}
 
-// MarshalJSONTo encodes NetworkInterfaceKind into JSON using its "type" discriminator.
+// MarshalJSONTo encodes NetworkInterfaceKind into JSON using its "type"
+// discriminator.
 func (u NetworkInterfaceKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value NetworkInterfaceKind")
@@ -5320,7 +5523,8 @@ func (u NetworkInterfaceKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes NetworkInterfaceKind from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes NetworkInterfaceKind from JSON using its "type"
+// discriminator.
 func (u *NetworkInterfaceKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5370,12 +5574,14 @@ type physicalDiskPolicyVariant interface {
 	physicalDiskPolicyVariant()
 }
 
-// NewPhysicalDiskPolicy constructs a PhysicalDiskPolicy wrapping a concrete variant value.
+// NewPhysicalDiskPolicy constructs a PhysicalDiskPolicy wrapping a concrete
+// variant value.
 func NewPhysicalDiskPolicy(v physicalDiskPolicyVariant) PhysicalDiskPolicy {
 	return PhysicalDiskPolicy{value: v}
 }
 
-// Value returns the concrete variant stored inside PhysicalDiskPolicy for use in a type switch.
+// Value returns the concrete variant stored inside PhysicalDiskPolicy for use
+// in a type switch.
 func (u PhysicalDiskPolicy) Value() physicalDiskPolicyVariant {
 	return u.value
 }
@@ -5390,16 +5596,20 @@ type PhysicalDiskPolicyInService struct{}
 
 func (PhysicalDiskPolicyInService) physicalDiskPolicyVariant() {}
 
-// The operator has indicated that the disk has been permanently removed from service.
+// The operator has indicated that the disk has been permanently removed from
+// service.
 //
-// This is a terminal state: once a particular disk ID is expunged, it will never return to service. (The actual hardware may be reused, but it will be treated as a brand-new disk.)
+// This is a terminal state: once a particular disk ID is expunged, it will
+// never return to service. (The actual hardware may be reused, but it will be
+// treated as a brand-new disk.)
 //
 // An expunged disk is always non-provisionable.
 type PhysicalDiskPolicyExpunged struct{}
 
 func (PhysicalDiskPolicyExpunged) physicalDiskPolicyVariant() {}
 
-// PhysicalDiskPolicyUnrecognized represents a PhysicalDiskPolicy variant not known to this SDK version.
+// PhysicalDiskPolicyUnrecognized represents a PhysicalDiskPolicy variant not
+// known to this SDK version.
 type PhysicalDiskPolicyUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -5407,7 +5617,8 @@ type PhysicalDiskPolicyUnrecognized struct {
 
 func (PhysicalDiskPolicyUnrecognized) physicalDiskPolicyVariant() {}
 
-// MarshalJSONTo encodes PhysicalDiskPolicy into JSON using its "kind" discriminator.
+// MarshalJSONTo encodes PhysicalDiskPolicy into JSON using its "kind"
+// discriminator.
 func (u PhysicalDiskPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value PhysicalDiskPolicy")
@@ -5431,7 +5642,8 @@ func (u PhysicalDiskPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PhysicalDiskPolicy from JSON using its "kind" discriminator.
+// UnmarshalJSONFrom decodes PhysicalDiskPolicy from JSON using its "kind"
+// discriminator.
 func (u *PhysicalDiskPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5472,7 +5684,8 @@ func NewPoolSelector(v poolSelectorVariant) PoolSelector {
 	return PoolSelector{value: v}
 }
 
-// Value returns the concrete variant stored inside PoolSelector for use in a type switch.
+// Value returns the concrete variant stored inside PoolSelector for use in a
+// type switch.
 func (u PoolSelector) Value() poolSelectorVariant {
 	return u.value
 }
@@ -5492,13 +5705,15 @@ func (PoolSelectorExplicit) poolSelectorVariant() {}
 
 // Use the default pool for the silo.
 type PoolSelectorAuto struct {
-	// IP version to use when multiple default pools exist. Required if both IPv4 and IPv6 default pools are configured.
+	// IP version to use when multiple default pools exist. Required if both IPv4
+	// and IPv6 default pools are configured.
 	IPVersion *IPVersion `json:"ip_version,omitzero"`
 }
 
 func (PoolSelectorAuto) poolSelectorVariant() {}
 
-// PoolSelectorUnrecognized represents a PoolSelector variant not known to this SDK version.
+// PoolSelectorUnrecognized represents a PoolSelector variant not known to this
+// SDK version.
 type PoolSelectorUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -5532,7 +5747,8 @@ func (u PoolSelector) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PoolSelector from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes PoolSelector from JSON using its "type"
+// discriminator.
 func (u *PoolSelector) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5576,12 +5792,14 @@ type privateIPConfigVariant interface {
 	privateIPConfigVariant()
 }
 
-// NewPrivateIPConfig constructs a PrivateIPConfig wrapping a concrete variant value.
+// NewPrivateIPConfig constructs a PrivateIPConfig wrapping a concrete variant
+// value.
 func NewPrivateIPConfig(v privateIPConfigVariant) PrivateIPConfig {
 	return PrivateIPConfig{value: v}
 }
 
-// Value returns the concrete variant stored inside PrivateIPConfig for use in a type switch.
+// Value returns the concrete variant stored inside PrivateIPConfig for use in a
+// type switch.
 func (u PrivateIPConfig) Value() privateIPConfigVariant {
 	return u.value
 }
@@ -5615,7 +5833,8 @@ type PrivateIPConfigDualStack struct {
 
 func (PrivateIPConfigDualStack) privateIPConfigVariant() {}
 
-// PrivateIPConfigUnrecognized represents a PrivateIPConfig variant not known to this SDK version.
+// PrivateIPConfigUnrecognized represents a PrivateIPConfig variant not known to
+// this SDK version.
 type PrivateIPConfigUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -5623,7 +5842,8 @@ type PrivateIPConfigUnrecognized struct {
 
 func (PrivateIPConfigUnrecognized) privateIPConfigVariant() {}
 
-// MarshalJSONTo encodes PrivateIPConfig into JSON using its "type" discriminator.
+// MarshalJSONTo encodes PrivateIPConfig into JSON using its "type"
+// discriminator.
 func (u PrivateIPConfig) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPConfig")
@@ -5654,7 +5874,8 @@ func (u PrivateIPConfig) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PrivateIPConfig from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes PrivateIPConfig from JSON using its "type"
+// discriminator.
 func (u *PrivateIPConfig) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5710,12 +5931,14 @@ type privateIPStackVariant interface {
 	privateIPStackVariant()
 }
 
-// NewPrivateIPStack constructs a PrivateIPStack wrapping a concrete variant value.
+// NewPrivateIPStack constructs a PrivateIPStack wrapping a concrete variant
+// value.
 func NewPrivateIPStack(v privateIPStackVariant) PrivateIPStack {
 	return PrivateIPStack{value: v}
 }
 
-// Value returns the concrete variant stored inside PrivateIPStack for use in a type switch.
+// Value returns the concrete variant stored inside PrivateIPStack for use in a
+// type switch.
 func (u PrivateIPStack) Value() privateIPStackVariant {
 	return u.value
 }
@@ -5747,7 +5970,8 @@ type PrivateIPStackDualStack struct {
 
 func (PrivateIPStackDualStack) privateIPStackVariant() {}
 
-// PrivateIPStackUnrecognized represents a PrivateIPStack variant not known to this SDK version.
+// PrivateIPStackUnrecognized represents a PrivateIPStack variant not known to
+// this SDK version.
 type PrivateIPStackUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -5755,7 +5979,8 @@ type PrivateIPStackUnrecognized struct {
 
 func (PrivateIPStackUnrecognized) privateIPStackVariant() {}
 
-// MarshalJSONTo encodes PrivateIPStack into JSON using its "type" discriminator.
+// MarshalJSONTo encodes PrivateIPStack into JSON using its "type"
+// discriminator.
 func (u PrivateIPStack) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPStack")
@@ -5786,7 +6011,8 @@ func (u PrivateIPStack) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PrivateIPStack from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes PrivateIPStack from JSON using its "type"
+// discriminator.
 func (u *PrivateIPStack) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5842,12 +6068,14 @@ type privateIPStackCreateVariant interface {
 	privateIPStackCreateVariant()
 }
 
-// NewPrivateIPStackCreate constructs a PrivateIPStackCreate wrapping a concrete variant value.
+// NewPrivateIPStackCreate constructs a PrivateIPStackCreate wrapping a concrete
+// variant value.
 func NewPrivateIPStackCreate(v privateIPStackCreateVariant) PrivateIPStackCreate {
 	return PrivateIPStackCreate{value: v}
 }
 
-// Value returns the concrete variant stored inside PrivateIPStackCreate for use in a type switch.
+// Value returns the concrete variant stored inside PrivateIPStackCreate for use
+// in a type switch.
 func (u PrivateIPStackCreate) Value() privateIPStackCreateVariant {
 	return u.value
 }
@@ -5879,7 +6107,8 @@ type PrivateIPStackCreateDualStack struct {
 
 func (PrivateIPStackCreateDualStack) privateIPStackCreateVariant() {}
 
-// PrivateIPStackCreateUnrecognized represents a PrivateIPStackCreate variant not known to this SDK version.
+// PrivateIPStackCreateUnrecognized represents a PrivateIPStackCreate variant
+// not known to this SDK version.
 type PrivateIPStackCreateUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -5887,7 +6116,8 @@ type PrivateIPStackCreateUnrecognized struct {
 
 func (PrivateIPStackCreateUnrecognized) privateIPStackCreateVariant() {}
 
-// MarshalJSONTo encodes PrivateIPStackCreate into JSON using its "type" discriminator.
+// MarshalJSONTo encodes PrivateIPStackCreate into JSON using its "type"
+// discriminator.
 func (u PrivateIPStackCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value PrivateIPStackCreate")
@@ -5918,7 +6148,8 @@ func (u PrivateIPStackCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes PrivateIPStackCreate from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes PrivateIPStackCreate from JSON using its "type"
+// discriminator.
 func (u *PrivateIPStackCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -5965,9 +6196,12 @@ func (u *PrivateIPStackCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// A `RouteDestination` is used to match traffic with a routing rule based on the destination of that traffic.
+// A `RouteDestination` is used to match traffic with a routing rule based on
+// the destination of that traffic.
 //
-// When traffic is to be sent to a destination that is within a given `RouteDestination`, the corresponding `RouterRoute` applies, and traffic will be forward to the `RouteTarget` for that rule.
+// When traffic is to be sent to a destination that is within a given
+// `RouteDestination`, the corresponding `RouterRoute` applies, and traffic will
+// be forward to the `RouteTarget` for that rule.
 type RouteDestination struct {
 	value routeDestinationVariant
 }
@@ -5976,12 +6210,14 @@ type routeDestinationVariant interface {
 	routeDestinationVariant()
 }
 
-// NewRouteDestination constructs a RouteDestination wrapping a concrete variant value.
+// NewRouteDestination constructs a RouteDestination wrapping a concrete variant
+// value.
 func NewRouteDestination(v routeDestinationVariant) RouteDestination {
 	return RouteDestination{value: v}
 }
 
-// Value returns the concrete variant stored inside RouteDestination for use in a type switch.
+// Value returns the concrete variant stored inside RouteDestination for use in
+// a type switch.
 func (u RouteDestination) Value() routeDestinationVariant {
 	return u.value
 }
@@ -6019,7 +6255,8 @@ type RouteDestinationSubnet struct {
 
 func (RouteDestinationSubnet) routeDestinationVariant() {}
 
-// RouteDestinationUnrecognized represents a RouteDestination variant not known to this SDK version.
+// RouteDestinationUnrecognized represents a RouteDestination variant not known
+// to this SDK version.
 type RouteDestinationUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -6027,7 +6264,8 @@ type RouteDestinationUnrecognized struct {
 
 func (RouteDestinationUnrecognized) routeDestinationVariant() {}
 
-// MarshalJSONTo encodes RouteDestination into JSON using its "type" discriminator.
+// MarshalJSONTo encodes RouteDestination into JSON using its "type"
+// discriminator.
 func (u RouteDestination) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value RouteDestination")
@@ -6063,7 +6301,8 @@ func (u RouteDestination) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes RouteDestination from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes RouteDestination from JSON using its "type"
+// discriminator.
 func (u *RouteDestination) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6118,7 +6357,8 @@ func (u *RouteDestination) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	return nil
 }
 
-// A `RouteTarget` describes the possible locations that traffic matching a route destination can be sent.
+// A `RouteTarget` describes the possible locations that traffic matching a
+// route destination can be sent.
 type RouteTarget struct {
 	value routeTargetVariant
 }
@@ -6132,7 +6372,8 @@ func NewRouteTarget(v routeTargetVariant) RouteTarget {
 	return RouteTarget{value: v}
 }
 
-// Value returns the concrete variant stored inside RouteTarget for use in a type switch.
+// Value returns the concrete variant stored inside RouteTarget for use in a
+// type switch.
 func (u RouteTarget) Value() routeTargetVariant {
 	return u.value
 }
@@ -6182,7 +6423,8 @@ type RouteTargetDrop struct{}
 
 func (RouteTargetDrop) routeTargetVariant() {}
 
-// RouteTargetUnrecognized represents a RouteTarget variant not known to this SDK version.
+// RouteTargetUnrecognized represents a RouteTarget variant not known to this
+// SDK version.
 type RouteTargetUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -6235,7 +6477,8 @@ func (u RouteTarget) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes RouteTarget from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes RouteTarget from JSON using its "type"
+// discriminator.
 func (u *RouteTarget) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6308,12 +6551,14 @@ type routerPeerTypeVariant interface {
 	routerPeerTypeVariant()
 }
 
-// NewRouterPeerType constructs a RouterPeerType wrapping a concrete variant value.
+// NewRouterPeerType constructs a RouterPeerType wrapping a concrete variant
+// value.
 func NewRouterPeerType(v routerPeerTypeVariant) RouterPeerType {
 	return RouterPeerType{value: v}
 }
 
-// Value returns the concrete variant stored inside RouterPeerType for use in a type switch.
+// Value returns the concrete variant stored inside RouterPeerType for use in a
+// type switch.
 func (u RouterPeerType) Value() routerPeerTypeVariant {
 	return u.value
 }
@@ -6331,7 +6576,8 @@ type RouterPeerTypeUnnumbered struct {
 func (RouterPeerTypeUnnumbered) routerPeerTypeVariant() {}
 
 type RouterPeerTypeNumbered struct {
-	// Optional local IP address to bind when establishing outbound TCP connections to this peer. If `None`, the OS selects the source address.
+	// Optional local IP address to bind when establishing outbound TCP connections
+	// to this peer. If `None`, the OS selects the source address.
 	SrcAddr *netip.Addr `json:"src_addr,omitzero"`
 	// Target IP address for numbered BGP peers.
 	TargetAddr netip.Addr `json:"target_addr"`
@@ -6339,7 +6585,8 @@ type RouterPeerTypeNumbered struct {
 
 func (RouterPeerTypeNumbered) routerPeerTypeVariant() {}
 
-// RouterPeerTypeUnrecognized represents a RouterPeerType variant not known to this SDK version.
+// RouterPeerTypeUnrecognized represents a RouterPeerType variant not known to
+// this SDK version.
 type RouterPeerTypeUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -6347,7 +6594,8 @@ type RouterPeerTypeUnrecognized struct {
 
 func (RouterPeerTypeUnrecognized) routerPeerTypeVariant() {}
 
-// MarshalJSONTo encodes RouterPeerType into JSON using its "type" discriminator.
+// MarshalJSONTo encodes RouterPeerType into JSON using its "type"
+// discriminator.
 func (u RouterPeerType) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value RouterPeerType")
@@ -6373,7 +6621,8 @@ func (u RouterPeerType) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes RouterPeerType from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes RouterPeerType from JSON using its "type"
+// discriminator.
 func (u *RouterPeerType) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6410,9 +6659,15 @@ func (u *RouterPeerType) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 
 // Result of powering off the sled of an expunge request
 //
-// The system powers a sled off before it expunges the sled. It first looks in the cubby where the sled was last seen. If the sled isn't there, it checks every sled cubby in the rack that holds a powered-on sled. The system keeps retrying until it has powered the sled off, has found it already powered off, or has identified every powered-on sled in the rack as some other sled.
+// The system powers a sled off before it expunges the sled. It first looks in
+// the cubby where the sled was last seen. If the sled isn't there, it checks
+// every sled cubby in the rack that holds a powered-on sled. The system keeps
+// retrying until it has powered the sled off, has found it already powered off,
+// or has identified every powered-on sled in the rack as some other sled.
 //
-// Every outcome except `not_found` names the cubby the sled was found in. `not_found` names the cubby the sled was last known to be in, if there is one.
+// Every outcome except `not_found` names the cubby the sled was found in.
+// `not_found` names the cubby the sled was last known to be in, if there is
+// one.
 type SledExpungePowerOffOutcome struct {
 	value sledExpungePowerOffOutcomeVariant
 }
@@ -6421,12 +6676,14 @@ type sledExpungePowerOffOutcomeVariant interface {
 	sledExpungePowerOffOutcomeVariant()
 }
 
-// NewSledExpungePowerOffOutcome constructs a SledExpungePowerOffOutcome wrapping a concrete variant value.
+// NewSledExpungePowerOffOutcome constructs a SledExpungePowerOffOutcome
+// wrapping a concrete variant value.
 func NewSledExpungePowerOffOutcome(v sledExpungePowerOffOutcomeVariant) SledExpungePowerOffOutcome {
 	return SledExpungePowerOffOutcome{value: v}
 }
 
-// Value returns the concrete variant stored inside SledExpungePowerOffOutcome for use in a type switch.
+// Value returns the concrete variant stored inside SledExpungePowerOffOutcome
+// for use in a type switch.
 func (u SledExpungePowerOffOutcome) Value() sledExpungePowerOffOutcomeVariant {
 	return u.value
 }
@@ -6436,7 +6693,8 @@ func (u SledExpungePowerOffOutcome) IsZero() bool {
 	return u.value == nil
 }
 
-// The sled was found powered on in its cubby, and the system powered it off through Ignition.
+// The sled was found powered on in its cubby, and the system powered it off
+// through Ignition.
 type SledExpungePowerOffOutcomePoweredOff struct {
 	// The sled's cubby
 	Cubby SledExpungeCubby `json:"cubby"`
@@ -6452,9 +6710,11 @@ type SledExpungePowerOffOutcomeAlreadyOff struct {
 
 func (SledExpungePowerOffOutcomeAlreadyOff) sledExpungePowerOffOutcomeVariant() {}
 
-// The sled was not found in its last known cubby, or powered on in any sled cubby in the rack, so nothing was done.
+// The sled was not found in its last known cubby, or powered on in any sled
+// cubby in the rack, so nothing was done.
 //
-// Only cubbies that hold a powered-on sled are checked. The sled may have been removed from the rack, or it may still be sitting in a cubby, powered off.
+// Only cubbies that hold a powered-on sled are checked. The sled may have been
+// removed from the rack, or it may still be sitting in a cubby, powered off.
 type SledExpungePowerOffOutcomeNotFound struct {
 	// Cubby the sled was last known to be in
 	//
@@ -6464,7 +6724,8 @@ type SledExpungePowerOffOutcomeNotFound struct {
 
 func (SledExpungePowerOffOutcomeNotFound) sledExpungePowerOffOutcomeVariant() {}
 
-// SledExpungePowerOffOutcomeUnrecognized represents a SledExpungePowerOffOutcome variant not known to this SDK version.
+// SledExpungePowerOffOutcomeUnrecognized represents a
+// SledExpungePowerOffOutcome variant not known to this SDK version.
 type SledExpungePowerOffOutcomeUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -6472,7 +6733,8 @@ type SledExpungePowerOffOutcomeUnrecognized struct {
 
 func (SledExpungePowerOffOutcomeUnrecognized) sledExpungePowerOffOutcomeVariant() {}
 
-// MarshalJSONTo encodes SledExpungePowerOffOutcome into JSON using its "type" discriminator.
+// MarshalJSONTo encodes SledExpungePowerOffOutcome into JSON using its "type"
+// discriminator.
 func (u SledExpungePowerOffOutcome) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungePowerOffOutcome")
@@ -6503,7 +6765,8 @@ func (u SledExpungePowerOffOutcome) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes SledExpungePowerOffOutcome from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes SledExpungePowerOffOutcome from JSON using its
+// "type" discriminator.
 func (u *SledExpungePowerOffOutcome) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6544,7 +6807,8 @@ func (u *SledExpungePowerOffOutcome) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return nil
 }
 
-// For a failed request, whether the power-off step finished before the request failed
+// For a failed request, whether the power-off step finished before the request
+// failed
 type SledExpungePowerOffProgress struct {
 	value sledExpungePowerOffProgressVariant
 }
@@ -6553,12 +6817,14 @@ type sledExpungePowerOffProgressVariant interface {
 	sledExpungePowerOffProgressVariant()
 }
 
-// NewSledExpungePowerOffProgress constructs a SledExpungePowerOffProgress wrapping a concrete variant value.
+// NewSledExpungePowerOffProgress constructs a SledExpungePowerOffProgress
+// wrapping a concrete variant value.
 func NewSledExpungePowerOffProgress(v sledExpungePowerOffProgressVariant) SledExpungePowerOffProgress {
 	return SledExpungePowerOffProgress{value: v}
 }
 
-// Value returns the concrete variant stored inside SledExpungePowerOffProgress for use in a type switch.
+// Value returns the concrete variant stored inside SledExpungePowerOffProgress
+// for use in a type switch.
 func (u SledExpungePowerOffProgress) Value() sledExpungePowerOffProgressVariant {
 	return u.value
 }
@@ -6570,7 +6836,8 @@ func (u SledExpungePowerOffProgress) IsZero() bool {
 
 // The request failed before the power-off step finished.
 //
-// The system had not finished powering the sled off, so the sled may still be running.
+// The system had not finished powering the sled off, so the sled may still be
+// running.
 type SledExpungePowerOffProgressPending struct {
 	// Cubby the sled was last known to be in
 	//
@@ -6588,7 +6855,8 @@ type SledExpungePowerOffProgressSettled struct {
 
 func (SledExpungePowerOffProgressSettled) sledExpungePowerOffProgressVariant() {}
 
-// SledExpungePowerOffProgressUnrecognized represents a SledExpungePowerOffProgress variant not known to this SDK version.
+// SledExpungePowerOffProgressUnrecognized represents a
+// SledExpungePowerOffProgress variant not known to this SDK version.
 type SledExpungePowerOffProgressUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -6596,7 +6864,8 @@ type SledExpungePowerOffProgressUnrecognized struct {
 
 func (SledExpungePowerOffProgressUnrecognized) sledExpungePowerOffProgressVariant() {}
 
-// MarshalJSONTo encodes SledExpungePowerOffProgress into JSON using its "type" discriminator.
+// MarshalJSONTo encodes SledExpungePowerOffProgress into JSON using its "type"
+// discriminator.
 func (u SledExpungePowerOffProgress) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungePowerOffProgress")
@@ -6622,7 +6891,8 @@ func (u SledExpungePowerOffProgress) MarshalJSONTo(enc *jsontext.Encoder) error 
 	}
 }
 
-// UnmarshalJSONFrom decodes SledExpungePowerOffProgress from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes SledExpungePowerOffProgress from JSON using its
+// "type" discriminator.
 func (u *SledExpungePowerOffProgress) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6659,7 +6929,10 @@ func (u *SledExpungePowerOffProgress) UnmarshalJSONFrom(dec *jsontext.Decoder) e
 
 // State of a sled expunge request, with the details specific to that state
 //
-// A request starts in `waiting_for_rack_membership_change`, and then moves through `powering_off` and `expunging` to `done`. A request can instead end as `aborted` or `failed`. The `done`, `aborted` and `failed` states are final.
+// A request starts in `waiting_for_rack_membership_change`, and then moves
+// through `powering_off` and `expunging` to `done`. A request can instead end
+// as `aborted` or `failed`. The `done`, `aborted` and `failed` states are
+// final.
 type SledExpungeRequestState struct {
 	value sledExpungeRequestStateVariant
 }
@@ -6668,12 +6941,14 @@ type sledExpungeRequestStateVariant interface {
 	sledExpungeRequestStateVariant()
 }
 
-// NewSledExpungeRequestState constructs a SledExpungeRequestState wrapping a concrete variant value.
+// NewSledExpungeRequestState constructs a SledExpungeRequestState wrapping a
+// concrete variant value.
 func NewSledExpungeRequestState(v sledExpungeRequestStateVariant) SledExpungeRequestState {
 	return SledExpungeRequestState{value: v}
 }
 
-// Value returns the concrete variant stored inside SledExpungeRequestState for use in a type switch.
+// Value returns the concrete variant stored inside SledExpungeRequestState for
+// use in a type switch.
 func (u SledExpungeRequestState) Value() sledExpungeRequestStateVariant {
 	return u.value
 }
@@ -6683,23 +6958,30 @@ func (u SledExpungeRequestState) IsZero() bool {
 	return u.value == nil
 }
 
-// The request is waiting for the rack membership change that removes the sled to start committing.
+// The request is waiting for the rack membership change that removes the sled
+// to start committing.
 //
-// The sled has not been powered off or expunged yet. Aborting the rack membership change while the request is in this state also aborts the request.
+// The sled has not been powered off or expunged yet. Aborting the rack
+// membership change while the request is in this state also aborts the request.
 type SledExpungeRequestStateWaitingForRackMembershipChange struct {
-	// Cubby where the sled's service processor was found when the request was created
+	// Cubby where the sled's service processor was found when the request was
+	// created
 	//
 	// This is absent if the sled was not found at that time.
 	Cubby *SledExpungeCubby `json:"cubby,omitzero"`
 	// Why the request needs attention, if it does
 	//
-	// This is set when the rack membership change has taken much longer than expected to start committing. The message says how to abort the change. The system keeps waiting for the change while this is set. It is cleared when the request moves to its next state.
+	// This is set when the rack membership change has taken much longer than
+	// expected to start committing. The message says how to abort the change. The
+	// system keeps waiting for the change while this is set. It is cleared when
+	// the request moves to its next state.
 	LastError *string `json:"last_error,omitzero"`
 }
 
 func (SledExpungeRequestStateWaitingForRackMembershipChange) sledExpungeRequestStateVariant() {}
 
-// The rack membership change that removes the sled has started committing, and the system is powering the sled off.
+// The rack membership change that removes the sled has started committing, and
+// the system is powering the sled off.
 type SledExpungeRequestStatePoweringOff struct {
 	// Cubby the sled was last known to be in
 	//
@@ -6707,17 +6989,21 @@ type SledExpungeRequestStatePoweringOff struct {
 	Cubby *SledExpungeCubby `json:"cubby,omitzero"`
 	// Why the request needs attention, if it does
 	//
-	// This is set when the system couldn't power the sled off, or couldn't confirm where the sled is. The system keeps retrying while this is set. It is cleared when the request moves to its next state.
+	// This is set when the system couldn't power the sled off, or couldn't confirm
+	// where the sled is. The system keeps retrying while this is set. It is
+	// cleared when the request moves to its next state.
 	LastError *string `json:"last_error,omitzero"`
 }
 
 func (SledExpungeRequestStatePoweringOff) sledExpungeRequestStateVariant() {}
 
-// The power-off step has finished, and the system is marking the sled and its physical disks as expunged.
+// The power-off step has finished, and the system is marking the sled and its
+// physical disks as expunged.
 type SledExpungeRequestStateExpunging struct {
 	// Why the request needs attention, if it does
 	//
-	// The system keeps retrying while this is set. It is cleared when the request moves to its next state.
+	// The system keeps retrying while this is set. It is cleared when the request
+	// moves to its next state.
 	LastError *string `json:"last_error,omitzero"`
 	// Result of powering the sled off
 	PowerOff SledExpungePowerOffOutcome `json:"power_off"`
@@ -6727,7 +7013,9 @@ func (SledExpungeRequestStateExpunging) sledExpungeRequestStateVariant() {}
 
 // The sled and its physical disks have been marked as expunged.
 //
-// Recovery from the expungement may not have finished yet. When automatic planning is enabled, the system goes on to remove the control plane services that were on the sled and to deploy replacements on other sleds.
+// Recovery from the expungement may not have finished yet. When automatic
+// planning is enabled, the system goes on to remove the control plane services
+// that were on the sled and to deploy replacements on other sleds.
 type SledExpungeRequestStateDone struct {
 	// Result of powering the sled off
 	PowerOff SledExpungePowerOffOutcome `json:"power_off"`
@@ -6739,13 +7027,16 @@ func (SledExpungeRequestStateDone) sledExpungeRequestStateVariant() {}
 
 // The request was aborted.
 //
-// An operator aborted the rack membership change that would have removed the sled, with `rack_membership_abort`, while the request was waiting for it.
+// An operator aborted the rack membership change that would have removed the
+// sled, with `rack_membership_abort`, while the request was waiting for it.
 //
-// The sled was not powered off or expunged, and it is still a member of the rack.
+// The sled was not powered off or expunged, and it is still a member of the
+// rack.
 //
 // To retry the expunge, submit a new expunge request.
 type SledExpungeRequestStateAborted struct {
-	// Cubby where the sled's service processor was found when the request was created
+	// Cubby where the sled's service processor was found when the request was
+	// created
 	//
 	// This is absent if the sled was not found at that time.
 	Cubby *SledExpungeCubby `json:"cubby,omitzero"`
@@ -6757,17 +7048,22 @@ type SledExpungeRequestStateAborted struct {
 
 func (SledExpungeRequestStateAborted) sledExpungeRequestStateVariant() {}
 
-// The request can't continue, because the system found a problem that it can't handle on its own.
+// The request can't continue, because the system found a problem that it can't
+// handle on its own.
 //
 // This doesn't happen in normal operation. Contact Oxide support.
 //
-// A failed request doesn't mean that the sled was left untouched. The sled may have been powered off, and it may have been expunged outside this request. `failure_reason` and `power_off` say how far the request got.
+// A failed request doesn't mean that the sled was left untouched. The sled may
+// have been powered off, and it may have been expunged outside this request.
+// `failure_reason` and `power_off` say how far the request got.
 //
-// Requests never fail for operational reasons, such as an unreachable service processor, because the system keeps retrying those.
+// Requests never fail for operational reasons, such as an unreachable service
+// processor, because the system keeps retrying those.
 type SledExpungeRequestStateFailed struct {
 	// Why the request failed
 	FailureReason string `json:"failure_reason"`
-	// Whether the power-off step finished before the request failed, and if so, its result
+	// Whether the power-off step finished before the request failed, and if so,
+	// its result
 	PowerOff SledExpungePowerOffProgress `json:"power_off"`
 	// Timestamp when the request failed
 	TimeCompleted time.Time `json:"time_completed"`
@@ -6775,7 +7071,8 @@ type SledExpungeRequestStateFailed struct {
 
 func (SledExpungeRequestStateFailed) sledExpungeRequestStateVariant() {}
 
-// SledExpungeRequestStateUnrecognized represents a SledExpungeRequestState variant not known to this SDK version.
+// SledExpungeRequestStateUnrecognized represents a SledExpungeRequestState
+// variant not known to this SDK version.
 type SledExpungeRequestStateUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -6783,7 +7080,8 @@ type SledExpungeRequestStateUnrecognized struct {
 
 func (SledExpungeRequestStateUnrecognized) sledExpungeRequestStateVariant() {}
 
-// MarshalJSONTo encodes SledExpungeRequestState into JSON using its "state" discriminator.
+// MarshalJSONTo encodes SledExpungeRequestState into JSON using its "state"
+// discriminator.
 func (u SledExpungeRequestState) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value SledExpungeRequestState")
@@ -6829,7 +7127,8 @@ func (u SledExpungeRequestState) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes SledExpungeRequestState from JSON using its "state" discriminator.
+// UnmarshalJSONFrom decodes SledExpungeRequestState from JSON using its "state"
+// discriminator.
 func (u *SledExpungeRequestState) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -6902,7 +7201,8 @@ func NewSledPolicy(v sledPolicyVariant) SledPolicy {
 	return SledPolicy{value: v}
 }
 
-// Value returns the concrete variant stored inside SledPolicy for use in a type switch.
+// Value returns the concrete variant stored inside SledPolicy for use in a type
+// switch.
 func (u SledPolicy) Value() sledPolicyVariant {
 	return u.value
 }
@@ -6920,16 +7220,20 @@ type SledPolicyInService struct {
 
 func (SledPolicyInService) sledPolicyVariant() {}
 
-// The operator has indicated that the sled has been permanently removed from service.
+// The operator has indicated that the sled has been permanently removed from
+// service.
 //
-// This is a terminal state: once a particular sled ID is expunged, it will never return to service. (The actual hardware may be reused, but it will be treated as a brand-new sled.)
+// This is a terminal state: once a particular sled ID is expunged, it will
+// never return to service. (The actual hardware may be reused, but it will be
+// treated as a brand-new sled.)
 //
 // An expunged sled is always non-provisionable.
 type SledPolicyExpunged struct{}
 
 func (SledPolicyExpunged) sledPolicyVariant() {}
 
-// SledPolicyUnrecognized represents a SledPolicy variant not known to this SDK version.
+// SledPolicyUnrecognized represents a SledPolicy variant not known to this SDK
+// version.
 type SledPolicyUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -6962,7 +7266,8 @@ func (u SledPolicy) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes SledPolicy from JSON using its "kind" discriminator.
+// UnmarshalJSONFrom decodes SledPolicy from JSON using its "kind"
+// discriminator.
 func (u *SledPolicy) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7002,12 +7307,14 @@ type switchInterfaceKindVariant interface {
 	switchInterfaceKindVariant()
 }
 
-// NewSwitchInterfaceKind constructs a SwitchInterfaceKind wrapping a concrete variant value.
+// NewSwitchInterfaceKind constructs a SwitchInterfaceKind wrapping a concrete
+// variant value.
 func NewSwitchInterfaceKind(v switchInterfaceKindVariant) SwitchInterfaceKind {
 	return SwitchInterfaceKind{value: v}
 }
 
-// Value returns the concrete variant stored inside SwitchInterfaceKind for use in a type switch.
+// Value returns the concrete variant stored inside SwitchInterfaceKind for use
+// in a type switch.
 func (u SwitchInterfaceKind) Value() switchInterfaceKindVariant {
 	return u.value
 }
@@ -7017,25 +7324,31 @@ func (u SwitchInterfaceKind) IsZero() bool {
 	return u.value == nil
 }
 
-// Primary interfaces are associated with physical links. There is exactly one primary interface per physical link.
+// Primary interfaces are associated with physical links. There is exactly one
+// primary interface per physical link.
 type SwitchInterfaceKindPrimary struct{}
 
 func (SwitchInterfaceKindPrimary) switchInterfaceKindVariant() {}
 
-// VLAN interfaces allow physical interfaces to be multiplexed onto multiple logical links, each distinguished by a 12-bit 802.1Q Ethernet tag.
+// VLAN interfaces allow physical interfaces to be multiplexed onto multiple
+// logical links, each distinguished by a 12-bit 802.1Q Ethernet tag.
 type SwitchInterfaceKindVLAN struct {
-	// The virtual network id (VID) that distinguishes this interface and is used for producing and consuming 802.1Q Ethernet tags. This field has a maximum value of 4095 as 802.1Q tags are twelve bits.
+	// The virtual network id (VID) that distinguishes this interface and is used
+	// for producing and consuming 802.1Q Ethernet tags. This field has a maximum
+	// value of 4095 as 802.1Q tags are twelve bits.
 	VID uint16 `json:"vid"`
 }
 
 func (SwitchInterfaceKindVLAN) switchInterfaceKindVariant() {}
 
-// Loopback interfaces are anchors for IP addresses that are not specific to any particular port.
+// Loopback interfaces are anchors for IP addresses that are not specific to any
+// particular port.
 type SwitchInterfaceKindLoopback struct{}
 
 func (SwitchInterfaceKindLoopback) switchInterfaceKindVariant() {}
 
-// SwitchInterfaceKindUnrecognized represents a SwitchInterfaceKind variant not known to this SDK version.
+// SwitchInterfaceKindUnrecognized represents a SwitchInterfaceKind variant not
+// known to this SDK version.
 type SwitchInterfaceKindUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -7043,7 +7356,8 @@ type SwitchInterfaceKindUnrecognized struct {
 
 func (SwitchInterfaceKindUnrecognized) switchInterfaceKindVariant() {}
 
-// MarshalJSONTo encodes SwitchInterfaceKind into JSON using its "type" discriminator.
+// MarshalJSONTo encodes SwitchInterfaceKind into JSON using its "type"
+// discriminator.
 func (u SwitchInterfaceKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value SwitchInterfaceKind")
@@ -7072,7 +7386,8 @@ func (u SwitchInterfaceKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes SwitchInterfaceKind from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes SwitchInterfaceKind from JSON using its "type"
+// discriminator.
 func (u *SwitchInterfaceKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7119,7 +7434,8 @@ func NewUserPassword(v userPasswordVariant) UserPassword {
 	return UserPassword{value: v}
 }
 
-// Value returns the concrete variant stored inside UserPassword for use in a type switch.
+// Value returns the concrete variant stored inside UserPassword for use in a
+// type switch.
 func (u UserPassword) Value() userPasswordVariant {
 	return u.value
 }
@@ -7141,7 +7457,8 @@ type UserPasswordLoginDisallowed struct{}
 
 func (UserPasswordLoginDisallowed) userPasswordVariant() {}
 
-// UserPasswordUnrecognized represents a UserPassword variant not known to this SDK version.
+// UserPasswordUnrecognized represents a UserPassword variant not known to this
+// SDK version.
 type UserPasswordUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -7174,7 +7491,8 @@ func (u UserPassword) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes UserPassword from JSON using its "mode" discriminator.
+// UnmarshalJSONFrom decodes UserPassword from JSON using its "mode"
+// discriminator.
 func (u *UserPassword) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7223,7 +7541,8 @@ func NewValueArray(v valueArrayVariant) ValueArray {
 	return ValueArray{value: v}
 }
 
-// Value returns the concrete variant stored inside ValueArray for use in a type switch.
+// Value returns the concrete variant stored inside ValueArray for use in a type
+// switch.
 func (u ValueArray) Value() valueArrayVariant {
 	return u.value
 }
@@ -7269,7 +7588,8 @@ type ValueArrayDoubleDistribution struct {
 
 func (ValueArrayDoubleDistribution) valueArrayVariant() {}
 
-// ValueArrayUnrecognized represents a ValueArray variant not known to this SDK version.
+// ValueArrayUnrecognized represents a ValueArray variant not known to this SDK
+// version.
 type ValueArrayUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -7323,7 +7643,8 @@ func (u ValueArray) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes ValueArray from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes ValueArray from JSON using its "type"
+// discriminator.
 func (u *ValueArray) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7391,12 +7712,14 @@ type vpcCreateDefaultsSelectionVariant interface {
 	vpcCreateDefaultsSelectionVariant()
 }
 
-// NewVPCCreateDefaultsSelection constructs a VPCCreateDefaultsSelection wrapping a concrete variant value.
+// NewVPCCreateDefaultsSelection constructs a VPCCreateDefaultsSelection
+// wrapping a concrete variant value.
 func NewVPCCreateDefaultsSelection(v vpcCreateDefaultsSelectionVariant) VPCCreateDefaultsSelection {
 	return VPCCreateDefaultsSelection{value: v}
 }
 
-// Value returns the concrete variant stored inside VPCCreateDefaultsSelection for use in a type switch.
+// Value returns the concrete variant stored inside VPCCreateDefaultsSelection
+// for use in a type switch.
 func (u VPCCreateDefaultsSelection) Value() vpcCreateDefaultsSelectionVariant {
 	return u.value
 }
@@ -7411,14 +7734,16 @@ type VPCCreateDefaultsSelectionAll struct{}
 
 func (VPCCreateDefaultsSelectionAll) vpcCreateDefaultsSelectionVariant() {}
 
-// Create only the default resources listed in `defaults`. Pass `{}` as `defaults` to skip them all.
+// Create only the default resources listed in `defaults`. Pass `{}` as
+// `defaults` to skip them all.
 type VPCCreateDefaultsSelectionExplicit struct {
 	Defaults VPCCreateDefaults `json:"defaults"`
 }
 
 func (VPCCreateDefaultsSelectionExplicit) vpcCreateDefaultsSelectionVariant() {}
 
-// VPCCreateDefaultsSelectionUnrecognized represents a VPCCreateDefaultsSelection variant not known to this SDK version.
+// VPCCreateDefaultsSelectionUnrecognized represents a
+// VPCCreateDefaultsSelection variant not known to this SDK version.
 type VPCCreateDefaultsSelectionUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -7426,7 +7751,8 @@ type VPCCreateDefaultsSelectionUnrecognized struct {
 
 func (VPCCreateDefaultsSelectionUnrecognized) vpcCreateDefaultsSelectionVariant() {}
 
-// MarshalJSONTo encodes VPCCreateDefaultsSelection into JSON using its "type" discriminator.
+// MarshalJSONTo encodes VPCCreateDefaultsSelection into JSON using its "type"
+// discriminator.
 func (u VPCCreateDefaultsSelection) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value VPCCreateDefaultsSelection")
@@ -7451,7 +7777,8 @@ func (u VPCCreateDefaultsSelection) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes VPCCreateDefaultsSelection from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes VPCCreateDefaultsSelection from JSON using its
+// "type" discriminator.
 func (u *VPCCreateDefaultsSelection) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7482,7 +7809,8 @@ func (u *VPCCreateDefaultsSelection) UnmarshalJSONFrom(dec *jsontext.Decoder) er
 	return nil
 }
 
-// The `VpcFirewallRuleHostFilter` is used to filter traffic on the basis of its source or destination host.
+// The `VpcFirewallRuleHostFilter` is used to filter traffic on the basis of its
+// source or destination host.
 type VPCFirewallRuleHostFilter struct {
 	value vpcFirewallRuleHostFilterVariant
 }
@@ -7491,12 +7819,14 @@ type vpcFirewallRuleHostFilterVariant interface {
 	vpcFirewallRuleHostFilterVariant()
 }
 
-// NewVPCFirewallRuleHostFilter constructs a VPCFirewallRuleHostFilter wrapping a concrete variant value.
+// NewVPCFirewallRuleHostFilter constructs a VPCFirewallRuleHostFilter wrapping
+// a concrete variant value.
 func NewVPCFirewallRuleHostFilter(v vpcFirewallRuleHostFilterVariant) VPCFirewallRuleHostFilter {
 	return VPCFirewallRuleHostFilter{value: v}
 }
 
-// Value returns the concrete variant stored inside VPCFirewallRuleHostFilter for use in a type switch.
+// Value returns the concrete variant stored inside VPCFirewallRuleHostFilter
+// for use in a type switch.
 func (u VPCFirewallRuleHostFilter) Value() vpcFirewallRuleHostFilterVariant {
 	return u.value
 }
@@ -7541,7 +7871,8 @@ type VPCFirewallRuleHostFilterIPNet struct {
 
 func (VPCFirewallRuleHostFilterIPNet) vpcFirewallRuleHostFilterVariant() {}
 
-// VPCFirewallRuleHostFilterUnrecognized represents a VPCFirewallRuleHostFilter variant not known to this SDK version.
+// VPCFirewallRuleHostFilterUnrecognized represents a VPCFirewallRuleHostFilter
+// variant not known to this SDK version.
 type VPCFirewallRuleHostFilterUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -7549,7 +7880,8 @@ type VPCFirewallRuleHostFilterUnrecognized struct {
 
 func (VPCFirewallRuleHostFilterUnrecognized) vpcFirewallRuleHostFilterVariant() {}
 
-// MarshalJSONTo encodes VPCFirewallRuleHostFilter into JSON using its "type" discriminator.
+// MarshalJSONTo encodes VPCFirewallRuleHostFilter into JSON using its "type"
+// discriminator.
 func (u VPCFirewallRuleHostFilter) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleHostFilter")
@@ -7590,7 +7922,8 @@ func (u VPCFirewallRuleHostFilter) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes VPCFirewallRuleHostFilter from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes VPCFirewallRuleHostFilter from JSON using its
+// "type" discriminator.
 func (u *VPCFirewallRuleHostFilter) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7662,12 +7995,14 @@ type vpcFirewallRuleProtocolVariant interface {
 	vpcFirewallRuleProtocolVariant()
 }
 
-// NewVPCFirewallRuleProtocol constructs a VPCFirewallRuleProtocol wrapping a concrete variant value.
+// NewVPCFirewallRuleProtocol constructs a VPCFirewallRuleProtocol wrapping a
+// concrete variant value.
 func NewVPCFirewallRuleProtocol(v vpcFirewallRuleProtocolVariant) VPCFirewallRuleProtocol {
 	return VPCFirewallRuleProtocol{value: v}
 }
 
-// Value returns the concrete variant stored inside VPCFirewallRuleProtocol for use in a type switch.
+// Value returns the concrete variant stored inside VPCFirewallRuleProtocol for
+// use in a type switch.
 func (u VPCFirewallRuleProtocol) Value() vpcFirewallRuleProtocolVariant {
 	return u.value
 }
@@ -7697,7 +8032,8 @@ type VPCFirewallRuleProtocolIcmp6 struct {
 
 func (VPCFirewallRuleProtocolIcmp6) vpcFirewallRuleProtocolVariant() {}
 
-// VPCFirewallRuleProtocolUnrecognized represents a VPCFirewallRuleProtocol variant not known to this SDK version.
+// VPCFirewallRuleProtocolUnrecognized represents a VPCFirewallRuleProtocol
+// variant not known to this SDK version.
 type VPCFirewallRuleProtocolUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -7705,7 +8041,8 @@ type VPCFirewallRuleProtocolUnrecognized struct {
 
 func (VPCFirewallRuleProtocolUnrecognized) vpcFirewallRuleProtocolVariant() {}
 
-// MarshalJSONTo encodes VPCFirewallRuleProtocol into JSON using its "type" discriminator.
+// MarshalJSONTo encodes VPCFirewallRuleProtocol into JSON using its "type"
+// discriminator.
 func (u VPCFirewallRuleProtocol) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleProtocol")
@@ -7739,7 +8076,8 @@ func (u VPCFirewallRuleProtocol) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes VPCFirewallRuleProtocol from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes VPCFirewallRuleProtocol from JSON using its "type"
+// discriminator.
 func (u *VPCFirewallRuleProtocol) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7782,7 +8120,11 @@ func (u *VPCFirewallRuleProtocol) UnmarshalJSONFrom(dec *jsontext.Decoder) error
 	return nil
 }
 
-// A `VpcFirewallRuleTarget` is used to specify the set of instances to which a firewall rule applies. You can target instances directly by name, or specify a VPC, VPC subnet, IP, or IP subnet, which will apply the rule to traffic going to all matching instances. Targets are additive: the rule applies to instances matching ANY target.
+// A `VpcFirewallRuleTarget` is used to specify the set of instances to which a
+// firewall rule applies. You can target instances directly by name, or specify
+// a VPC, VPC subnet, IP, or IP subnet, which will apply the rule to traffic
+// going to all matching instances. Targets are additive: the rule applies to
+// instances matching ANY target.
 type VPCFirewallRuleTarget struct {
 	value vpcFirewallRuleTargetVariant
 }
@@ -7791,12 +8133,14 @@ type vpcFirewallRuleTargetVariant interface {
 	vpcFirewallRuleTargetVariant()
 }
 
-// NewVPCFirewallRuleTarget constructs a VPCFirewallRuleTarget wrapping a concrete variant value.
+// NewVPCFirewallRuleTarget constructs a VPCFirewallRuleTarget wrapping a
+// concrete variant value.
 func NewVPCFirewallRuleTarget(v vpcFirewallRuleTargetVariant) VPCFirewallRuleTarget {
 	return VPCFirewallRuleTarget{value: v}
 }
 
-// Value returns the concrete variant stored inside VPCFirewallRuleTarget for use in a type switch.
+// Value returns the concrete variant stored inside VPCFirewallRuleTarget for
+// use in a type switch.
 func (u VPCFirewallRuleTarget) Value() vpcFirewallRuleTargetVariant {
 	return u.value
 }
@@ -7841,7 +8185,8 @@ type VPCFirewallRuleTargetIPNet struct {
 
 func (VPCFirewallRuleTargetIPNet) vpcFirewallRuleTargetVariant() {}
 
-// VPCFirewallRuleTargetUnrecognized represents a VPCFirewallRuleTarget variant not known to this SDK version.
+// VPCFirewallRuleTargetUnrecognized represents a VPCFirewallRuleTarget variant
+// not known to this SDK version.
 type VPCFirewallRuleTargetUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -7849,7 +8194,8 @@ type VPCFirewallRuleTargetUnrecognized struct {
 
 func (VPCFirewallRuleTargetUnrecognized) vpcFirewallRuleTargetVariant() {}
 
-// MarshalJSONTo encodes VPCFirewallRuleTarget into JSON using its "type" discriminator.
+// MarshalJSONTo encodes VPCFirewallRuleTarget into JSON using its "type"
+// discriminator.
 func (u VPCFirewallRuleTarget) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value VPCFirewallRuleTarget")
@@ -7890,7 +8236,8 @@ func (u VPCFirewallRuleTarget) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes VPCFirewallRuleTarget from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes VPCFirewallRuleTarget from JSON using its "type"
+// discriminator.
 func (u *VPCFirewallRuleTarget) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -7962,12 +8309,14 @@ type wicketSSHAuthKindVariant interface {
 	wicketSSHAuthKindVariant()
 }
 
-// NewWicketSSHAuthKind constructs a WicketSSHAuthKind wrapping a concrete variant value.
+// NewWicketSSHAuthKind constructs a WicketSSHAuthKind wrapping a concrete
+// variant value.
 func NewWicketSSHAuthKind(v wicketSSHAuthKindVariant) WicketSSHAuthKind {
 	return WicketSSHAuthKind{value: v}
 }
 
-// Value returns the concrete variant stored inside WicketSSHAuthKind for use in a type switch.
+// Value returns the concrete variant stored inside WicketSSHAuthKind for use in
+// a type switch.
 func (u WicketSSHAuthKind) Value() wicketSSHAuthKindVariant {
 	return u.value
 }
@@ -7982,21 +8331,28 @@ type WicketSSHAuthKindUnauthenticated struct{}
 
 func (WicketSSHAuthKindUnauthenticated) wicketSSHAuthKindVariant() {}
 
-// `wicket` is only accessible to clients supplying one of the specified SSH keys
+// `wicket` is only accessible to clients supplying one of the specified SSH
+// keys
 type WicketSSHAuthKindPublicKeys struct {
-	// Whether to allow the built-in Oxide support keys shipped with the release to access `wicket`
+	// Whether to allow the built-in Oxide support keys shipped with the release to
+	// access `wicket`
 	//
-	// This setting only controls the support keys' access to `wicket`; even if this is false, the support keys can still be used for general support operations (support access is strictly more powerful than access to `wicket`; we recommend leaving this set to `true`).
+	// This setting only controls the support keys' access to `wicket`; even if
+	// this is false, the support keys can still be used for general support
+	// operations (support access is strictly more powerful than access to
+	// `wicket`; we recommend leaving this set to `true`).
 	AllowSupportKeys bool `json:"allow_support_keys"`
 	// Set of operator-specified keys allowed to access `wicket`
 	//
-	// This set may be empty. If it is empty and `allow_support_keys` is `false`, no SSH connections to `wicket` will succeed.
+	// This set may be empty. If it is empty and `allow_support_keys` is `false`,
+	// no SSH connections to `wicket` will succeed.
 	AuthorizedKeys []WicketSSHKey `json:"authorized_keys"`
 }
 
 func (WicketSSHAuthKindPublicKeys) wicketSSHAuthKindVariant() {}
 
-// WicketSSHAuthKindUnrecognized represents a WicketSSHAuthKind variant not known to this SDK version.
+// WicketSSHAuthKindUnrecognized represents a WicketSSHAuthKind variant not
+// known to this SDK version.
 type WicketSSHAuthKindUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -8004,7 +8360,8 @@ type WicketSSHAuthKindUnrecognized struct {
 
 func (WicketSSHAuthKindUnrecognized) wicketSSHAuthKindVariant() {}
 
-// MarshalJSONTo encodes WicketSSHAuthKind into JSON using its "type" discriminator.
+// MarshalJSONTo encodes WicketSSHAuthKind into JSON using its "type"
+// discriminator.
 func (u WicketSSHAuthKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthKind")
@@ -8029,7 +8386,8 @@ func (u WicketSSHAuthKind) MarshalJSONTo(enc *jsontext.Encoder) error {
 	}
 }
 
-// UnmarshalJSONFrom decodes WicketSSHAuthKind from JSON using its "type" discriminator.
+// UnmarshalJSONFrom decodes WicketSSHAuthKind from JSON using its "type"
+// discriminator.
 func (u *WicketSSHAuthKind) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -8069,12 +8427,14 @@ type wicketSSHAuthStatusSledLatestVariant interface {
 	wicketSSHAuthStatusSledLatestVariant()
 }
 
-// NewWicketSSHAuthStatusSledLatest constructs a WicketSSHAuthStatusSledLatest wrapping a concrete variant value.
+// NewWicketSSHAuthStatusSledLatest constructs a WicketSSHAuthStatusSledLatest
+// wrapping a concrete variant value.
 func NewWicketSSHAuthStatusSledLatest(v wicketSSHAuthStatusSledLatestVariant) WicketSSHAuthStatusSledLatest {
 	return WicketSSHAuthStatusSledLatest{value: v}
 }
 
-// Value returns the concrete variant stored inside WicketSSHAuthStatusSledLatest for use in a type switch.
+// Value returns the concrete variant stored inside
+// WicketSSHAuthStatusSledLatest for use in a type switch.
 func (u WicketSSHAuthStatusSledLatest) Value() wicketSSHAuthStatusSledLatestVariant {
 	return u.value
 }
@@ -8093,7 +8453,10 @@ func (WicketSSHAuthStatusSledLatestUnknown) wicketSSHAuthStatusSledLatestVariant
 type WicketSSHAuthStatusSledLatestKnown struct {
 	// The generation that this sled has written to its internal storage
 	//
-	// This generation will be applied to `wicket` if this sled were to reboot while attached to a switch. It may be behind the `configured_generation` of this sled if the control plane has not yet distributed the configured generation.
+	// This generation will be applied to `wicket` if this sled were to reboot
+	// while attached to a switch. It may be behind the `configured_generation` of
+	// this sled if the control plane has not yet distributed the configured
+	// generation.
 	//
 	// If not present, this sled has not yet persisted any configuration.
 	PersistedGeneration *uint64 `json:"persisted_generation,omitzero"`
@@ -8103,7 +8466,8 @@ type WicketSSHAuthStatusSledLatestKnown struct {
 
 func (WicketSSHAuthStatusSledLatestKnown) wicketSSHAuthStatusSledLatestVariant() {}
 
-// WicketSSHAuthStatusSledLatestUnrecognized represents a WicketSSHAuthStatusSledLatest variant not known to this SDK version.
+// WicketSSHAuthStatusSledLatestUnrecognized represents a
+// WicketSSHAuthStatusSledLatest variant not known to this SDK version.
 type WicketSSHAuthStatusSledLatestUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -8111,7 +8475,8 @@ type WicketSSHAuthStatusSledLatestUnrecognized struct {
 
 func (WicketSSHAuthStatusSledLatestUnrecognized) wicketSSHAuthStatusSledLatestVariant() {}
 
-// MarshalJSONTo encodes WicketSSHAuthStatusSledLatest into JSON using its "status" discriminator.
+// MarshalJSONTo encodes WicketSSHAuthStatusSledLatest into JSON using its
+// "status" discriminator.
 func (u WicketSSHAuthStatusSledLatest) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthStatusSledLatest")
@@ -8136,7 +8501,8 @@ func (u WicketSSHAuthStatusSledLatest) MarshalJSONTo(enc *jsontext.Encoder) erro
 	}
 }
 
-// UnmarshalJSONFrom decodes WicketSSHAuthStatusSledLatest from JSON using its "status" discriminator.
+// UnmarshalJSONFrom decodes WicketSSHAuthStatusSledLatest from JSON using its
+// "status" discriminator.
 func (u *WicketSSHAuthStatusSledLatest) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {
@@ -8176,12 +8542,14 @@ type wicketSSHAuthSwitchZoneStatusVariant interface {
 	wicketSSHAuthSwitchZoneStatusVariant()
 }
 
-// NewWicketSSHAuthSwitchZoneStatus constructs a WicketSSHAuthSwitchZoneStatus wrapping a concrete variant value.
+// NewWicketSSHAuthSwitchZoneStatus constructs a WicketSSHAuthSwitchZoneStatus
+// wrapping a concrete variant value.
 func NewWicketSSHAuthSwitchZoneStatus(v wicketSSHAuthSwitchZoneStatusVariant) WicketSSHAuthSwitchZoneStatus {
 	return WicketSSHAuthSwitchZoneStatus{value: v}
 }
 
-// Value returns the concrete variant stored inside WicketSSHAuthSwitchZoneStatus for use in a type switch.
+// Value returns the concrete variant stored inside
+// WicketSSHAuthSwitchZoneStatus for use in a type switch.
 func (u WicketSSHAuthSwitchZoneStatus) Value() wicketSSHAuthSwitchZoneStatusVariant {
 	return u.value
 }
@@ -8200,15 +8568,19 @@ func (WicketSSHAuthSwitchZoneStatusNoSwitchZone) wicketSSHAuthSwitchZoneStatusVa
 type WicketSSHAuthSwitchZoneStatusSwitchZone struct {
 	// The current auth generation setting in effect in this sled's switch zone
 	//
-	// This generation may be behind the `persisted_generation` generation of this sled if the sled started the switch zone with an older generation and has not yet successfully reconfigured it with the newer generation.
+	// This generation may be behind the `persisted_generation` generation of this
+	// sled if the sled started the switch zone with an older generation and has
+	// not yet successfully reconfigured it with the newer generation.
 	EffectiveGeneration uint64 `json:"effective_generation"`
-	// If the most recent attempt to apply a new generation failed, contains the error
+	// If the most recent attempt to apply a new generation failed, contains the
+	// error
 	LastError *string `json:"last_error,omitzero"`
 }
 
 func (WicketSSHAuthSwitchZoneStatusSwitchZone) wicketSSHAuthSwitchZoneStatusVariant() {}
 
-// WicketSSHAuthSwitchZoneStatusUnrecognized represents a WicketSSHAuthSwitchZoneStatus variant not known to this SDK version.
+// WicketSSHAuthSwitchZoneStatusUnrecognized represents a
+// WicketSSHAuthSwitchZoneStatus variant not known to this SDK version.
 type WicketSSHAuthSwitchZoneStatusUnrecognized struct {
 	Discriminator string
 	Raw           jsontext.Value
@@ -8216,7 +8588,8 @@ type WicketSSHAuthSwitchZoneStatusUnrecognized struct {
 
 func (WicketSSHAuthSwitchZoneStatusUnrecognized) wicketSSHAuthSwitchZoneStatusVariant() {}
 
-// MarshalJSONTo encodes WicketSSHAuthSwitchZoneStatus into JSON using its "status" discriminator.
+// MarshalJSONTo encodes WicketSSHAuthSwitchZoneStatus into JSON using its
+// "status" discriminator.
 func (u WicketSSHAuthSwitchZoneStatus) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if u.value == nil {
 		return fmt.Errorf("oxide: cannot marshal zero-value WicketSSHAuthSwitchZoneStatus")
@@ -8241,7 +8614,8 @@ func (u WicketSSHAuthSwitchZoneStatus) MarshalJSONTo(enc *jsontext.Encoder) erro
 	}
 }
 
-// UnmarshalJSONFrom decodes WicketSSHAuthSwitchZoneStatus from JSON using its "status" discriminator.
+// UnmarshalJSONFrom decodes WicketSSHAuthSwitchZoneStatus from JSON using its
+// "status" discriminator.
 func (u *WicketSSHAuthSwitchZoneStatus) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	raw, err := dec.ReadValue()
 	if err != nil {

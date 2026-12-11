@@ -4,25 +4,28 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemSupportBundlesService provides access to the "system/support-bundles" Oxide API endpoints.
+// SystemSupportBundlesService provides access to the "system/support-bundles"
+// Oxide API endpoints.
 type SystemSupportBundlesService struct {
 	client *Client
 }
 
-// SupportBundleCreateParams holds query, header, and body parameters for SystemSupportBundlesService.Create.
+// SupportBundleCreateParams holds query, header, and body parameters for
+// SystemSupportBundlesService.Create.
 type SupportBundleCreateParams struct {
 	Body types.SupportBundleCreate
 }
 
-// Create: Create support bundle
+// Create creates support bundle.
 func (s *SystemSupportBundlesService) Create(ctx context.Context, params SupportBundleCreateParams) (*types.SupportBundleInfo, error) {
 	reqPath := "/v1/system/support-bundles"
 	var query url.Values
@@ -34,9 +37,10 @@ func (s *SystemSupportBundlesService) Create(ctx context.Context, params Support
 	return &out, nil
 }
 
-// Delete: Delete support bundle
+// Delete deletes support bundle.
 //
-// May also be used to cancel a support bundle which is currently being collected, or to remove metadata for a support bundle that has failed.
+// May also be used to cancel a support bundle which is currently being
+// collected, or to remove metadata for a support bundle that has failed.
 func (s *SystemSupportBundlesService) Delete(ctx context.Context, bundleID uuid.UUID) error {
 	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String())
 	var query url.Values
@@ -44,15 +48,17 @@ func (s *SystemSupportBundlesService) Delete(ctx context.Context, bundleID uuid.
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// SupportBundleDownloadParams holds query, header, and body parameters for SystemSupportBundlesService.Download.
+// SupportBundleDownloadParams holds query, header, and body parameters for
+// SystemSupportBundlesService.Download.
 type SupportBundleDownloadParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
-	// See: <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
+	// See:
+	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
 	Range *string
 }
 
-// Download: Download support bundle contents
+// Download downloads support bundle contents.
 func (s *SystemSupportBundlesService) Download(ctx context.Context, bundleID uuid.UUID, params SupportBundleDownloadParams) (*RawResponse, error) {
 	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/download"
 	var query url.Values
@@ -63,15 +69,17 @@ func (s *SystemSupportBundlesService) Download(ctx context.Context, bundleID uui
 	return s.client.doRaw(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers})
 }
 
-// SupportBundleDownloadFileParams holds query, header, and body parameters for SystemSupportBundlesService.DownloadFile.
+// SupportBundleDownloadFileParams holds query, header, and body parameters for
+// SystemSupportBundlesService.DownloadFile.
 type SupportBundleDownloadFileParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
-	// See: <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
+	// See:
+	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
 	Range *string
 }
 
-// DownloadFile: Download file from support bundle
+// DownloadFile downloads file from support bundle.
 func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, bundleID uuid.UUID, file string, params SupportBundleDownloadFileParams) (*RawResponse, error) {
 	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/download/" + url.PathEscape(file)
 	var query url.Values
@@ -82,15 +90,17 @@ func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, bundleID
 	return s.client.doRaw(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers})
 }
 
-// SupportBundleHeadParams holds query, header, and body parameters for SystemSupportBundlesService.Head.
+// SupportBundleHeadParams holds query, header, and body parameters for
+// SystemSupportBundlesService.Head.
 type SupportBundleHeadParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
-	// See: <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
+	// See:
+	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
 	Range *string
 }
 
-// Head: Download support bundle metadata
+// Head downloads support bundle metadata.
 func (s *SystemSupportBundlesService) Head(ctx context.Context, bundleID uuid.UUID, params SupportBundleHeadParams) (*RawResponse, error) {
 	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/download"
 	var query url.Values
@@ -101,15 +111,17 @@ func (s *SystemSupportBundlesService) Head(ctx context.Context, bundleID uuid.UU
 	return s.client.doRaw(ctx, requestSpec{method: http.MethodHead, path: reqPath, query: query, headers: headers})
 }
 
-// SupportBundleHeadFileParams holds query, header, and body parameters for SystemSupportBundlesService.HeadFile.
+// SupportBundleHeadFileParams holds query, header, and body parameters for
+// SystemSupportBundlesService.HeadFile.
 type SupportBundleHeadFileParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
-	// See: <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
+	// See:
+	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
 	Range *string
 }
 
-// HeadFile: Download metadata of file in support bundle
+// HeadFile downloads metadata of file in support bundle.
 func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, bundleID uuid.UUID, file string, params SupportBundleHeadFileParams) (*RawResponse, error) {
 	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/download/" + url.PathEscape(file)
 	var query url.Values
@@ -120,15 +132,17 @@ func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, bundleID uui
 	return s.client.doRaw(ctx, requestSpec{method: http.MethodHead, path: reqPath, query: query, headers: headers})
 }
 
-// SupportBundleIndexParams holds query, header, and body parameters for SystemSupportBundlesService.Index.
+// SupportBundleIndexParams holds query, header, and body parameters for
+// SystemSupportBundlesService.Index.
 type SupportBundleIndexParams struct {
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
-	// See: <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
+	// See:
+	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
 	Range *string
 }
 
-// Index: Download support bundle index
+// Index downloads support bundle index.
 func (s *SystemSupportBundlesService) Index(ctx context.Context, bundleID uuid.UUID, params SupportBundleIndexParams) (*RawResponse, error) {
 	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String()) + "/index"
 	var query url.Values
@@ -139,7 +153,8 @@ func (s *SystemSupportBundlesService) Index(ctx context.Context, bundleID uuid.U
 	return s.client.doRaw(ctx, requestSpec{method: http.MethodGet, path: reqPath, query: query, headers: headers})
 }
 
-// SupportBundleListParams holds query, header, and body parameters for SystemSupportBundlesService.List.
+// SupportBundleListParams holds query, header, and body parameters for
+// SystemSupportBundlesService.List.
 type SupportBundleListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -148,7 +163,7 @@ type SupportBundleListParams struct {
 	SortBy    *types.TimeAndIDSortMode
 }
 
-// List: List all support bundles
+// List lists all support bundles.
 func (s *SystemSupportBundlesService) List(ctx context.Context, params SupportBundleListParams) (*Page[types.SupportBundleInfo], error) {
 	reqPath := "/v1/system/support-bundles"
 	query := make(url.Values)
@@ -180,12 +195,13 @@ func (s *SystemSupportBundlesService) ListAll(ctx context.Context, params Suppor
 	})
 }
 
-// SupportBundleUpdateParams holds query, header, and body parameters for SystemSupportBundlesService.Update.
+// SupportBundleUpdateParams holds query, header, and body parameters for
+// SystemSupportBundlesService.Update.
 type SupportBundleUpdateParams struct {
 	Body types.SupportBundleUpdate
 }
 
-// Update: Update support bundle
+// Update updates support bundle.
 func (s *SystemSupportBundlesService) Update(ctx context.Context, bundleID uuid.UUID, params SupportBundleUpdateParams) (*types.SupportBundleInfo, error) {
 	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String())
 	var query url.Values
@@ -197,7 +213,7 @@ func (s *SystemSupportBundlesService) Update(ctx context.Context, bundleID uuid.
 	return &out, nil
 }
 
-// View: View support bundle
+// View views support bundle.
 func (s *SystemSupportBundlesService) View(ctx context.Context, bundleID uuid.UUID) (*types.SupportBundleInfo, error) {
 	reqPath := "/v1/system/support-bundles/" + url.PathEscape((bundleID).String())
 	var query url.Values

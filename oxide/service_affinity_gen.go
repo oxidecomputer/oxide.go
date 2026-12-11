@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // AffinityService provides access to the "affinity" Oxide API endpoints.
@@ -16,14 +17,15 @@ type AffinityService struct {
 	client *Client
 }
 
-// AntiAffinityGroupCreateParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupCreate.
+// AntiAffinityGroupCreateParams holds query, header, and body parameters for
+// AffinityService.AntiAffinityGroupCreate.
 type AntiAffinityGroupCreateParams struct {
 	// Name or ID of the project
 	Project types.NameOrID
 	Body    types.AntiAffinityGroupCreate
 }
 
-// AntiAffinityGroupCreate: Create anti-affinity group
+// AntiAffinityGroupCreate creates anti-affinity group.
 func (s *AffinityService) AntiAffinityGroupCreate(ctx context.Context, params AntiAffinityGroupCreateParams) (*types.AntiAffinityGroup, error) {
 	reqPath := "/v1/anti-affinity-groups"
 	query := make(url.Values)
@@ -36,13 +38,14 @@ func (s *AffinityService) AntiAffinityGroupCreate(ctx context.Context, params An
 	return &out, nil
 }
 
-// AntiAffinityGroupDeleteParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupDelete.
+// AntiAffinityGroupDeleteParams holds query, header, and body parameters for
+// AffinityService.AntiAffinityGroupDelete.
 type AntiAffinityGroupDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AntiAffinityGroupDelete: Delete anti-affinity group
+// AntiAffinityGroupDelete deletes anti-affinity group.
 func (s *AffinityService) AntiAffinityGroupDelete(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupDeleteParams) error {
 	reqPath := "/v1/anti-affinity-groups/" + url.PathEscape(formatValue(antiAffinityGroup))
 	query := make(url.Values)
@@ -53,7 +56,8 @@ func (s *AffinityService) AntiAffinityGroupDelete(ctx context.Context, antiAffin
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// AntiAffinityGroupListParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupList.
+// AntiAffinityGroupListParams holds query, header, and body parameters for
+// AffinityService.AntiAffinityGroupList.
 type AntiAffinityGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -64,7 +68,7 @@ type AntiAffinityGroupListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// AntiAffinityGroupList: List anti-affinity groups
+// AntiAffinityGroupList lists anti-affinity groups.
 func (s *AffinityService) AntiAffinityGroupList(ctx context.Context, params AntiAffinityGroupListParams) (*Page[types.AntiAffinityGroup], error) {
 	reqPath := "/v1/anti-affinity-groups"
 	query := make(url.Values)
@@ -88,7 +92,8 @@ func (s *AffinityService) AntiAffinityGroupList(ctx context.Context, params Anti
 	return &out, nil
 }
 
-// AntiAffinityGroupListAll returns an iterator over all pages of AntiAffinityGroupList.
+// AntiAffinityGroupListAll returns an iterator over all pages of
+// AntiAffinityGroupList.
 func (s *AffinityService) AntiAffinityGroupListAll(ctx context.Context, params AntiAffinityGroupListParams) iter.Seq2[types.AntiAffinityGroup, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroup], error) {
 		p := params
@@ -99,13 +104,14 @@ func (s *AffinityService) AntiAffinityGroupListAll(ctx context.Context, params A
 	})
 }
 
-// AntiAffinityGroupMemberInstanceAddParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupMemberInstanceAdd.
+// AntiAffinityGroupMemberInstanceAddParams holds query, header, and body
+// parameters for AffinityService.AntiAffinityGroupMemberInstanceAdd.
 type AntiAffinityGroupMemberInstanceAddParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AntiAffinityGroupMemberInstanceAdd: Add member to anti-affinity group
+// AntiAffinityGroupMemberInstanceAdd adds member to anti-affinity group.
 func (s *AffinityService) AntiAffinityGroupMemberInstanceAdd(ctx context.Context, antiAffinityGroup types.NameOrID, instance types.NameOrID, params AntiAffinityGroupMemberInstanceAddParams) (*types.AntiAffinityGroupMember, error) {
 	reqPath := "/v1/anti-affinity-groups/" + url.PathEscape(formatValue(antiAffinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)
@@ -120,13 +126,15 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceAdd(ctx context.Context
 	return &out, nil
 }
 
-// AntiAffinityGroupMemberInstanceDeleteParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupMemberInstanceDelete.
+// AntiAffinityGroupMemberInstanceDeleteParams holds query, header, and body
+// parameters for AffinityService.AntiAffinityGroupMemberInstanceDelete.
 type AntiAffinityGroupMemberInstanceDeleteParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AntiAffinityGroupMemberInstanceDelete: Remove member from anti-affinity group
+// AntiAffinityGroupMemberInstanceDelete removes member from anti-affinity
+// group.
 func (s *AffinityService) AntiAffinityGroupMemberInstanceDelete(ctx context.Context, antiAffinityGroup types.NameOrID, instance types.NameOrID, params AntiAffinityGroupMemberInstanceDeleteParams) error {
 	reqPath := "/v1/anti-affinity-groups/" + url.PathEscape(formatValue(antiAffinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)
@@ -137,13 +145,14 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceDelete(ctx context.Cont
 	return s.client.doEmpty(ctx, requestSpec{method: http.MethodDelete, path: reqPath, query: query, headers: headers})
 }
 
-// AntiAffinityGroupMemberInstanceViewParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupMemberInstanceView.
+// AntiAffinityGroupMemberInstanceViewParams holds query, header, and body
+// parameters for AffinityService.AntiAffinityGroupMemberInstanceView.
 type AntiAffinityGroupMemberInstanceViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AntiAffinityGroupMemberInstanceView: Fetch anti-affinity group member
+// AntiAffinityGroupMemberInstanceView fetches anti-affinity group member.
 func (s *AffinityService) AntiAffinityGroupMemberInstanceView(ctx context.Context, antiAffinityGroup types.NameOrID, instance types.NameOrID, params AntiAffinityGroupMemberInstanceViewParams) (*types.AntiAffinityGroupMember, error) {
 	reqPath := "/v1/anti-affinity-groups/" + url.PathEscape(formatValue(antiAffinityGroup)) + "/members/instance/" + url.PathEscape(formatValue(instance))
 	query := make(url.Values)
@@ -158,7 +167,8 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceView(ctx context.Contex
 	return &out, nil
 }
 
-// AntiAffinityGroupMemberListParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupMemberList.
+// AntiAffinityGroupMemberListParams holds query, header, and body parameters
+// for AffinityService.AntiAffinityGroupMemberList.
 type AntiAffinityGroupMemberListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -169,7 +179,7 @@ type AntiAffinityGroupMemberListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
-// AntiAffinityGroupMemberList: List anti-affinity group members
+// AntiAffinityGroupMemberList lists anti-affinity group members.
 func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupMemberListParams) (*Page[types.AntiAffinityGroupMember], error) {
 	reqPath := "/v1/anti-affinity-groups/" + url.PathEscape(formatValue(antiAffinityGroup)) + "/members"
 	query := make(url.Values)
@@ -193,7 +203,8 @@ func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, antiA
 	return &out, nil
 }
 
-// AntiAffinityGroupMemberListAll returns an iterator over all pages of AntiAffinityGroupMemberList.
+// AntiAffinityGroupMemberListAll returns an iterator over all pages of
+// AntiAffinityGroupMemberList.
 func (s *AffinityService) AntiAffinityGroupMemberListAll(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupMemberListParams) iter.Seq2[types.AntiAffinityGroupMember, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroupMember], error) {
 		p := params
@@ -204,14 +215,15 @@ func (s *AffinityService) AntiAffinityGroupMemberListAll(ctx context.Context, an
 	})
 }
 
-// AntiAffinityGroupUpdateParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupUpdate.
+// AntiAffinityGroupUpdateParams holds query, header, and body parameters for
+// AffinityService.AntiAffinityGroupUpdate.
 type AntiAffinityGroupUpdateParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.AntiAffinityGroupUpdate
 }
 
-// AntiAffinityGroupUpdate: Update anti-affinity group
+// AntiAffinityGroupUpdate updates anti-affinity group.
 func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupUpdateParams) (*types.AntiAffinityGroup, error) {
 	reqPath := "/v1/anti-affinity-groups/" + url.PathEscape(formatValue(antiAffinityGroup))
 	query := make(url.Values)
@@ -226,13 +238,14 @@ func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, antiAffin
 	return &out, nil
 }
 
-// AntiAffinityGroupViewParams holds query, header, and body parameters for AffinityService.AntiAffinityGroupView.
+// AntiAffinityGroupViewParams holds query, header, and body parameters for
+// AffinityService.AntiAffinityGroupView.
 type AntiAffinityGroupViewParams struct {
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AntiAffinityGroupView: Fetch anti-affinity group
+// AntiAffinityGroupView fetches anti-affinity group.
 func (s *AffinityService) AntiAffinityGroupView(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupViewParams) (*types.AntiAffinityGroup, error) {
 	reqPath := "/v1/anti-affinity-groups/" + url.PathEscape(formatValue(antiAffinityGroup))
 	query := make(url.Values)

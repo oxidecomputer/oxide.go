@@ -4,31 +4,38 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
 	"uuid"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
-// SystemProblemsService provides access to the "system/problems" Oxide API endpoints.
+// SystemProblemsService provides access to the "system/problems" Oxide API
+// endpoints.
 type SystemProblemsService struct {
 	client *Client
 }
 
-// ProblemAlertListParams holds query, header, and body parameters for SystemProblemsService.AlertList.
+// ProblemAlertListParams holds query, header, and body parameters for
+// SystemProblemsService.AlertList.
 type ProblemAlertListParams struct {
 	// Optional alert class or glob pattern used to filter alerts.
 	//
-	// If this is included, only alerts with the specified class or matching the glob pattern (as appropriate) will be returned. Otherwise, alerts of all classes will be returned.
+	// If this is included, only alerts with the specified class or matching the
+	// glob pattern (as appropriate) will be returned. Otherwise, alerts of all
+	// classes will be returned.
 	//
-	// See the guide-level documentation on alerts for details on alert classes and alert class glob patterns.
+	// See the guide-level documentation on alerts for details on alert classes and
+	// alert class glob patterns.
 	AlertClass *types.AlertSubscription
 	// Inclusive upper bound on the alert creation time
 	//
-	// If this is included, only alerts created at or before this time will be returned.
+	// If this is included, only alerts created at or before this time will be
+	// returned.
 	EndTime *time.Time
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -37,13 +44,15 @@ type ProblemAlertListParams struct {
 	SortBy    *types.TimeAndIDSortMode
 	// Inclusive lower bound on the alert creation time.
 	//
-	// If this is included, only alerts created at or after this time will be returned.
+	// If this is included, only alerts created at or after this time will be
+	// returned.
 	StartTime *time.Time
 }
 
-// AlertList: List alerts for problem
+// AlertList lists alerts for problem.
 //
-// Lists alerts associated with the requested problem. Alerts may be filtered by alert class or alert class glob and by an inclusive creation time range.
+// Lists alerts associated with the requested problem. Alerts may be filtered by
+// alert class or alert class glob and by an inclusive creation time range.
 func (s *SystemProblemsService) AlertList(ctx context.Context, problemID uuid.UUID, params ProblemAlertListParams) (*Page[types.Alert], error) {
 	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/alerts"
 	query := make(url.Values)
@@ -84,20 +93,23 @@ func (s *SystemProblemsService) AlertListAll(ctx context.Context, problemID uuid
 	})
 }
 
-// ProblemCausesListParams holds query, header, and body parameters for SystemProblemsService.CausesList.
+// ProblemCausesListParams holds query, header, and body parameters for
+// SystemProblemsService.CausesList.
 type ProblemCausesListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
 	SortBy    *types.IDSortMode
-	// If this is included, only problems in the specified state will be returned. Otherwise, problems in all states will be returned.
+	// If this is included, only problems in the specified state will be returned.
+	// Otherwise, problems in all states will be returned.
 	State *types.ProblemState
 }
 
-// CausesList: List causes of problem
+// CausesList lists causes of problem.
 //
-// Returns any other problems which are the causes of the specified problem. If the specified problem has no causes, this list may be empty.
+// Returns any other problems which are the causes of the specified problem. If
+// the specified problem has no causes, this list may be empty.
 func (s *SystemProblemsService) CausesList(ctx context.Context, problemID uuid.UUID, params ProblemCausesListParams) (*Page[types.RelatedProblem], error) {
 	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/causes"
 	query := make(url.Values)
@@ -132,20 +144,24 @@ func (s *SystemProblemsService) CausesListAll(ctx context.Context, problemID uui
 	})
 }
 
-// ProblemConsequencesListParams holds query, header, and body parameters for SystemProblemsService.ConsequencesList.
+// ProblemConsequencesListParams holds query, header, and body parameters for
+// SystemProblemsService.ConsequencesList.
 type ProblemConsequencesListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
 	SortBy    *types.IDSortMode
-	// If this is included, only problems in the specified state will be returned. Otherwise, problems in all states will be returned.
+	// If this is included, only problems in the specified state will be returned.
+	// Otherwise, problems in all states will be returned.
 	State *types.ProblemState
 }
 
-// ConsequencesList: List consequences of problem
+// ConsequencesList lists consequences of problem.
 //
-// Returns any other problems which are caused by the specified problem. If no other problem is caused by the specified problem, then this list may be empty.
+// Returns any other problems which are caused by the specified problem. If no
+// other problem is caused by the specified problem, then this list may be
+// empty.
 func (s *SystemProblemsService) ConsequencesList(ctx context.Context, problemID uuid.UUID, params ProblemConsequencesListParams) (*Page[types.RelatedProblem], error) {
 	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/consequences"
 	query := make(url.Values)
@@ -180,18 +196,20 @@ func (s *SystemProblemsService) ConsequencesListAll(ctx context.Context, problem
 	})
 }
 
-// ProblemImpactListParams holds query, header, and body parameters for SystemProblemsService.ImpactList.
+// ProblemImpactListParams holds query, header, and body parameters for
+// SystemProblemsService.ImpactList.
 type ProblemImpactListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
 	SortBy    *types.IDSortMode
-	// If this is included, only impacts in the specified state will be returned. Otherwise, all impacts will be returned.
+	// If this is included, only impacts in the specified state will be returned.
+	// Otherwise, all impacts will be returned.
 	State *types.ImpactState
 }
 
-// ImpactList: List resources impacted by problem
+// ImpactList lists resources impacted by problem.
 func (s *SystemProblemsService) ImpactList(ctx context.Context, problemID uuid.UUID, params ProblemImpactListParams) (*Page[types.ProblemImpact], error) {
 	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/impacts"
 	query := make(url.Values)
@@ -226,20 +244,23 @@ func (s *SystemProblemsService) ImpactListAll(ctx context.Context, problemID uui
 	})
 }
 
-// ProblemListParams holds query, header, and body parameters for SystemProblemsService.List.
+// ProblemListParams holds query, header, and body parameters for
+// SystemProblemsService.List.
 type ProblemListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
 	SortBy    *types.TimeAndIDSortMode
-	// If this is included, only problems in the specified state will be returned. Otherwise, problems in all states will be returned.
+	// If this is included, only problems in the specified state will be returned.
+	// Otherwise, problems in all states will be returned.
 	State *types.ProblemState
 }
 
-// List: List problems
+// List lists problems.
 //
-// Problems are sorted by the time at which they were detected, and may be filtered by state.
+// Problems are sorted by the time at which they were detected, and may be
+// filtered by state.
 func (s *SystemProblemsService) List(ctx context.Context, params ProblemListParams) (*Page[types.Problem], error) {
 	reqPath := "/v1/system/problems"
 	query := make(url.Values)
@@ -274,7 +295,8 @@ func (s *SystemProblemsService) ListAll(ctx context.Context, params ProblemListP
 	})
 }
 
-// ProblemSupportBundlesListParams holds query, header, and body parameters for SystemProblemsService.SupportBundlesList.
+// ProblemSupportBundlesListParams holds query, header, and body parameters for
+// SystemProblemsService.SupportBundlesList.
 type ProblemSupportBundlesListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
@@ -283,7 +305,7 @@ type ProblemSupportBundlesListParams struct {
 	SortBy    *types.TimeAndIDSortMode
 }
 
-// SupportBundlesList: List support bundles attached to problem
+// SupportBundlesList lists support bundles attached to problem.
 func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, problemID uuid.UUID, params ProblemSupportBundlesListParams) (*Page[types.SupportBundleInfo], error) {
 	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String()) + "/support-bundles"
 	query := make(url.Values)
@@ -304,7 +326,8 @@ func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, problemI
 	return &out, nil
 }
 
-// SupportBundlesListAll returns an iterator over all pages of SupportBundlesList.
+// SupportBundlesListAll returns an iterator over all pages of
+// SupportBundlesList.
 func (s *SystemProblemsService) SupportBundlesListAll(ctx context.Context, problemID uuid.UUID, params ProblemSupportBundlesListParams) iter.Seq2[types.SupportBundleInfo, error] {
 	return paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[types.SupportBundleInfo], error) {
 		p := params
@@ -315,7 +338,7 @@ func (s *SystemProblemsService) SupportBundlesListAll(ctx context.Context, probl
 	})
 }
 
-// View: Fetch problem
+// View fetches problem.
 func (s *SystemProblemsService) View(ctx context.Context, problemID uuid.UUID) (*types.Problem, error) {
 	reqPath := "/v1/system/problems/" + url.PathEscape((problemID).String())
 	var query url.Values

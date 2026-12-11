@@ -23,7 +23,7 @@ func (g *generator) emitClientServices() (GeneratedFile, error) {
 	imps := newImportSet()
 
 	// Embedded field group on Client so hand-written client.go stays clean.
-	buf.WriteString("// clientServices holds the generated top-level API service fields embedded in Client.\n")
+	writeDoc(&buf, "", "clientServices holds the generated top-level API service fields embedded in Client.")
 	buf.WriteString("type clientServices struct {\n")
 	for _, svc := range g.spec.Services {
 		fmt.Fprintf(&buf, "\t%s *%s\n", svc.FieldName, svc.GoTypeName)
@@ -51,7 +51,7 @@ func (g *generator) emitParentServiceStructs(buf *bytes.Buffer, svc *ir.Service)
 	}
 	// If a parent service has subservices (like SystemService), define its struct here.
 	// If it also had direct operations, they would attach to the same struct.
-	fmt.Fprintf(buf, "// %s groups nested %s API services.\n", svc.GoTypeName, svc.Segment)
+	writeDoc(buf, "", fmt.Sprintf("%s groups nested %s API services.", svc.GoTypeName, svc.Segment))
 	fmt.Fprintf(buf, "type %s struct {\n", svc.GoTypeName)
 	if len(svc.Operations) > 0 {
 		buf.WriteString("\tclient *Client\n")

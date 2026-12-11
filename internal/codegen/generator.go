@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/oxidecomputer/oxide.go/internal/config"
 	"github.com/oxidecomputer/oxide.go/internal/ir"
@@ -176,12 +177,24 @@ func (g *generator) formatPackageFile(pkgName, name string, imports *importSet, 
 
 	imps := imports.sorted()
 	if len(imps) > 0 {
+		// Group standard library imports before other modules, as goimports does.
+		isStd := func(imp importSpec) bool {
+			first, _, _ := strings.Cut(imp.path, "/")
+			return !strings.Contains(first, ".")
+		}
+		std := slices.DeleteFunc(slices.Clone(imps), func(imp importSpec) bool { return !isStd(imp) })
+		other := slices.DeleteFunc(imps, isStd)
 		buf.WriteString("import (\n")
-		for _, imp := range imps {
-			if imp.alias != "" {
-				fmt.Fprintf(&buf, "\t%s %q\n", imp.alias, imp.path)
-			} else {
-				fmt.Fprintf(&buf, "\t%q\n", imp.path)
+		for i, group := range [][]importSpec{std, other} {
+			if i > 0 && len(std) > 0 && len(group) > 0 {
+				buf.WriteString("\n")
+			}
+			for _, imp := range group {
+				if imp.alias != "" {
+					fmt.Fprintf(&buf, "\t%s %q\n", imp.alias, imp.path)
+				} else {
+					fmt.Fprintf(&buf, "\t%q\n", imp.path)
+				}
 			}
 		}
 		buf.WriteString(")\n\n")
@@ -308,12 +321,42 @@ func writeDoc(buf *bytes.Buffer, indent, text string) {
 	if text == "" {
 		return
 	}
+	prefix := indent + "// "
+	width := docWidth - utf8.RuneCountInString(prefix)
 	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimRight(line, " \t\r")
 		if line == "" {
 			buf.WriteString(indent + "//\n")
-		} else {
-			buf.WriteString(indent + "// " + line + "\n")
+			continue
+		}
+		for _, wrapped := range wrapLine(line, width) {
+			buf.WriteString(prefix + wrapped + "\n")
 		}
 	}
+}
+
+// docWidth is the maximum width of a generated doc comment line, counting
+// indentation tabs as one character. Words longer than the width, such as
+// URLs, stay on one line.
+const docWidth = 80
+
+// wrapLine splits line into lines of at most width characters at spaces.
+// Indented lines are code blocks in Go doc comments, so they stay as is.
+func wrapLine(line string, width int) []string {
+	if strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t") {
+		return []string{line}
+	}
+	var lines []string
+	var cur string
+	for _, word := range strings.Fields(line) {
+		if cur != "" && utf8.RuneCountInString(cur)+1+utf8.RuneCountInString(word) > width {
+			lines = append(lines, cur)
+			cur = ""
+		}
+		if cur != "" {
+			cur += " "
+		}
+		cur += word
+	}
+	return append(lines, cur)
 }

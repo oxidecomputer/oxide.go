@@ -4,11 +4,12 @@ package oxide
 
 import (
 	"context"
-	"github.com/oxidecomputer/oxide.go/oxide/types"
 	"iter"
 	"net/http"
 	"net/url"
 	"strconv"
+
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 // IPPoolsService provides access to the "ip-pools" Oxide API endpoints.
@@ -16,7 +17,8 @@ type IPPoolsService struct {
 	client *Client
 }
 
-// IPPoolListParams holds query, header, and body parameters for IPPoolsService.List.
+// IPPoolListParams holds query, header, and body parameters for
+// IPPoolsService.List.
 type IPPoolListParams struct {
 	IPVersion *types.IPVersion
 	// Maximum number of items returned by a single call
@@ -27,7 +29,7 @@ type IPPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
-// List: List IP pools
+// List lists IP pools.
 func (s *IPPoolsService) List(ctx context.Context, params IPPoolListParams) (*Page[types.SiloIPPool], error) {
 	reqPath := "/v1/ip-pools"
 	query := make(url.Values)
@@ -65,7 +67,7 @@ func (s *IPPoolsService) ListAll(ctx context.Context, params IPPoolListParams) i
 	})
 }
 
-// View: Fetch IP pool
+// View fetches IP pool.
 func (s *IPPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.SiloIPPool, error) {
 	reqPath := "/v1/ip-pools/" + url.PathEscape(formatValue(pool))
 	var query url.Values

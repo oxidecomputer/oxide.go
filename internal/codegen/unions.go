@@ -40,17 +40,17 @@ func (g *generator) emitUnion(buf *bytes.Buffer, td *ir.TypeDef, imps *importSet
 	buf.WriteString("}\n\n")
 
 	// Constructor, Value accessor, IsZero (for omitzero), and Kind (for tagged/external unions).
-	fmt.Fprintf(buf, "// New%s constructs a %s wrapping a concrete variant value.\n", td.GoName, td.GoName)
+	writeDoc(buf, "", fmt.Sprintf("New%s constructs a %s wrapping a concrete variant value.", td.GoName, td.GoName))
 	fmt.Fprintf(buf, "func New%s(v %s) %s {\n", td.GoName, u.InterfaceName, td.GoName)
 	fmt.Fprintf(buf, "\treturn %s{value: v}\n", td.GoName)
 	buf.WriteString("}\n\n")
 
-	fmt.Fprintf(buf, "// Value returns the concrete variant stored inside %s for use in a type switch.\n", td.GoName)
+	writeDoc(buf, "", fmt.Sprintf("Value returns the concrete variant stored inside %s for use in a type switch.", td.GoName))
 	fmt.Fprintf(buf, "func (u %s) Value() %s {\n", td.GoName, u.InterfaceName)
 	buf.WriteString("\treturn u.value\n")
 	buf.WriteString("}\n\n")
 
-	fmt.Fprintf(buf, "// IsZero reports whether %s holds no variant value.\n", td.GoName)
+	writeDoc(buf, "", fmt.Sprintf("IsZero reports whether %s holds no variant value.", td.GoName))
 	fmt.Fprintf(buf, "func (u %s) IsZero() bool {\n", td.GoName)
 	buf.WriteString("\treturn u.value == nil\n")
 	buf.WriteString("}\n\n")
@@ -78,7 +78,7 @@ func (g *generator) emitUnion(buf *bytes.Buffer, td *ir.TypeDef, imps *importSet
 	}
 
 	// Forward-compatibility fallback variant.
-	fmt.Fprintf(buf, "// %s represents a %s variant not known to this SDK version.\n", u.UnknownGoName, td.GoName)
+	writeDoc(buf, "", fmt.Sprintf("%s represents a %s variant not known to this SDK version.", u.UnknownGoName, td.GoName))
 	fmt.Fprintf(buf, "type %s struct {\n", u.UnknownGoName)
 	if u.Encoding == ir.UnionTagged || u.Encoding == ir.UnionExternal {
 		buf.WriteString("\tDiscriminator string\n")
@@ -118,7 +118,7 @@ func (g *generator) emitTaggedJSON(buf *bytes.Buffer, td *ir.TypeDef, imps *impo
 	u := td.Union
 
 	// MarshalJSONTo
-	fmt.Fprintf(buf, "// MarshalJSONTo encodes %s into JSON using its %q discriminator.\n", td.GoName, u.TagField)
+	writeDoc(buf, "", fmt.Sprintf("MarshalJSONTo encodes %s into JSON using its %q discriminator.", td.GoName, u.TagField))
 	fmt.Fprintf(buf, "func (u %s) MarshalJSONTo(enc *jsontext.Encoder) error {\n", td.GoName)
 	buf.WriteString("\tif u.value == nil {\n")
 	fmt.Fprintf(buf, "\t\treturn fmt.Errorf(\"oxide: cannot marshal zero-value %s\")\n", td.GoName)
@@ -161,7 +161,7 @@ func (g *generator) emitTaggedJSON(buf *bytes.Buffer, td *ir.TypeDef, imps *impo
 	buf.WriteString("}\n\n")
 
 	// UnmarshalJSONFrom
-	fmt.Fprintf(buf, "// UnmarshalJSONFrom decodes %s from JSON using its %q discriminator.\n", td.GoName, u.TagField)
+	writeDoc(buf, "", fmt.Sprintf("UnmarshalJSONFrom decodes %s from JSON using its %q discriminator.", td.GoName, u.TagField))
 	fmt.Fprintf(buf, "func (u *%s) UnmarshalJSONFrom(dec *jsontext.Decoder) error {\n", td.GoName)
 	buf.WriteString("\traw, err := dec.ReadValue()\n")
 	buf.WriteString("\tif err != nil {\n\t\treturn err\n\t}\n")
@@ -208,7 +208,7 @@ func (g *generator) emitExternalJSON(buf *bytes.Buffer, td *ir.TypeDef, imps *im
 	u := td.Union
 
 	// MarshalJSONTo
-	fmt.Fprintf(buf, "// MarshalJSONTo encodes externally-tagged %s into JSON.\n", td.GoName)
+	writeDoc(buf, "", fmt.Sprintf("MarshalJSONTo encodes externally-tagged %s into JSON.", td.GoName))
 	fmt.Fprintf(buf, "func (u %s) MarshalJSONTo(enc *jsontext.Encoder) error {\n", td.GoName)
 	buf.WriteString("\tif u.value == nil {\n")
 	fmt.Fprintf(buf, "\t\treturn fmt.Errorf(\"oxide: cannot marshal zero-value %s\")\n", td.GoName)
@@ -233,7 +233,7 @@ func (g *generator) emitExternalJSON(buf *bytes.Buffer, td *ir.TypeDef, imps *im
 	buf.WriteString("}\n\n")
 
 	// UnmarshalJSONFrom
-	fmt.Fprintf(buf, "// UnmarshalJSONFrom decodes externally-tagged %s from JSON.\n", td.GoName)
+	writeDoc(buf, "", fmt.Sprintf("UnmarshalJSONFrom decodes externally-tagged %s from JSON.", td.GoName))
 	fmt.Fprintf(buf, "func (u *%s) UnmarshalJSONFrom(dec *jsontext.Decoder) error {\n", td.GoName)
 	buf.WriteString("\traw, err := dec.ReadValue()\n")
 	buf.WriteString("\tif err != nil {\n\t\treturn err\n\t}\n")
@@ -267,7 +267,7 @@ func (g *generator) emitUntaggedJSON(buf *bytes.Buffer, td *ir.TypeDef, imps *im
 	u := td.Union
 
 	// MarshalJSONTo
-	fmt.Fprintf(buf, "// MarshalJSONTo encodes untagged %s into JSON.\n", td.GoName)
+	writeDoc(buf, "", fmt.Sprintf("MarshalJSONTo encodes untagged %s into JSON.", td.GoName))
 	fmt.Fprintf(buf, "func (u %s) MarshalJSONTo(enc *jsontext.Encoder) error {\n", td.GoName)
 	buf.WriteString("\tif u.value == nil {\n")
 	fmt.Fprintf(buf, "\t\treturn fmt.Errorf(\"oxide: cannot marshal zero-value %s\")\n", td.GoName)
@@ -288,7 +288,7 @@ func (g *generator) emitUntaggedJSON(buf *bytes.Buffer, td *ir.TypeDef, imps *im
 	buf.WriteString("}\n\n")
 
 	// UnmarshalJSONFrom
-	fmt.Fprintf(buf, "// UnmarshalJSONFrom decodes untagged %s from JSON by matching variant structure.\n", td.GoName)
+	writeDoc(buf, "", fmt.Sprintf("UnmarshalJSONFrom decodes untagged %s from JSON by matching variant structure.", td.GoName))
 	fmt.Fprintf(buf, "func (u *%s) UnmarshalJSONFrom(dec *jsontext.Decoder) error {\n", td.GoName)
 	buf.WriteString("\traw, err := dec.ReadValue()\n")
 	buf.WriteString("\tif err != nil {\n\t\treturn err\n\t}\n")
