@@ -68,14 +68,19 @@ func enumValueSuffix(ev *ir.EnumValue, namer *Namer) string {
 }
 
 // validateSpec checks global naming uniqueness across types, union variants,
-// enum constants, and params structs so codegen never emits duplicate symbols.
+// enum constants, service structs, and params structs so codegen never emits
+// duplicate symbols within any generated Go package.
 func validateSpec(spec *ir.Spec, cfg *config.Config) error {
-	symbols := make(map[string]string)
-	claim := func(name, owner string) error {
-		if prev, exists := symbols[name]; exists {
+	typeSymbols := make(map[string]string)
+	clientSymbols := typeSymbols
+	if cfg.HasSeparateTypesPackage() {
+		clientSymbols = make(map[string]string)
+	}
+	claim := func(table map[string]string, name, owner string) error {
+		if prev, exists := table[name]; exists {
 			return fmt.Errorf("duplicate Go symbol %q claimed by %s and %s", name, prev, owner)
 		}
-		symbols[name] = owner
+		table[name] = owner
 		return nil
 	}
 
@@ -86,29 +91,45 @@ func validateSpec(spec *ir.Spec, cfg *config.Config) error {
 		if td.Kind == ir.TypeDefResultsPage && cfg.CollapseResultsPages {
 			continue
 		}
-		if err := claim(td.GoName, "type "+td.RawName); err != nil {
+		if err := claim(typeSymbols, td.GoName, "type "+td.RawName); err != nil {
 			return err
 		}
 		for _, ev := range td.EnumValues {
-			if err := claim(ev.GoName, fmt.Sprintf("enum %s.%s", td.RawName, ev.RawValue)); err != nil {
+			if err := claim(typeSymbols, ev.GoName, fmt.Sprintf("enum %s.%s", td.RawName, ev.RawValue)); err != nil {
 				return err
 			}
 		}
 		if td.Union != nil {
 			for _, v := range td.Union.Variants {
-				if err := claim(v.GoName, fmt.Sprintf("union %s.%s", td.RawName, v.TagValue)); err != nil {
+				if err := claim(typeSymbols, v.GoName, fmt.Sprintf("union %s.%s", td.RawName, v.TagValue)); err != nil {
 					return err
 				}
 			}
-			if err := claim(td.Union.UnknownGoName, fmt.Sprintf("union %s unknown fallback", td.RawName)); err != nil {
+			if err := claim(typeSymbols, td.Union.UnknownGoName, fmt.Sprintf("union %s unknown fallback", td.RawName)); err != nil {
 				return err
 			}
 		}
 	}
 
+	var claimServices func(svcs []*ir.Service) error
+	claimServices = func(svcs []*ir.Service) error {
+		for _, svc := range svcs {
+			if err := claim(clientSymbols, svc.GoTypeName, "service "+svc.GoTypeName); err != nil {
+				return err
+			}
+			if err := claimServices(svc.Subservices); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := claimServices(spec.Services); err != nil {
+		return err
+	}
+
 	for _, op := range spec.Operations {
 		if op.HasParams {
-			if err := claim(op.ParamsTypeName, "params for "+op.OperationID); err != nil {
+			if err := claim(clientSymbols, op.ParamsTypeName, "params for "+op.OperationID); err != nil {
 				return err
 			}
 		}

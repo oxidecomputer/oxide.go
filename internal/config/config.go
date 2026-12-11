@@ -15,6 +15,8 @@ type Config struct {
 	Spec                 string                  `toml:"spec"`
 	Package              string                  `toml:"package"`
 	OutputDir            string                  `toml:"output_dir"`
+	TypesPackage         string                  `toml:"types_package"`
+	TypesImport          string                  `toml:"types_import"`
 	Omicron              OmicronConfig           `toml:"omicron"`
 	OmitEmptyParams      bool                    `toml:"omit_empty_params"`
 	CollapseResultsPages bool                    `toml:"collapse_results_pages"`
@@ -23,6 +25,12 @@ type Config struct {
 	Renames              map[string]string       `toml:"renames"`
 	TypeOverrides        map[string]TypeOverride `toml:"type_overrides"`
 	Services             map[string]ServiceRule  `toml:"services"`
+}
+
+// HasSeparateTypesPackage reports whether OpenAPI schema types are emitted into
+// a separate Go package from the client and services.
+func (c *Config) HasSeparateTypesPackage() bool {
+	return c.TypesPackage != "" && c.TypesPackage != c.Package
 }
 
 // OmicronConfig configures fetching the upstream OpenAPI document from
@@ -84,6 +92,9 @@ func Parse(data []byte) (*Config, error) {
 func (c *Config) Validate() error {
 	if c.Package == "" {
 		return errors.New("config: package is required")
+	}
+	if c.HasSeparateTypesPackage() && c.TypesImport == "" {
+		return errors.New("config: types_import is required when types_package differs from package")
 	}
 	if c.UnknownVariantSuffix == "" {
 		return errors.New("config: unknown_variant_suffix must not be empty")

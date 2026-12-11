@@ -212,6 +212,7 @@ const (
 type Param struct {
 	RawName     string
 	GoName      string
+	ArgName     string // Unexported parameter name for positional path arguments.
 	Location    ParamLocation
 	Description string
 	Type        TypeRef
@@ -267,9 +268,10 @@ type Operation struct {
 	Summary        string
 	Description    string
 	Deprecated     bool
-	GoMethodName   string // Set by transform (e.g. "List", "Create", "BGPConfigList").
-	ParamsTypeName string // Set by transform (e.g. "InstanceListParams").
-	HasParams      bool   // True if params struct should be emitted/accepted.
+	GoMethodName   string   // Set by transform (e.g. "List", "Create", "BGPConfigList").
+	ParamsTypeName string   // Set by transform (e.g. "InstanceListParams").
+	HasParams      bool     // True if params struct should be emitted/accepted (for query, header, or body).
+	PathParams     []*Param // Positional path parameters ordered by appearance in Path.
 	Params         []*Param
 	Body           RequestBody
 	Response       ResponseDef

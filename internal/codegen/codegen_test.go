@@ -60,8 +60,8 @@ func TestGenerateIsDeterministicAndMatchesDisk(t *testing.T) {
 			}
 		}
 
-		// Confirm checked-in oxide/*_gen.go stays in sync with generator.
-		diskPath := filepath.Join("../../oxide", first[i].Name)
+		// Confirm checked-in oxide/*_gen.go and oxide/types/*_gen.go stay in sync with generator.
+		diskPath := filepath.Join("../../oxide", filepath.FromSlash(first[i].Name))
 		diskBytes, err := os.ReadFile(diskPath)
 		if err != nil {
 			t.Fatalf("read %s: %v", diskPath, err)
@@ -72,5 +72,17 @@ func TestGenerateIsDeterministicAndMatchesDisk(t *testing.T) {
 	}
 	if !sawVersionFile {
 		t.Fatal("expected generator to emit version_gen.go")
+	}
+	var sawTypesFile, sawUnionsFile bool
+	for _, f := range first {
+		switch f.Name {
+		case "types/types_gen.go":
+			sawTypesFile = true
+		case "types/unions_gen.go":
+			sawUnionsFile = true
+		}
+	}
+	if !sawTypesFile || !sawUnionsFile {
+		t.Fatalf("expected types/types_gen.go and types/unions_gen.go, got types=%v unions=%v", sawTypesFile, sawUnionsFile)
 	}
 }

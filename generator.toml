@@ -6,6 +6,8 @@
 spec = "spec/nexus.json"
 package = "oxide"
 output_dir = "oxide"
+types_package = "types"
+types_import = "github.com/oxidecomputer/oxide.go/oxide/types"
 
 # Omit empty *Params structs on operations that accept no path, query, header, or body inputs.
 omit_empty_params = true

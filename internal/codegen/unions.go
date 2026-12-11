@@ -19,7 +19,7 @@ func (g *generator) emitUnions() (GeneratedFile, error) {
 		g.emitUnion(&buf, td, imps)
 	}
 
-	return g.formatFile("unions_gen.go", imps, buf.Bytes())
+	return g.formatTypesFile("unions_gen.go", imps, buf.Bytes())
 }
 
 func (g *generator) emitUnion(buf *bytes.Buffer, td *ir.TypeDef, imps *importSet) {

@@ -54,13 +54,16 @@ func (g *generator) emitServiceFile(svc *ir.Service) (GeneratedFile, error) {
 }
 
 func (g *generator) emitOperation(buf *bytes.Buffer, svc *ir.Service, op *ir.Operation, imps *importSet) {
-	// 1. Emit Params struct if needed.
+	// 1. Emit Params struct for non-path (query, header, and body) parameters if needed.
 	if op.HasParams {
-		fmt.Fprintf(buf, "// %s holds parameters for %s.%s.\n", op.ParamsTypeName, svc.GoTypeName, op.GoMethodName)
+		fmt.Fprintf(buf, "// %s holds query, header, and body parameters for %s.%s.\n", op.ParamsTypeName, svc.GoTypeName, op.GoMethodName)
 		fmt.Fprintf(buf, "type %s struct {\n", op.ParamsTypeName)
 		for _, p := range op.Params {
+			if p.Location == ir.ParamPath {
+				continue
+			}
 			writeDoc(buf, "\t", p.Description)
-			t := g.goType(p.Type, imps)
+			t := g.clientType(p.Type, imps)
 			if p.Pointer {
 				t = "*" + t
 			}
@@ -69,7 +72,7 @@ func (g *generator) emitOperation(buf *bytes.Buffer, svc *ir.Service, op *ir.Ope
 		switch op.Body.Kind {
 		case ir.BodyJSON, ir.BodyForm:
 			writeDoc(buf, "\t", op.Body.Description)
-			fmt.Fprintf(buf, "\tBody %s\n", g.goType(op.Body.Type, imps))
+			fmt.Fprintf(buf, "\tBody %s\n", g.clientType(op.Body.Type, imps))
 		case ir.BodyBinary:
 			writeDoc(buf, "\t", op.Body.Description)
 			imps.add("io")
@@ -89,10 +92,14 @@ func (g *generator) emitOperation(buf *bytes.Buffer, svc *ir.Service, op *ir.Ope
 	imps.add("net/http")
 
 	g.writeOpDoc(buf, op)
-	paramSig := "ctx context.Context"
-	if op.HasParams {
-		paramSig += ", params " + op.ParamsTypeName
+	sigParts := []string{"ctx context.Context"}
+	for _, p := range op.PathParams {
+		sigParts = append(sigParts, p.ArgName+" "+g.clientType(p.Type, imps))
 	}
+	if op.HasParams {
+		sigParts = append(sigParts, "params "+op.ParamsTypeName)
+	}
+	paramSig := strings.Join(sigParts, ", ")
 
 	retSig := g.opReturnSig(op, imps)
 	fmt.Fprintf(buf, "func (s *%s) %s(%s) %s {\n", svc.GoTypeName, op.GoMethodName, paramSig, retSig)
@@ -123,29 +130,31 @@ func (g *generator) emitWebSocketOp(buf *bytes.Buffer, svc *ir.Service, op *ir.O
 	imps.add("context")
 
 	reqMethod := op.GoMethodName + "Request"
-	paramSig := ""
-	callArg := ""
+	var reqSigParts []string
+	var reqCallArgs []string
+	for _, p := range op.PathParams {
+		reqSigParts = append(reqSigParts, p.ArgName+" "+g.clientType(p.Type, imps))
+		reqCallArgs = append(reqCallArgs, p.ArgName)
+	}
 	if op.HasParams {
-		paramSig = "params " + op.ParamsTypeName
-		callArg = "params"
+		reqSigParts = append(reqSigParts, "params "+op.ParamsTypeName)
+		reqCallArgs = append(reqCallArgs, "params")
 	}
 
 	fmt.Fprintf(buf, "// %s builds an authenticated WebSocket upgrade request for %s.\n", reqMethod, op.Path)
-	fmt.Fprintf(buf, "func (s *%s) %s(%s) (WebSocketRequest, error) {\n", svc.GoTypeName, reqMethod, paramSig)
+	fmt.Fprintf(buf, "func (s *%s) %s(%s) (WebSocketRequest, error) {\n", svc.GoTypeName, reqMethod, strings.Join(reqSigParts, ", "))
 	g.emitPathAndQuery(buf, op, imps)
-	buf.WriteString("\treturn s.client.buildWebSocketRequest(path, query, headers)\n")
+	buf.WriteString("\treturn s.client.buildWebSocketRequest(reqPath, query, headers)\n")
 	buf.WriteString("}\n\n")
 
 	g.writeOpDoc(buf, op)
 	fmt.Fprintf(buf, "// Provide a dial callback using any WebSocket library (such as coder/websocket or gorilla/websocket).\n")
-	sigParams := "ctx context.Context"
-	if op.HasParams {
-		sigParams += ", params " + op.ParamsTypeName
-	}
-	sigParams += ", dial func(ctx context.Context, req WebSocketRequest) (Conn, error)"
-	fmt.Fprintf(buf, "func (s *%s) %s[Conn any](%s) (Conn, error) {\n", svc.GoTypeName, op.GoMethodName, sigParams)
+	sigParts := []string{"ctx context.Context"}
+	sigParts = append(sigParts, reqSigParts...)
+	sigParts = append(sigParts, "dial func(ctx context.Context, req WebSocketRequest) (Conn, error)")
+	fmt.Fprintf(buf, "func (s *%s) %s[Conn any](%s) (Conn, error) {\n", svc.GoTypeName, op.GoMethodName, strings.Join(sigParts, ", "))
 	buf.WriteString("\tvar zero Conn\n")
-	fmt.Fprintf(buf, "\treq, err := s.%s(%s)\n", reqMethod, callArg)
+	fmt.Fprintf(buf, "\treq, err := s.%s(%s)\n", reqMethod, strings.Join(reqCallArgs, ", "))
 	buf.WriteString("\tif err != nil {\n\t\treturn zero, err\n\t}\n")
 	buf.WriteString("\treturn dial(ctx, req)\n")
 	buf.WriteString("}\n\n")
@@ -153,17 +162,26 @@ func (g *generator) emitWebSocketOp(buf *bytes.Buffer, svc *ir.Service, op *ir.O
 
 func (g *generator) emitPaginatorOp(buf *bytes.Buffer, svc *ir.Service, op *ir.Operation, imps *importSet) {
 	imps.add("iter")
-	itemType := g.goType(op.Response.PageItem, imps)
+	itemType := g.clientType(op.Response.PageItem, imps)
+
+	sigParts := []string{"ctx context.Context"}
+	callArgs := []string{"ctx"}
+	for _, p := range op.PathParams {
+		sigParts = append(sigParts, p.ArgName+" "+g.clientType(p.Type, imps))
+		callArgs = append(callArgs, p.ArgName)
+	}
+	sigParts = append(sigParts, "params "+op.ParamsTypeName)
+	callArgs = append(callArgs, "p")
 
 	fmt.Fprintf(buf, "// %sAll returns an iterator over all pages of %s.\n", op.GoMethodName, op.GoMethodName)
-	fmt.Fprintf(buf, "func (s *%s) %sAll(ctx context.Context, params %s) iter.Seq2[%s, error] {\n",
-		svc.GoTypeName, op.GoMethodName, op.ParamsTypeName, itemType)
+	fmt.Fprintf(buf, "func (s *%s) %sAll(%s) iter.Seq2[%s, error] {\n",
+		svc.GoTypeName, op.GoMethodName, strings.Join(sigParts, ", "), itemType)
 	buf.WriteString("\treturn paginate(ctx, func(ctx context.Context, pageToken *string) (*Page[" + itemType + "], error) {\n")
 	buf.WriteString("\t\tp := params\n")
 	buf.WriteString("\t\tif pageToken != nil {\n")
 	buf.WriteString("\t\t\tp.PageToken = pageToken\n")
 	buf.WriteString("\t\t}\n")
-	fmt.Fprintf(buf, "\t\treturn s.%s(ctx, p)\n", op.GoMethodName)
+	fmt.Fprintf(buf, "\t\treturn s.%s(%s)\n", op.GoMethodName, strings.Join(callArgs, ", "))
 	buf.WriteString("\t})\n")
 	buf.WriteString("}\n\n")
 }
@@ -173,13 +191,13 @@ func (g *generator) opReturnSig(op *ir.Operation, imps *importSet) string {
 	case ir.ResponseEmpty:
 		return "error"
 	case ir.ResponseJSON:
-		t := g.goType(op.Response.Type, imps)
+		t := g.clientType(op.Response.Type, imps)
 		if op.Response.Type.IsReferenceType() {
 			return "(" + t + ", error)"
 		}
 		return "(*" + t + ", error)"
 	case ir.ResponsePage:
-		return "(*" + g.goType(op.Response.Type, imps) + ", error)"
+		return "(*" + g.clientType(op.Response.Type, imps) + ", error)"
 	case ir.ResponseRaw:
 		return "(*RawResponse, error)"
 	case ir.ResponseRedirect:
@@ -191,13 +209,14 @@ func (g *generator) opReturnSig(op *ir.Operation, imps *importSet) string {
 
 func (g *generator) emitPathAndQuery(buf *bytes.Buffer, op *ir.Operation, imps *importSet) {
 	// Path construction.
-	pathParams := make(map[string]*ir.Param)
+	pathParams := make(map[string]*ir.Param, len(op.PathParams))
+	for _, p := range op.PathParams {
+		pathParams[p.RawName] = p
+	}
 	var queryParams []*ir.Param
 	var headerParams []*ir.Param
 	for _, p := range op.Params {
 		switch p.Location {
-		case ir.ParamPath:
-			pathParams[p.RawName] = p
 		case ir.ParamQuery:
 			queryParams = append(queryParams, p)
 		case ir.ParamHeader:
@@ -206,11 +225,11 @@ func (g *generator) emitPathAndQuery(buf *bytes.Buffer, op *ir.Operation, imps *
 	}
 
 	if len(pathParams) == 0 {
-		fmt.Fprintf(buf, "\tpath := %q\n", op.Path)
+		fmt.Fprintf(buf, "\treqPath := %q\n", op.Path)
 	} else {
 		imps.add("net/url")
 		expr := buildPathExpr(op.Path, pathParams, imps)
-		fmt.Fprintf(buf, "\tpath := %s\n", expr)
+		fmt.Fprintf(buf, "\treqPath := %s\n", expr)
 	}
 
 	// Query construction.
@@ -270,7 +289,7 @@ func (g *generator) emitFormEncoding(buf *bytes.Buffer, op *ir.Operation, imps *
 
 func (g *generator) emitDoCall(buf *bytes.Buffer, op *ir.Operation, bodyExpr, bodyMode string, imps *importSet) {
 	methodConst := httpMethodConst(op.Method)
-	reqCall := fmt.Sprintf("requestSpec{method: %s, path: path, query: query, headers: headers", methodConst)
+	reqCall := fmt.Sprintf("requestSpec{method: %s, path: reqPath, query: query, headers: headers", methodConst)
 	switch bodyMode {
 	case "json":
 		reqCall += ", jsonBody: " + bodyExpr
@@ -285,7 +304,7 @@ func (g *generator) emitDoCall(buf *bytes.Buffer, op *ir.Operation, bodyExpr, bo
 	case ir.ResponseEmpty:
 		fmt.Fprintf(buf, "\treturn s.client.doEmpty(ctx, %s)\n", reqCall)
 	case ir.ResponseJSON:
-		t := g.goType(op.Response.Type, imps)
+		t := g.clientType(op.Response.Type, imps)
 		if op.Response.Type.IsReferenceType() {
 			fmt.Fprintf(buf, "\tvar out %s\n", t)
 			fmt.Fprintf(buf, "\tif err := s.client.doJSON(ctx, %s, &out); err != nil {\n\t\treturn nil, err\n\t}\n", reqCall)
@@ -296,7 +315,7 @@ func (g *generator) emitDoCall(buf *bytes.Buffer, op *ir.Operation, bodyExpr, bo
 			buf.WriteString("\treturn &out, nil\n")
 		}
 	case ir.ResponsePage:
-		t := g.goType(op.Response.Type, imps)
+		t := g.clientType(op.Response.Type, imps)
 		fmt.Fprintf(buf, "\tvar out %s\n", t)
 		fmt.Fprintf(buf, "\tif err := s.client.doJSON(ctx, %s, &out); err != nil {\n\t\treturn nil, err\n\t}\n", reqCall)
 		buf.WriteString("\treturn &out, nil\n")
@@ -348,7 +367,7 @@ func buildPathExpr(tmpl string, pathParams map[string]*ir.Param, imps *importSet
 		}
 		paramName := rest[open+1 : open+closeIdx]
 		if p, ok := pathParams[paramName]; ok {
-			val := formatParamValue("params."+p.GoName, p.Type, imps)
+			val := formatParamValue(p.ArgName, p.Type, imps)
 			parts = append(parts, fmt.Sprintf("url.PathEscape(%s)", val))
 		} else {
 			parts = append(parts, fmt.Sprintf("%q", rest[open:open+closeIdx+1]))

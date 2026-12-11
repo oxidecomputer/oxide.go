@@ -18,6 +18,7 @@ import (
 	"uuid"
 
 	"github.com/oxidecomputer/oxide.go/oxide"
+	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
 
 func TestNewClientAuthResolution(t *testing.T) {
@@ -59,7 +60,7 @@ func TestNewClientAuthResolution(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Ping: %v", err)
 		}
-		if res.Status != oxide.PingStatusOk {
+		if res.Status != types.PingStatusOk {
 			t.Fatalf("status = %q, want ok", res.Status)
 		}
 		if gotAuth != "Bearer override-token" {
@@ -146,7 +147,7 @@ func TestStructuredAndRawAPIErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = c.Projects.View(context.Background(), oxide.ProjectViewParams{Project: "missing"})
+	_, err = c.Projects.View(context.Background(), "missing")
 	if !oxide.IsNotFound(err) {
 		t.Fatalf("expected IsNotFound, got %v", err)
 	}
@@ -168,7 +169,7 @@ func TestStructuredAndRawAPIErrors(t *testing.T) {
 func TestPointerNullOmitZeroAndByteArraySemantics(t *testing.T) {
 	// 1. Required + nullable fields on InstanceUpdate must marshal nil as null (not omitted).
 	// Optional slice MulticastGroups: nil omits, empty slice sends [].
-	upd := oxide.InstanceUpdate{
+	upd := types.InstanceUpdate{
 		Ncpus:              4,
 		Memory:             4096,
 		BootDisk:           nil, // required + nullable -> null
@@ -197,7 +198,7 @@ func TestPointerNullOmitZeroAndByteArraySemantics(t *testing.T) {
 	}
 
 	// Empty non-nil slice must be emitted as [] to clear multicast groups.
-	upd.MulticastGroups = []oxide.MulticastGroupJoinSpec{}
+	upd.MulticastGroups = []types.MulticastGroupJoinSpec{}
 	raw, err = jsonv2.Marshal(upd)
 	if err != nil {
 		t.Fatal(err)
@@ -207,7 +208,7 @@ func TestPointerNullOmitZeroAndByteArraySemantics(t *testing.T) {
 	}
 
 	// 2. Optional bool with non-zero server default: nil omits, new(false) sends false.
-	ic := oxide.InstanceCreate{
+	ic := types.InstanceCreate{
 		Name:        "vm1",
 		Description: "test",
 		Hostname:    "vm1",
@@ -229,7 +230,7 @@ func TestPointerNullOmitZeroAndByteArraySemantics(t *testing.T) {
 
 	// 3. []uint8 JSON array (format:array) vs base64: InstanceSerialConsoleData.Data must be a number array!
 	serialJSON := `{"data":[72,101,108,108,111],"last_byte_offset":5}`
-	var serial oxide.InstanceSerialConsoleData
+	var serial types.InstanceSerialConsoleData
 	if err := jsonv2.Unmarshal([]byte(serialJSON), &serial); err != nil {
 		t.Fatalf("unmarshal InstanceSerialConsoleData: %v", err)
 	}
@@ -247,9 +248,9 @@ func TestPointerNullOmitZeroAndByteArraySemantics(t *testing.T) {
 
 func TestTaggedAdjacentExternalUntaggedUnionsAndV1V2Interop(t *testing.T) {
 	// 1. Internally tagged unit + struct + Unrecognized fallback (DiskBackend).
-	orig := oxide.NewDiskBackend(oxide.DiskBackendDistributed{
-		DiskSource: oxide.NewDiskSource(oxide.DiskSourceBlank{
-			BlockSize: oxide.BlockSize4096,
+	orig := types.NewDiskBackend(types.DiskBackendDistributed{
+		DiskSource: types.NewDiskSource(types.DiskSourceBlank{
+			BlockSize: types.BlockSize4096,
 		}),
 	})
 	// Test both encoding/json/v2 AND encoding/json (v1)!
@@ -268,7 +269,7 @@ func TestTaggedAdjacentExternalUntaggedUnionsAndV1V2Interop(t *testing.T) {
 			t.Fatalf("[%s] unexpected DiskBackend JSON: %s", mode, data)
 		}
 
-		var decoded oxide.DiskBackend
+		var decoded types.DiskBackend
 		if mode == "v2" {
 			err = jsonv2.Unmarshal(data, &decoded)
 		} else {
@@ -277,23 +278,23 @@ func TestTaggedAdjacentExternalUntaggedUnionsAndV1V2Interop(t *testing.T) {
 		if err != nil {
 			t.Fatalf("[%s] unmarshal DiskBackend: %v", mode, err)
 		}
-		dist, ok := decoded.Value().(oxide.DiskBackendDistributed)
+		dist, ok := decoded.Value().(types.DiskBackendDistributed)
 		if !ok {
 			t.Fatalf("[%s] expected DiskBackendDistributed, got %T", mode, decoded.Value())
 		}
-		blank, ok := dist.DiskSource.Value().(oxide.DiskSourceBlank)
-		if !ok || blank.BlockSize != oxide.BlockSize4096 {
+		blank, ok := dist.DiskSource.Value().(types.DiskSourceBlank)
+		if !ok || blank.BlockSize != types.BlockSize4096 {
 			t.Fatalf("[%s] unexpected nested DiskSource: %#v", mode, dist.DiskSource.Value())
 		}
 	}
 
 	// Unknown variant forward compatibility + lossless round-trip!
 	futureJSON := `{"type":"nvme_over_fabrics","target":"nqn.2026.oxide"}`
-	var futureBackend oxide.DiskBackend
+	var futureBackend types.DiskBackend
 	if err := jsonv2.Unmarshal([]byte(futureJSON), &futureBackend); err != nil {
 		t.Fatalf("unmarshal future variant: %v", err)
 	}
-	unrec, ok := futureBackend.Value().(oxide.DiskBackendUnrecognized)
+	unrec, ok := futureBackend.Value().(types.DiskBackendUnrecognized)
 	if !ok || unrec.Discriminator != "nvme_over_fabrics" {
 		t.Fatalf("expected DiskBackendUnrecognized, got %#v", futureBackend.Value())
 	}
@@ -306,7 +307,7 @@ func TestTaggedAdjacentExternalUntaggedUnionsAndV1V2Interop(t *testing.T) {
 	}
 
 	// 2. Adjacently tagged nullable value (VPCFirewallRuleProtocol: icmp with null vs filter).
-	icmpAll := oxide.NewVPCFirewallRuleProtocol(oxide.VPCFirewallRuleProtocolICMP{Value: nil})
+	icmpAll := types.NewVPCFirewallRuleProtocol(types.VPCFirewallRuleProtocolICMP{Value: nil})
 	data, err := jsonv2.Marshal(icmpAll)
 	if err != nil {
 		t.Fatal(err)
@@ -314,21 +315,21 @@ func TestTaggedAdjacentExternalUntaggedUnionsAndV1V2Interop(t *testing.T) {
 	if string(data) != `{"type":"icmp","value":null}` {
 		t.Fatalf("icmp null JSON = %s", data)
 	}
-	var decodedProto oxide.VPCFirewallRuleProtocol
+	var decodedProto types.VPCFirewallRuleProtocol
 	if err := jsonv2.Unmarshal(data, &decodedProto); err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := decodedProto.Value().(oxide.VPCFirewallRuleProtocolICMP); !ok || v.Value != nil {
+	if v, ok := decodedProto.Value().(types.VPCFirewallRuleProtocolICMP); !ok || v.Value != nil {
 		t.Fatalf("unexpected decoded icmp: %#v", decodedProto.Value())
 	}
 
 	// 3. Adjacently tagged inline object (PrivateIPConfig DualStack).
 	dualJSON := `{"type":"dual_stack","value":{"v4":{"ip":"10.0.0.5","transit_ips":["10.1.0.0/24"]},"v6":{"ip":"fd00::5","transit_ips":[]}}}`
-	var pip oxide.PrivateIPConfig
+	var pip types.PrivateIPConfig
 	if err := jsonv2.Unmarshal([]byte(dualJSON), &pip); err != nil {
 		t.Fatalf("unmarshal PrivateIPConfig: %v", err)
 	}
-	ds, ok := pip.Value().(oxide.PrivateIPConfigDualStack)
+	ds, ok := pip.Value().(types.PrivateIPConfigDualStack)
 	if !ok || ds.V4.IP != netip.MustParseAddr("10.0.0.5") || ds.V6.IP != netip.MustParseAddr("fd00::5") {
 		t.Fatalf("unexpected PrivateIPConfigDualStack: %#v", pip.Value())
 	}
@@ -337,7 +338,7 @@ func TestTaggedAdjacentExternalUntaggedUnionsAndV1V2Interop(t *testing.T) {
 	}
 
 	// 4. Externally tagged union with uint8 array (NetworkAddress.IEEE802).
-	mac := oxide.NewNetworkAddress(oxide.NetworkAddressIEEE802{Value: oxide.ByteArray{0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff}})
+	mac := types.NewNetworkAddress(types.NetworkAddressIEEE802{Value: types.ByteArray{0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff}})
 	data, err = jsonv2.Marshal(mac)
 	if err != nil {
 		t.Fatal(err)
@@ -345,21 +346,21 @@ func TestTaggedAdjacentExternalUntaggedUnionsAndV1V2Interop(t *testing.T) {
 	if string(data) != `{"i_e_e_e802":[170,187,204,221,238,255]}` {
 		t.Fatalf("NetworkAddress JSON = %s", data)
 	}
-	var decodedMAC oxide.NetworkAddress
+	var decodedMAC types.NetworkAddress
 	if err := jsonv2.Unmarshal(data, &decodedMAC); err != nil {
 		t.Fatal(err)
 	}
-	if v, ok := decodedMAC.Value().(oxide.NetworkAddressIEEE802); !ok || !slices.Equal(v.Value, oxide.ByteArray{0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff}) {
+	if v, ok := decodedMAC.Value().(types.NetworkAddressIEEE802); !ok || !slices.Equal(v.Value, types.ByteArray{0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff}) {
 		t.Fatalf("unexpected decoded NetworkAddress: %#v", decodedMAC.Value())
 	}
 
 	// 5. Untagged union (IPRange): IPv6 must NOT mis-decode as IPv4Range!
 	v6JSON := `{"first":"2001:db8::1","last":"2001:db8::ff"}`
-	var ipr oxide.IPRange
+	var ipr types.IPRange
 	if err := jsonv2.Unmarshal([]byte(v6JSON), &ipr); err != nil {
 		t.Fatalf("unmarshal IPRange v6: %v", err)
 	}
-	v6, ok := ipr.Value().(oxide.IPRangeV6)
+	v6, ok := ipr.Value().(types.IPRangeV6)
 	if !ok || v6.Value.First != netip.MustParseAddr("2001:db8::1") {
 		t.Fatalf("expected IPRangeV6, got %#v", ipr.Value())
 	}
@@ -367,22 +368,22 @@ func TestTaggedAdjacentExternalUntaggedUnionsAndV1V2Interop(t *testing.T) {
 	if err := jsonv2.Unmarshal([]byte(v4JSON), &ipr); err != nil {
 		t.Fatalf("unmarshal IPRange v4: %v", err)
 	}
-	if _, ok := ipr.Value().(oxide.IPRangeV4); !ok {
+	if _, ok := ipr.Value().(types.IPRangeV4); !ok {
 		t.Fatalf("expected IPRangeV4, got %#v", ipr.Value())
 	}
 
 	// 6. Real domain "unknown" variant vs unrecognized fallback (AuditLogEntryResult).
-	var auditRes oxide.AuditLogEntryResult
+	var auditRes types.AuditLogEntryResult
 	if err := jsonv2.Unmarshal([]byte(`{"kind":"unknown"}`), &auditRes); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := auditRes.Value().(oxide.AuditLogEntryResultUnknown); !ok {
+	if _, ok := auditRes.Value().(types.AuditLogEntryResultUnknown); !ok {
 		t.Fatalf("expected AuditLogEntryResultUnknown, got %T", auditRes.Value())
 	}
 	if err := jsonv2.Unmarshal([]byte(`{"kind":"future_status"}`), &auditRes); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := auditRes.Value().(oxide.AuditLogEntryResultUnrecognized); !ok {
+	if _, ok := auditRes.Value().(types.AuditLogEntryResultUnrecognized); !ok {
 		t.Fatalf("expected AuditLogEntryResultUnrecognized, got %T", auditRes.Value())
 	}
 }
@@ -409,14 +410,14 @@ func TestPaginationIteratorAndEarlyBreak(t *testing.T) {
 	}
 
 	// Full iteration over both pages.
-	var names []oxide.Name
+	var names []types.Name
 	for proj, err := range c.Projects.ListAll(context.Background(), oxide.ProjectListParams{Limit: new(uint32(2))}) {
 		if err != nil {
 			t.Fatalf("ListAll error: %v", err)
 		}
 		names = append(names, proj.Name)
 	}
-	if !slices.Equal(names, []oxide.Name{"p1", "p2", "p3"}) {
+	if !slices.Equal(names, []types.Name{"p1", "p2", "p3"}) {
 		t.Fatalf("names = %v, want [p1 p2 p3]", names)
 	}
 	if calls != 2 {
@@ -498,7 +499,7 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 		t.Fatal(err)
 	}
 	rawResp, err := unauthClient.ConsoleAuth.DeviceAuthRequest(context.Background(), oxide.DeviceAuthRequestParams{
-		Body: oxide.DeviceAuthRequest{
+		Body: types.DeviceAuthRequest{
 			ClientID:   clientID,
 			TTLSeconds: new(uint32(3600)),
 		},
@@ -527,16 +528,17 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RepositoryUpload: %v", err)
 	}
-	if uploadRes.Status != oxide.TUFRepoUploadStatusInserted {
+	if uploadRes.Status != types.TUFRepoUploadStatusInserted {
 		t.Fatalf("upload status = %q", uploadRes.Status)
 	}
 
 	// 3. Support bundle file download with Range header AND slash in path param (verifies no double-escaping!).
-	dlResp, err := c.System.SupportBundles.DownloadFile(context.Background(), oxide.SupportBundleDownloadFileParams{
-		BundleID: bundleID,
-		File:     "dir/log.txt",
-		Range:    new("bytes=0-4"),
-	})
+	dlResp, err := c.System.SupportBundles.DownloadFile(
+		context.Background(),
+		bundleID,
+		"dir/log.txt",
+		oxide.SupportBundleDownloadFileParams{Range: new("bytes=0-4")},
+	)
 	if err != nil {
 		t.Fatalf("DownloadFile: %v", err)
 	}
@@ -549,9 +551,7 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 	}
 
 	// 4. Support bundle HEAD request.
-	headResp, err := c.System.SupportBundles.Head(context.Background(), oxide.SupportBundleHeadParams{
-		BundleID: bundleID,
-	})
+	headResp, err := c.System.SupportBundles.Head(context.Background(), bundleID, oxide.SupportBundleHeadParams{})
 	if err != nil {
 		t.Fatalf("Head: %v", err)
 	}
@@ -560,12 +560,13 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 		t.Fatalf("Content-Length = %q", headResp.Header.Get("Content-Length"))
 	}
 
-	// 5. SAML login 303 redirect (must NOT follow redirect).
-	redir, err := c.Login.SAML(context.Background(), oxide.LoginSAMLParams{
-		SiloName:     "my-silo",
-		ProviderName: "okta",
-		Body:         strings.NewReader("SAMLResponse=xyz"),
-	})
+	// 5. SAML login 303 redirect (must NOT follow redirect) with URL-ordered positional path args.
+	redir, err := c.Login.SAML(
+		context.Background(),
+		"my-silo",
+		"okta",
+		oxide.LoginSAMLParams{Body: strings.NewReader("SAMLResponse=xyz")},
+	)
 	if err != nil {
 		t.Fatalf("Login.SAML: %v", err)
 	}
@@ -585,9 +586,9 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 	}
 	conn, err := httpsClient.Instances.SerialConsoleStream(
 		context.Background(),
+		"web-1",
 		oxide.InstanceSerialConsoleStreamParams{
-			Instance:   "web-1",
-			Project:    new(oxide.NameOrID("prod")),
+			Project:    new(types.NameOrID("prod")),
 			MostRecent: new(uint64(1024)),
 		},
 		func(_ context.Context, req oxide.WebSocketRequest) (*fakeConn, error) {
@@ -610,6 +611,64 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 	}
 	if conn.apiVersion != oxide.APIVersion {
 		t.Fatalf("ws API-Version = %q, want %q", conn.apiVersion, oxide.APIVersion)
+	}
+}
+
+func TestPositionalPathParamsAndTypesPackageSplit(t *testing.T) {
+	sledID := uuid.MustParse("22222222-3333-4444-5555-666666666666")
+	reqID := uuid.MustParse("33333333-4444-5555-6666-777777777777")
+	rackID := uuid.MustParse("44444444-5555-6666-7777-888888888888")
+
+	var gotSerial string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/v1/system/hardware/sleds/"+sledID.String()+"/expunge":
+			var body types.SledExpungeParams
+			if err := jsonv2.UnmarshalRead(r.Body, &body); err != nil {
+				t.Errorf("unmarshal SledExpungeParams: %v", err)
+			}
+			gotSerial = body.Serial
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte(`{"outcome":"created","request":{"id":"` + reqID.String() + `","sled_id":"` + sledID.String() + `","rack_id":"` + rackID.String() + `","baseboard_id":{"part_number":"913-0000019","serial_number":"BRM42220001"},"state":{"state":"done"},"time_created":"2026-12-10T00:00:00Z","time_modified":"2026-12-10T00:00:00Z"}}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/v1/anti-affinity-groups/web-ha/members":
+			if r.URL.Query().Get("project") != "prod" {
+				t.Errorf("project = %q, want prod", r.URL.Query().Get("project"))
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"items":[],"next_page":null}`))
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c, err := oxide.NewClient(oxide.WithHost(srv.URL), oxide.WithToken("tok"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// oxide.SledExpungeParams and types.SledExpungeParams coexist cleanly across packages.
+	expungeResp, err := c.System.Hardware.SledExpunge(context.Background(), sledID, oxide.SledExpungeParams{
+		Body: types.SledExpungeParams{Serial: "BRM42220001"},
+	})
+	if err != nil {
+		t.Fatalf("SledExpunge: %v", err)
+	}
+	if gotSerial != "BRM42220001" || expungeResp.Outcome != types.SledExpungeResponseOutcomeCreated {
+		t.Fatalf("unexpected expunge response: serial=%q resp=%+v", gotSerial, expungeResp)
+	}
+
+	// Paginated iterator with positional path param.
+	for _, err := range c.Affinity.AntiAffinityGroupMemberListAll(
+		context.Background(),
+		"web-ha",
+		oxide.AntiAffinityGroupMemberListParams{Project: new(types.NameOrID("prod"))},
+	) {
+		if err != nil {
+			t.Fatalf("AntiAffinityGroupMemberListAll: %v", err)
+		}
 	}
 }
 
@@ -648,23 +707,24 @@ func TestAPIVersionHeader(t *testing.T) {
 	if _, err := c.System.Status.Ping(context.Background()); err != nil {
 		t.Fatalf("Ping: %v", err)
 	}
-	// Empty response endpoint (doEmpty)
-	if err := c.Projects.Delete(context.Background(), oxide.ProjectDeleteParams{Project: "my-proj"}); err != nil {
+	// Empty response endpoint (doEmpty) with positional path param and no Params struct.
+	if err := c.Projects.Delete(context.Background(), "my-proj"); err != nil {
 		t.Fatalf("Projects.Delete: %v", err)
 	}
 	// Raw response endpoint (doRaw)
 	bundleID := uuid.MustParse("11111111-2222-3333-4444-555555555555")
-	headResp, err := c.System.SupportBundles.Head(context.Background(), oxide.SupportBundleHeadParams{BundleID: bundleID})
+	headResp, err := c.System.SupportBundles.Head(context.Background(), bundleID, oxide.SupportBundleHeadParams{})
 	if err != nil {
 		t.Fatalf("SupportBundles.Head: %v", err)
 	}
 	_ = headResp.Close()
 	// Redirect endpoint (doRedirect)
-	if _, err := c.Login.SAML(context.Background(), oxide.LoginSAMLParams{
-		SiloName:     "silo",
-		ProviderName: "idp",
-		Body:         strings.NewReader("SAMLResponse=x"),
-	}); err != nil {
+	if _, err := c.Login.SAML(
+		context.Background(),
+		"silo",
+		"idp",
+		oxide.LoginSAMLParams{Body: strings.NewReader("SAMLResponse=x")},
+	); err != nil {
 		t.Fatalf("Login.SAML: %v", err)
 	}
 
@@ -679,9 +739,7 @@ func TestAPIVersionHeader(t *testing.T) {
 	}
 
 	// WebSocket request builder
-	wsReq, err := c.Instances.SerialConsoleStreamRequest(oxide.InstanceSerialConsoleStreamParams{
-		Instance: "web-1",
-	})
+	wsReq, err := c.Instances.SerialConsoleStreamRequest("web-1", oxide.InstanceSerialConsoleStreamParams{})
 	if err != nil {
 		t.Fatalf("SerialConsoleStreamRequest: %v", err)
 	}

@@ -70,7 +70,7 @@ func (g *generator) emitTypes() (GeneratedFile, error) {
 		}
 	}
 
-	return g.formatFile("types_gen.go", imps, buf.Bytes())
+	return g.formatTypesFile("types_gen.go", imps, buf.Bytes())
 }
 
 // needsTypeAlias reports whether a scalar base type carries stdlib marshaling

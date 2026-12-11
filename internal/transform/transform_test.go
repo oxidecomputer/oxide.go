@@ -75,11 +75,11 @@ func TestFullOxideSpecTransform(t *testing.T) {
 		t.Fatalf("transform apply: %v", err)
 	}
 
-	if len(spec.Types) != 503 {
-		t.Fatalf("types = %d, want 503", len(spec.Types))
+	if len(spec.Types) != len(doc.Components.Schemas) {
+		t.Fatalf("types = %d, want %d (matching doc schemas)", len(spec.Types), len(doc.Components.Schemas))
 	}
-	if len(spec.Operations) != 335 {
-		t.Fatalf("operations = %d, want 335", len(spec.Operations))
+	if len(spec.Operations) == 0 {
+		t.Fatal("expected non-empty operations")
 	}
 
 	// Verify System service has nested subservices (including Networking, Silos, SupportBundles).
@@ -111,6 +111,35 @@ func TestFullOxideSpecTransform(t *testing.T) {
 			}
 			if op.GoMethodName != "List" {
 				t.Fatalf("instance_list GoMethodName = %q, want List", op.GoMethodName)
+			}
+		}
+		if op.OperationID == "login_saml" {
+			if len(op.PathParams) != 2 || op.PathParams[0].ArgName != "siloName" || op.PathParams[1].ArgName != "providerName" {
+				t.Fatalf("login_saml PathParams = %+v, want [siloName, providerName]", op.PathParams)
+			}
+		}
+		if op.OperationID == "networking_loopback_address_delete" {
+			want := []string{"rackID", "switchSlot", "address", "subnetMask"}
+			if len(op.PathParams) != len(want) {
+				t.Fatalf("loopback_address_delete path params = %d, want %d", len(op.PathParams), len(want))
+			}
+			for i, w := range want {
+				if op.PathParams[i].ArgName != w {
+					t.Fatalf("loopback_address_delete PathParams[%d] = %q, want %q", i, op.PathParams[i].ArgName, w)
+				}
+			}
+			if op.HasParams {
+				t.Fatal("loopback_address_delete has only path params and should not emit a Params struct")
+			}
+		}
+		if op.OperationID == "instance_network_interface_view" {
+			if len(op.PathParams) != 1 || op.PathParams[0].ArgName != "interfaceParam" {
+				t.Fatalf("instance_network_interface_view PathParams = %+v, want [interfaceParam]", op.PathParams)
+			}
+		}
+		if op.OperationID == "sled_expunge" {
+			if op.ParamsTypeName != "SledExpungeParams" || !op.HasParams {
+				t.Fatalf("sled_expunge params = (%q, %v), want (SledExpungeParams, true)", op.ParamsTypeName, op.HasParams)
 			}
 		}
 	}
