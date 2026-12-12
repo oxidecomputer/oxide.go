@@ -86,15 +86,8 @@ func (g *generator) emitVariants(buf *bytes.Buffer, td *ir.TypeDef, imps *import
 		writeDoc(buf, "", fmt.Sprintf("%s is a variant of [%s].", v.GoName, td.GoName))
 		writeDoc(buf, "", v.Description)
 		switch v.Shape {
-		case ir.VariantUnit:
-			fmt.Fprintf(buf, "type %s struct{}\n", v.GoName)
-		case ir.VariantStruct, ir.VariantAdjacentObject:
-			fmt.Fprintf(buf, "type %s struct {\n", v.GoName)
-			for _, f := range v.Fields {
-				writeDoc(buf, "\t", f.Description)
-				fmt.Fprintf(buf, "\t%s %s %s\n", f.GoName, g.fieldGoType(f, imps), g.jsonTag(f))
-			}
-			buf.WriteString("}\n")
+		case ir.VariantUnit, ir.VariantStruct, ir.VariantAdjacentObject:
+			g.emitStruct(buf, v.GoName, v.Fields, imps)
 		case ir.VariantAdjacentValue, ir.VariantExternal, ir.VariantUntagged:
 			fmt.Fprintf(buf, "type %s struct {\n\tValue %s\n}\n", v.GoName, g.variantValueGoType(v, imps))
 		}

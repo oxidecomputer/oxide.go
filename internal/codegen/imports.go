@@ -5,45 +5,56 @@ import (
 	"fmt"
 	"go/format"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 )
 
 type importSet struct {
 	byPath map[string]string // path -> alias ("" for default)
+	err    error
 }
 
 func newImportSet() *importSet {
 	return &importSet{byPath: make(map[string]string)}
 }
 
-func (s *importSet) add(path string) {
-	if path == "" {
-		return
-	}
-	if _, exists := s.byPath[path]; !exists {
-		s.byPath[path] = ""
-	}
+func (s *importSet) add(pkg string) {
+	s.addAlias("", pkg)
 }
 
-func (s *importSet) addAlias(alias, path string) {
-	if path == "" {
+func (s *importSet) addAlias(alias, pkg string) {
+	if pkg == "" || s.err != nil {
 		return
 	}
-	s.byPath[path] = alias
+	if prev, exists := s.byPath[pkg]; exists && prev != alias {
+		s.err = fmt.Errorf("conflicting aliases for %q: %q and %q", pkg, prev, alias)
+	}
+	s.byPath[pkg] = alias
 }
 
-func (s *importSet) writeTo(buf *bytes.Buffer) {
+func (s *importSet) writeTo(buf *bytes.Buffer) error {
+	if s.err != nil {
+		return s.err
+	}
 	if len(s.byPath) == 0 {
-		return
+		return nil
 	}
 	var std, other []string
-	for _, path := range slices.Sorted(maps.Keys(s.byPath)) {
-		line := fmt.Sprintf("%q", path)
-		if alias := s.byPath[path]; alias != "" {
+	seen := make(map[string]string)
+	for _, pkg := range slices.Sorted(maps.Keys(s.byPath)) {
+		line := fmt.Sprintf("%q", pkg)
+		alias := s.byPath[pkg]
+		if alias != "" {
 			line = alias + " " + line
+		} else {
+			alias = path.Base(pkg)
 		}
-		first, _, _ := strings.Cut(path, "/")
+		if prev, exists := seen[alias]; exists {
+			return fmt.Errorf("import name %q conflicts between %q and %q", alias, prev, pkg)
+		}
+		seen[alias] = pkg
+		first, _, _ := strings.Cut(pkg, "/")
 		if strings.Contains(first, ".") {
 			other = append(other, line)
 		} else {
@@ -54,6 +65,7 @@ func (s *importSet) writeTo(buf *bytes.Buffer) {
 		std = append(std, "")
 	}
 	fmt.Fprintf(buf, "import (\n%s\n)\n\n", strings.Join(append(std, other...), "\n"))
+	return nil
 }
 
 func (g *generator) formatFile(name string, imports *importSet, body []byte) (GeneratedFile, error) {
@@ -69,7 +81,9 @@ func (g *generator) formatPackageFile(pkgName, name string, imports *importSet, 
 	fmt.Fprintf(&buf, generatedPrefix+"%s (%s). DO NOT EDIT.\n\n", g.spec.Title, g.spec.Version)
 	fmt.Fprintf(&buf, "package %s\n\n", pkgName)
 
-	imports.writeTo(&buf)
+	if err := imports.writeTo(&buf); err != nil {
+		return GeneratedFile{}, fmt.Errorf("%s: %w", name, err)
+	}
 	buf.Write(body)
 
 	formatted, err := format.Source(buf.Bytes())

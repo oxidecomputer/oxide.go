@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -23,27 +24,54 @@ type ProjectCreateParams struct {
 	Body types.ProjectCreate
 }
 
+// Validate checks the OpenAPI request constraints for [ProjectCreateParams].
+func (v ProjectCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Create creates project.
 func (s *ProjectsService) Create(ctx context.Context, params ProjectCreateParams) (*types.Project, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.Project
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/projects",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/projects",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// ProjectDeleteParams holds the parameters for [ProjectsService.Delete].
+type ProjectDeleteParams struct {
+	// Required. Name or ID of the project
+	Project types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [ProjectDeleteParams].
+func (v ProjectDeleteParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	return nil
+}
+
 // Delete deletes project.
-func (s *ProjectsService) Delete(ctx context.Context, project types.NameOrID) error {
-	if project == "" {
-		return errors.New("oxide: project is required")
+func (s *ProjectsService) Delete(ctx context.Context, params ProjectDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/projects/" + url.PathEscape(string(project)),
+		method:      http.MethodDelete,
+		path:        "/v1/projects/" + url.PathEscape(string(params.Project)),
+		statusCodes: []int{204},
 	})
 }
 
@@ -56,10 +84,28 @@ type ProjectListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [ProjectListParams].
+func (v ProjectListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists projects.
 //
 // To iterate over all items, use [ProjectsService.ListAll].
 func (s *ProjectsService) List(ctx context.Context, params ProjectListParams) (*Page[types.Project], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -72,9 +118,10 @@ func (s *ProjectsService) List(ctx context.Context, params ProjectListParams) (*
 	}
 	var out Page[types.Project]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/projects",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/projects",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -94,34 +141,64 @@ func (s *ProjectsService) ListAll(ctx context.Context, params ProjectListParams)
 // ProjectPolicyUpdateParams holds the parameters for
 // [ProjectsService.PolicyUpdate].
 type ProjectPolicyUpdateParams struct {
-	Body types.ProjectRolePolicy
+	// Required. Name or ID of the project
+	Project types.NameOrID
+	Body    types.ProjectRolePolicy
+}
+
+// Validate checks the OpenAPI request constraints for [ProjectPolicyUpdateParams].
+func (v ProjectPolicyUpdateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // PolicyUpdate updates project's IAM policy.
-func (s *ProjectsService) PolicyUpdate(ctx context.Context, project types.NameOrID, params ProjectPolicyUpdateParams) (*types.ProjectRolePolicy, error) {
-	if project == "" {
-		return nil, errors.New("oxide: project is required")
+func (s *ProjectsService) PolicyUpdate(ctx context.Context, params ProjectPolicyUpdateParams) (*types.ProjectRolePolicy, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.ProjectRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/projects/" + url.PathEscape(string(project)) + "/policy",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/projects/" + url.PathEscape(string(params.Project)) + "/policy",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// ProjectPolicyViewParams holds the parameters for
+// [ProjectsService.PolicyView].
+type ProjectPolicyViewParams struct {
+	// Required. Name or ID of the project
+	Project types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [ProjectPolicyViewParams].
+func (v ProjectPolicyViewParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	return nil
+}
+
 // PolicyView fetches project's IAM policy.
-func (s *ProjectsService) PolicyView(ctx context.Context, project types.NameOrID) (*types.ProjectRolePolicy, error) {
-	if project == "" {
-		return nil, errors.New("oxide: project is required")
+func (s *ProjectsService) PolicyView(ctx context.Context, params ProjectPolicyViewParams) (*types.ProjectRolePolicy, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.ProjectRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/projects/" + url.PathEscape(string(project)) + "/policy",
+		method:      http.MethodGet,
+		path:        "/v1/projects/" + url.PathEscape(string(params.Project)) + "/policy",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -130,34 +207,63 @@ func (s *ProjectsService) PolicyView(ctx context.Context, project types.NameOrID
 
 // ProjectUpdateParams holds the parameters for [ProjectsService.Update].
 type ProjectUpdateParams struct {
-	Body types.ProjectUpdate
+	// Required. Name or ID of the project
+	Project types.NameOrID
+	Body    types.ProjectUpdate
+}
+
+// Validate checks the OpenAPI request constraints for [ProjectUpdateParams].
+func (v ProjectUpdateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // Update updates project.
-func (s *ProjectsService) Update(ctx context.Context, project types.NameOrID, params ProjectUpdateParams) (*types.Project, error) {
-	if project == "" {
-		return nil, errors.New("oxide: project is required")
+func (s *ProjectsService) Update(ctx context.Context, params ProjectUpdateParams) (*types.Project, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.Project
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/projects/" + url.PathEscape(string(project)),
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/projects/" + url.PathEscape(string(params.Project)),
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// ProjectViewParams holds the parameters for [ProjectsService.View].
+type ProjectViewParams struct {
+	// Required. Name or ID of the project
+	Project types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [ProjectViewParams].
+func (v ProjectViewParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	return nil
+}
+
 // View fetches project.
-func (s *ProjectsService) View(ctx context.Context, project types.NameOrID) (*types.Project, error) {
-	if project == "" {
-		return nil, errors.New("oxide: project is required")
+func (s *ProjectsService) View(ctx context.Context, params ProjectViewParams) (*types.Project, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.Project
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/projects/" + url.PathEscape(string(project)),
+		method:      http.MethodGet,
+		path:        "/v1/projects/" + url.PathEscape(string(params.Project)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

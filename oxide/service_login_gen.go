@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -25,8 +26,9 @@ type LoginService struct {
 func (s *LoginService) Agreement(ctx context.Context) (*types.SiloLoginAgreement, error) {
 	var out types.SiloLoginAgreement
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/login-agreement",
+		method:      http.MethodGet,
+		path:        "/v1/login-agreement",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -35,40 +37,67 @@ func (s *LoginService) Agreement(ctx context.Context) (*types.SiloLoginAgreement
 
 // LoginLocalParams holds the parameters for [LoginService.Local].
 type LoginLocalParams struct {
-	Body types.UsernamePasswordCredentials
+	// Required.
+	SiloName types.Name
+	Body     types.UsernamePasswordCredentials
+}
+
+// Validate checks the OpenAPI request constraints for [LoginLocalParams].
+func (v LoginLocalParams) Validate() error {
+	if err := v.SiloName.Validate(); err != nil {
+		return fmt.Errorf("SiloName: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // Local authenticates user via username and password.
-func (s *LoginService) Local(ctx context.Context, siloName types.Name, params LoginLocalParams) error {
-	if siloName == "" {
-		return errors.New("oxide: silo_name is required")
+func (s *LoginService) Local(ctx context.Context, params LoginLocalParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/login/" + url.PathEscape(string(siloName)) + "/local",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/login/" + url.PathEscape(string(params.SiloName)) + "/local",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
 // LoginSAMLParams holds the parameters for [LoginService.SAML].
 type LoginSAMLParams struct {
-	Body io.Reader
+	// Required.
+	ProviderName types.Name
+	// Required.
+	SiloName types.Name
+	Body     io.Reader
+}
+
+// Validate checks the OpenAPI request constraints for [LoginSAMLParams].
+func (v LoginSAMLParams) Validate() error {
+	if err := v.ProviderName.Validate(); err != nil {
+		return fmt.Errorf("ProviderName: %w", err)
+	}
+	if err := v.SiloName.Validate(); err != nil {
+		return fmt.Errorf("SiloName: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
+	return nil
 }
 
 // SAML authenticates user via SAML.
-func (s *LoginService) SAML(ctx context.Context, siloName types.Name, providerName types.Name, params LoginSAMLParams) (*RedirectResponse, error) {
-	if siloName == "" {
-		return nil, errors.New("oxide: silo_name is required")
-	}
-	if providerName == "" {
-		return nil, errors.New("oxide: provider_name is required")
-	}
-	if params.Body == nil {
-		return nil, errors.New("oxide: request body is required")
+func (s *LoginService) SAML(ctx context.Context, params LoginSAMLParams) (*RedirectResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	return s.client.doRedirect(ctx, requestSpec{
-		method:  http.MethodPost,
-		path:    "/login/" + url.PathEscape(string(siloName)) + "/saml/" + url.PathEscape(string(providerName)),
-		rawBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/login/" + url.PathEscape(string(params.SiloName)) + "/saml/" + url.PathEscape(string(params.ProviderName)),
+		statusCodes: []int{303},
+		rawBody:     params.Body,
 	})
 }

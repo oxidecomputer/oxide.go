@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -27,10 +28,28 @@ type CurrentUserGroupsParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [CurrentUserGroupsParams].
+func (v CurrentUserGroupsParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // Groups fetches current user's groups.
 //
 // To iterate over all items, use [CurrentUserService.GroupsAll].
 func (s *CurrentUserService) Groups(ctx context.Context, params CurrentUserGroupsParams) (*Page[types.Group], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -43,9 +62,10 @@ func (s *CurrentUserService) Groups(ctx context.Context, params CurrentUserGroup
 	}
 	var out Page[types.Group]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/me/groups",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/me/groups",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -68,31 +88,59 @@ type CurrentUserSSHKeyCreateParams struct {
 	Body types.SSHKeyCreate
 }
 
+// Validate checks the OpenAPI request constraints for [CurrentUserSSHKeyCreateParams].
+func (v CurrentUserSSHKeyCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // SSHKeyCreate creates SSH public key.
 //
 // Create an SSH public key for the currently authenticated user.
 func (s *CurrentUserService) SSHKeyCreate(ctx context.Context, params CurrentUserSSHKeyCreateParams) (*types.SSHKey, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SSHKey
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/me/ssh-keys",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/me/ssh-keys",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// CurrentUserSSHKeyDeleteParams holds the parameters for
+// [CurrentUserService.SSHKeyDelete].
+type CurrentUserSSHKeyDeleteParams struct {
+	// Required. Name or ID of the SSH key
+	SSHKey types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [CurrentUserSSHKeyDeleteParams].
+func (v CurrentUserSSHKeyDeleteParams) Validate() error {
+	if err := v.SSHKey.Validate(); err != nil {
+		return fmt.Errorf("SSHKey: %w", err)
+	}
+	return nil
+}
+
 // SSHKeyDelete deletes SSH public key.
 //
 // Delete an SSH public key associated with the currently authenticated user.
-func (s *CurrentUserService) SSHKeyDelete(ctx context.Context, sshKey types.NameOrID) error {
-	if sshKey == "" {
-		return errors.New("oxide: ssh_key is required")
+func (s *CurrentUserService) SSHKeyDelete(ctx context.Context, params CurrentUserSSHKeyDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/me/ssh-keys/" + url.PathEscape(string(sshKey)),
+		method:      http.MethodDelete,
+		path:        "/v1/me/ssh-keys/" + url.PathEscape(string(params.SSHKey)),
+		statusCodes: []int{204},
 	})
 }
 
@@ -106,12 +154,30 @@ type CurrentUserSSHKeyListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [CurrentUserSSHKeyListParams].
+func (v CurrentUserSSHKeyListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SSHKeyList lists SSH public keys.
 //
 // Lists SSH public keys for the currently authenticated user.
 //
 // To iterate over all items, use [CurrentUserService.SSHKeyListAll].
 func (s *CurrentUserService) SSHKeyList(ctx context.Context, params CurrentUserSSHKeyListParams) (*Page[types.SSHKey], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -124,9 +190,10 @@ func (s *CurrentUserService) SSHKeyList(ctx context.Context, params CurrentUserS
 	}
 	var out Page[types.SSHKey]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/me/ssh-keys",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/me/ssh-keys",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -144,17 +211,33 @@ func (s *CurrentUserService) SSHKeyListAll(ctx context.Context, params CurrentUs
 	})
 }
 
+// CurrentUserSSHKeyViewParams holds the parameters for
+// [CurrentUserService.SSHKeyView].
+type CurrentUserSSHKeyViewParams struct {
+	// Required. Name or ID of the SSH key
+	SSHKey types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [CurrentUserSSHKeyViewParams].
+func (v CurrentUserSSHKeyViewParams) Validate() error {
+	if err := v.SSHKey.Validate(); err != nil {
+		return fmt.Errorf("SSHKey: %w", err)
+	}
+	return nil
+}
+
 // SSHKeyView fetches SSH public key.
 //
 // Fetch SSH public key associated with the currently authenticated user.
-func (s *CurrentUserService) SSHKeyView(ctx context.Context, sshKey types.NameOrID) (*types.SSHKey, error) {
-	if sshKey == "" {
-		return nil, errors.New("oxide: ssh_key is required")
+func (s *CurrentUserService) SSHKeyView(ctx context.Context, params CurrentUserSSHKeyViewParams) (*types.SSHKey, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SSHKey
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/me/ssh-keys/" + url.PathEscape(string(sshKey)),
+		method:      http.MethodGet,
+		path:        "/v1/me/ssh-keys/" + url.PathEscape(string(params.SSHKey)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -165,8 +248,9 @@ func (s *CurrentUserService) SSHKeyView(ctx context.Context, sshKey types.NameOr
 func (s *CurrentUserService) View(ctx context.Context) (*types.CurrentUser, error) {
 	var out types.CurrentUser
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/me",
+		method:      http.MethodGet,
+		path:        "/v1/me",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

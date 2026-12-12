@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/netip"
@@ -24,6 +25,8 @@ type SystemNetworkingService struct {
 // NetworkingAddressLotBlockListParams holds the parameters for
 // [SystemNetworkingService.AddressLotBlockList].
 type NetworkingAddressLotBlockListParams struct {
+	// Required. Name or ID of the address lot
+	AddressLot types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -31,13 +34,31 @@ type NetworkingAddressLotBlockListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingAddressLotBlockListParams].
+func (v NetworkingAddressLotBlockListParams) Validate() error {
+	if err := v.AddressLot.Validate(); err != nil {
+		return fmt.Errorf("AddressLot: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // AddressLotBlockList lists blocks in address lot.
 //
 // To iterate over all items, use
 // [SystemNetworkingService.AddressLotBlockListAll].
-func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, addressLot types.NameOrID, params NetworkingAddressLotBlockListParams) (*Page[types.AddressLotBlock], error) {
-	if addressLot == "" {
-		return nil, errors.New("oxide: address_lot is required")
+func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, params NetworkingAddressLotBlockListParams) (*Page[types.AddressLotBlock], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -51,9 +72,10 @@ func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, addre
 	}
 	var out Page[types.AddressLotBlock]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/address-lot/" + url.PathEscape(string(addressLot)) + "/blocks",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/address-lot/" + url.PathEscape(string(params.AddressLot)) + "/blocks",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -63,11 +85,11 @@ func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, addre
 // AddressLotBlockListAll iterates over the items returned by
 // [SystemNetworkingService.AddressLotBlockList], starting at params.PageToken.
 // It stops after yielding the first error.
-func (s *SystemNetworkingService) AddressLotBlockListAll(ctx context.Context, addressLot types.NameOrID, params NetworkingAddressLotBlockListParams) iter.Seq2[types.AddressLotBlock, error] {
+func (s *SystemNetworkingService) AddressLotBlockListAll(ctx context.Context, params NetworkingAddressLotBlockListParams) iter.Seq2[types.AddressLotBlock, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AddressLotBlock], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.AddressLotBlockList(ctx, addressLot, p)
+		return s.AddressLotBlockList(ctx, p)
 	})
 }
 
@@ -77,27 +99,55 @@ type NetworkingAddressLotCreateParams struct {
 	Body types.AddressLotCreate
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingAddressLotCreateParams].
+func (v NetworkingAddressLotCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // AddressLotCreate creates address lot.
 func (s *SystemNetworkingService) AddressLotCreate(ctx context.Context, params NetworkingAddressLotCreateParams) (*types.AddressLotCreateResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.AddressLotCreateResponse
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/networking/address-lot",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/networking/address-lot",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// NetworkingAddressLotDeleteParams holds the parameters for
+// [SystemNetworkingService.AddressLotDelete].
+type NetworkingAddressLotDeleteParams struct {
+	// Required. Name or ID of the address lot
+	AddressLot types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingAddressLotDeleteParams].
+func (v NetworkingAddressLotDeleteParams) Validate() error {
+	if err := v.AddressLot.Validate(); err != nil {
+		return fmt.Errorf("AddressLot: %w", err)
+	}
+	return nil
+}
+
 // AddressLotDelete deletes address lot.
-func (s *SystemNetworkingService) AddressLotDelete(ctx context.Context, addressLot types.NameOrID) error {
-	if addressLot == "" {
-		return errors.New("oxide: address_lot is required")
+func (s *SystemNetworkingService) AddressLotDelete(ctx context.Context, params NetworkingAddressLotDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/networking/address-lot/" + url.PathEscape(string(addressLot)),
+		method:      http.MethodDelete,
+		path:        "/v1/system/networking/address-lot/" + url.PathEscape(string(params.AddressLot)),
+		statusCodes: []int{204},
 	})
 }
 
@@ -111,10 +161,28 @@ type NetworkingAddressLotListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingAddressLotListParams].
+func (v NetworkingAddressLotListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // AddressLotList lists address lots.
 //
 // To iterate over all items, use [SystemNetworkingService.AddressLotListAll].
 func (s *SystemNetworkingService) AddressLotList(ctx context.Context, params NetworkingAddressLotListParams) (*Page[types.AddressLot], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -127,9 +195,10 @@ func (s *SystemNetworkingService) AddressLotList(ctx context.Context, params Net
 	}
 	var out Page[types.AddressLot]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/address-lot",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/address-lot",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -147,15 +216,31 @@ func (s *SystemNetworkingService) AddressLotListAll(ctx context.Context, params 
 	})
 }
 
+// NetworkingAddressLotViewParams holds the parameters for
+// [SystemNetworkingService.AddressLotView].
+type NetworkingAddressLotViewParams struct {
+	// Required. Name or ID of the address lot
+	AddressLot types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingAddressLotViewParams].
+func (v NetworkingAddressLotViewParams) Validate() error {
+	if err := v.AddressLot.Validate(); err != nil {
+		return fmt.Errorf("AddressLot: %w", err)
+	}
+	return nil
+}
+
 // AddressLotView fetches address lot.
-func (s *SystemNetworkingService) AddressLotView(ctx context.Context, addressLot types.NameOrID) (*types.AddressLotViewResponse, error) {
-	if addressLot == "" {
-		return nil, errors.New("oxide: address_lot is required")
+func (s *SystemNetworkingService) AddressLotView(ctx context.Context, params NetworkingAddressLotViewParams) (*types.AddressLotViewResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.AddressLotViewResponse
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/address-lot/" + url.PathEscape(string(addressLot)),
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/address-lot/" + url.PathEscape(string(params.AddressLot)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -168,13 +253,25 @@ type NetworkingAllowListUpdateParams struct {
 	Body types.AllowListUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingAllowListUpdateParams].
+func (v NetworkingAllowListUpdateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // AllowListUpdate updates user-facing services IP allowlist.
 func (s *SystemNetworkingService) AllowListUpdate(ctx context.Context, params NetworkingAllowListUpdateParams) (*types.AllowList, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.AllowList
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/networking/allow-list",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/networking/allow-list",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -185,8 +282,9 @@ func (s *SystemNetworkingService) AllowListUpdate(ctx context.Context, params Ne
 func (s *SystemNetworkingService) AllowListView(ctx context.Context) (*types.AllowList, error) {
 	var out types.AllowList
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/allow-list",
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/allow-list",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -199,12 +297,24 @@ type NetworkingBFDDisableParams struct {
 	Body types.BFDSessionDisable
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingBFDDisableParams].
+func (v NetworkingBFDDisableParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // BFDDisable disables BFD session.
 func (s *SystemNetworkingService) BFDDisable(ctx context.Context, params NetworkingBFDDisableParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/networking/bfd-disable",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/networking/bfd-disable",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
@@ -214,12 +324,24 @@ type NetworkingBFDEnableParams struct {
 	Body types.BFDSessionEnable
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingBFDEnableParams].
+func (v NetworkingBFDEnableParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // BFDEnable enables BFD session.
 func (s *SystemNetworkingService) BFDEnable(ctx context.Context, params NetworkingBFDEnableParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/networking/bfd-enable",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/networking/bfd-enable",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
@@ -227,22 +349,39 @@ func (s *SystemNetworkingService) BFDEnable(ctx context.Context, params Networki
 func (s *SystemNetworkingService) BFDStatus(ctx context.Context) ([]types.BFDStatus, error) {
 	var out []types.BFDStatus
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/bfd-status",
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/bfd-status",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
+// NetworkingBGPAnnounceSetDeleteParams holds the parameters for
+// [SystemNetworkingService.BGPAnnounceSetDelete].
+type NetworkingBGPAnnounceSetDeleteParams struct {
+	// Required. Name or ID of the announce set
+	AnnounceSet types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingBGPAnnounceSetDeleteParams].
+func (v NetworkingBGPAnnounceSetDeleteParams) Validate() error {
+	if err := v.AnnounceSet.Validate(); err != nil {
+		return fmt.Errorf("AnnounceSet: %w", err)
+	}
+	return nil
+}
+
 // BGPAnnounceSetDelete deletes BGP announce set.
-func (s *SystemNetworkingService) BGPAnnounceSetDelete(ctx context.Context, announceSet types.NameOrID) error {
-	if announceSet == "" {
-		return errors.New("oxide: announce_set is required")
+func (s *SystemNetworkingService) BGPAnnounceSetDelete(ctx context.Context, params NetworkingBGPAnnounceSetDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/networking/bgp-announce-set/" + url.PathEscape(string(announceSet)),
+		method:      http.MethodDelete,
+		path:        "/v1/system/networking/bgp-announce-set/" + url.PathEscape(string(params.AnnounceSet)),
+		statusCodes: []int{204},
 	})
 }
 
@@ -256,8 +395,26 @@ type NetworkingBGPAnnounceSetListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingBGPAnnounceSetListParams].
+func (v NetworkingBGPAnnounceSetListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // BGPAnnounceSetList lists BGP announce sets.
 func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params NetworkingBGPAnnounceSetListParams) ([]types.BGPAnnounceSet, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -270,9 +427,10 @@ func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params
 	}
 	var out []types.BGPAnnounceSet
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/bgp-announce-set",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/bgp-announce-set",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -285,31 +443,59 @@ type NetworkingBGPAnnounceSetUpdateParams struct {
 	Body types.BGPAnnounceSetCreate
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingBGPAnnounceSetUpdateParams].
+func (v NetworkingBGPAnnounceSetUpdateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // BGPAnnounceSetUpdate updates BGP announce set.
 //
 // If the announce set exists, this endpoint replaces the existing announce set
 // with the one specified.
 func (s *SystemNetworkingService) BGPAnnounceSetUpdate(ctx context.Context, params NetworkingBGPAnnounceSetUpdateParams) (*types.BGPAnnounceSet, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.BGPAnnounceSet
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/networking/bgp-announce-set",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/networking/bgp-announce-set",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// NetworkingBGPAnnouncementListParams holds the parameters for
+// [SystemNetworkingService.BGPAnnouncementList].
+type NetworkingBGPAnnouncementListParams struct {
+	// Required. Name or ID of the announce set
+	AnnounceSet types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingBGPAnnouncementListParams].
+func (v NetworkingBGPAnnouncementListParams) Validate() error {
+	if err := v.AnnounceSet.Validate(); err != nil {
+		return fmt.Errorf("AnnounceSet: %w", err)
+	}
+	return nil
+}
+
 // BGPAnnouncementList gets originated routes for a specified BGP announce set.
-func (s *SystemNetworkingService) BGPAnnouncementList(ctx context.Context, announceSet types.NameOrID) ([]types.BGPAnnouncement, error) {
-	if announceSet == "" {
-		return nil, errors.New("oxide: announce_set is required")
+func (s *SystemNetworkingService) BGPAnnouncementList(ctx context.Context, params NetworkingBGPAnnouncementListParams) ([]types.BGPAnnouncement, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out []types.BGPAnnouncement
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/bgp-announce-set/" + url.PathEscape(string(announceSet)) + "/announcement",
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/bgp-announce-set/" + url.PathEscape(string(params.AnnounceSet)) + "/announcement",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -322,13 +508,25 @@ type NetworkingBGPConfigCreateParams struct {
 	Body types.BGPConfigCreate
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingBGPConfigCreateParams].
+func (v NetworkingBGPConfigCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // BGPConfigCreate creates BGP configuration.
 func (s *SystemNetworkingService) BGPConfigCreate(ctx context.Context, params NetworkingBGPConfigCreateParams) (*types.BGPConfig, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.BGPConfig
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/networking/bgp",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/networking/bgp",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -338,18 +536,30 @@ func (s *SystemNetworkingService) BGPConfigCreate(ctx context.Context, params Ne
 // NetworkingBGPConfigDeleteParams holds the parameters for
 // [SystemNetworkingService.BGPConfigDelete].
 type NetworkingBGPConfigDeleteParams struct {
-	// A name or id to use when selecting BGP config.
+	// Required. A name or id to use when selecting BGP config.
 	NameOrID types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingBGPConfigDeleteParams].
+func (v NetworkingBGPConfigDeleteParams) Validate() error {
+	if err := v.NameOrID.Validate(); err != nil {
+		return fmt.Errorf("NameOrID: %w", err)
+	}
+	return nil
 }
 
 // BGPConfigDelete deletes BGP configuration.
 func (s *SystemNetworkingService) BGPConfigDelete(ctx context.Context, params NetworkingBGPConfigDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	query := make(url.Values)
 	query.Set("name_or_id", string(params.NameOrID))
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/networking/bgp",
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/system/networking/bgp",
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -363,10 +573,28 @@ type NetworkingBGPConfigListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingBGPConfigListParams].
+func (v NetworkingBGPConfigListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // BGPConfigList lists BGP configurations.
 //
 // To iterate over all items, use [SystemNetworkingService.BGPConfigListAll].
 func (s *SystemNetworkingService) BGPConfigList(ctx context.Context, params NetworkingBGPConfigListParams) (*Page[types.BGPConfig], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -379,9 +607,10 @@ func (s *SystemNetworkingService) BGPConfigList(ctx context.Context, params Netw
 	}
 	var out Page[types.BGPConfig]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/bgp",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/bgp",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -402,9 +631,20 @@ func (s *SystemNetworkingService) BGPConfigListAll(ctx context.Context, params N
 // NetworkingBGPConfigUpdateParams holds the parameters for
 // [SystemNetworkingService.BGPConfigUpdate].
 type NetworkingBGPConfigUpdateParams struct {
-	// A name or id to use when selecting BGP config.
+	// Required. A name or id to use when selecting BGP config.
 	NameOrID types.NameOrID
 	Body     types.BGPConfigUpdate
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingBGPConfigUpdateParams].
+func (v NetworkingBGPConfigUpdateParams) Validate() error {
+	if err := v.NameOrID.Validate(); err != nil {
+		return fmt.Errorf("NameOrID: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // BGPConfigUpdate updates the mutable fields of an existing BGP configuration.
@@ -412,14 +652,18 @@ type NetworkingBGPConfigUpdateParams struct {
 // The asn field is not updatable; to change the autonomous system number,
 // create a new BGP configuration object.
 func (s *SystemNetworkingService) BGPConfigUpdate(ctx context.Context, params NetworkingBGPConfigUpdateParams) (*types.BGPConfig, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("name_or_id", string(params.NameOrID))
 	var out types.BGPConfig
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/networking/bgp",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/networking/bgp",
+		statusCodes: []int{200},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -430,8 +674,9 @@ func (s *SystemNetworkingService) BGPConfigUpdate(ctx context.Context, params Ne
 func (s *SystemNetworkingService) BGPExported(ctx context.Context) ([]types.BGPExported, error) {
 	var out []types.BGPExported
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/bgp-exported",
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/bgp-exported",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -441,19 +686,28 @@ func (s *SystemNetworkingService) BGPExported(ctx context.Context) ([]types.BGPE
 // NetworkingBGPImportedParams holds the parameters for
 // [SystemNetworkingService.BGPImported].
 type NetworkingBGPImportedParams struct {
-	// The ASN to filter on. Required.
+	// Required. The ASN to filter on. Required.
 	ASN uint32
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingBGPImportedParams].
+func (v NetworkingBGPImportedParams) Validate() error {
+	return nil
 }
 
 // BGPImported gets imported IPv4 BGP routes.
 func (s *SystemNetworkingService) BGPImported(ctx context.Context, params NetworkingBGPImportedParams) ([]types.BGPImported, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("asn", strconv.FormatUint(uint64(params.ASN), 10))
 	var out []types.BGPImported
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/bgp-imported",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/bgp-imported",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -463,19 +717,28 @@ func (s *SystemNetworkingService) BGPImported(ctx context.Context, params Networ
 // NetworkingBGPMessageHistoryParams holds the parameters for
 // [SystemNetworkingService.BGPMessageHistory].
 type NetworkingBGPMessageHistoryParams struct {
-	// The ASN to filter on. Required.
+	// Required. The ASN to filter on. Required.
 	ASN uint32
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingBGPMessageHistoryParams].
+func (v NetworkingBGPMessageHistoryParams) Validate() error {
+	return nil
 }
 
 // BGPMessageHistory gets BGP router message history.
 func (s *SystemNetworkingService) BGPMessageHistory(ctx context.Context, params NetworkingBGPMessageHistoryParams) (*types.AggregateBGPMessageHistory, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("asn", strconv.FormatUint(uint64(params.ASN), 10))
 	var out types.AggregateBGPMessageHistory
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/bgp-message-history",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/bgp-message-history",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -486,8 +749,9 @@ func (s *SystemNetworkingService) BGPMessageHistory(ctx context.Context, params 
 func (s *SystemNetworkingService) BGPStatus(ctx context.Context) ([]types.BGPPeerStatus, error) {
 	var out []types.BGPPeerStatus
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/bgp-status",
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/bgp-status",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -500,12 +764,21 @@ type NetworkingInboundICMPUpdateParams struct {
 	Body types.ServiceICMPConfig
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingInboundICMPUpdateParams].
+func (v NetworkingInboundICMPUpdateParams) Validate() error {
+	return nil
+}
+
 // InboundICMPUpdate sets whether API services can receive limited ICMP traffic.
 func (s *SystemNetworkingService) InboundICMPUpdate(ctx context.Context, params NetworkingInboundICMPUpdateParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/networking/inbound-icmp",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/networking/inbound-icmp",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
@@ -514,8 +787,9 @@ func (s *SystemNetworkingService) InboundICMPUpdate(ctx context.Context, params 
 func (s *SystemNetworkingService) InboundICMPView(ctx context.Context) (*types.ServiceICMPConfig, error) {
 	var out types.ServiceICMPConfig
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/inbound-icmp",
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/inbound-icmp",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -528,27 +802,67 @@ type NetworkingLoopbackAddressCreateParams struct {
 	Body types.LoopbackAddressCreate
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingLoopbackAddressCreateParams].
+func (v NetworkingLoopbackAddressCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // LoopbackAddressCreate creates loopback address.
 func (s *SystemNetworkingService) LoopbackAddressCreate(ctx context.Context, params NetworkingLoopbackAddressCreateParams) (*types.LoopbackAddress, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.LoopbackAddress
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/networking/loopback-address",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/networking/loopback-address",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// NetworkingLoopbackAddressDeleteParams holds the parameters for
+// [SystemNetworkingService.LoopbackAddressDelete].
+type NetworkingLoopbackAddressDeleteParams struct {
+	// Required. The IP address and subnet mask to use when selecting the loopback
+	// address.
+	Address netip.Addr
+	// Required. The rack to use when selecting the loopback address.
+	RackID uuid.UUID
+	// Required. The IP address and subnet mask to use when selecting the loopback
+	// address.
+	SubnetMask uint8
+	// Required. The slot of the switch within the rack to use when selecting the
+	// loopback address.
+	SwitchSlot types.SwitchSlot
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingLoopbackAddressDeleteParams].
+func (v NetworkingLoopbackAddressDeleteParams) Validate() error {
+	if !v.Address.IsValid() || v.Address.Zone() != "" {
+		return errors.New("Address must be a valid IP address")
+	}
+	if err := v.SwitchSlot.Validate(); err != nil {
+		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	return nil
+}
+
 // LoopbackAddressDelete deletes loopback address.
-func (s *SystemNetworkingService) LoopbackAddressDelete(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, address netip.Addr, subnetMask uint8) error {
-	if switchSlot == "" {
-		return errors.New("oxide: switch_slot is required")
+func (s *SystemNetworkingService) LoopbackAddressDelete(ctx context.Context, params NetworkingLoopbackAddressDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/networking/loopback-address/" + url.PathEscape(rackID.String()) + "/" + url.PathEscape(string(switchSlot)) + "/" + url.PathEscape(address.String()) + "/" + url.PathEscape(strconv.FormatUint(uint64(subnetMask), 10)),
+		method:      http.MethodDelete,
+		path:        "/v1/system/networking/loopback-address/" + url.PathEscape(params.RackID.String()) + "/" + url.PathEscape(string(params.SwitchSlot)) + "/" + url.PathEscape(params.Address.String()) + "/" + url.PathEscape(strconv.FormatUint(uint64(params.SubnetMask), 10)),
+		statusCodes: []int{204},
 	})
 }
 
@@ -562,11 +876,29 @@ type NetworkingLoopbackAddressListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingLoopbackAddressListParams].
+func (v NetworkingLoopbackAddressListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // LoopbackAddressList lists loopback addresses.
 //
 // To iterate over all items, use
 // [SystemNetworkingService.LoopbackAddressListAll].
 func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, params NetworkingLoopbackAddressListParams) (*Page[types.LoopbackAddress], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -579,9 +911,10 @@ func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, param
 	}
 	var out Page[types.LoopbackAddress]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/loopback-address",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/loopback-address",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -605,13 +938,22 @@ type SystemNetworkingSettingsUpdateParams struct {
 	Body types.SystemNetworkingSettingsUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [SystemNetworkingSettingsUpdateParams].
+func (v SystemNetworkingSettingsUpdateParams) Validate() error {
+	return nil
+}
+
 // SettingsUpdate updates fleet-wide networking settings.
 func (s *SystemNetworkingService) SettingsUpdate(ctx context.Context, params SystemNetworkingSettingsUpdateParams) (*types.SystemNetworkingSettings, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SystemNetworkingSettings
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/networking/settings",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/networking/settings",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -622,8 +964,9 @@ func (s *SystemNetworkingService) SettingsUpdate(ctx context.Context, params Sys
 func (s *SystemNetworkingService) SettingsView(ctx context.Context) (*types.SystemNetworkingSettings, error) {
 	var out types.SystemNetworkingSettings
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/settings",
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/settings",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -633,51 +976,84 @@ func (s *SystemNetworkingService) SettingsView(ctx context.Context) (*types.Syst
 // NetworkingSwitchPortLLDPConfigUpdateParams holds the parameters for
 // [SystemNetworkingService.SwitchPortLLDPConfigUpdate].
 type NetworkingSwitchPortLLDPConfigUpdateParams struct {
-	// A rack id to use when selecting switch ports.
+	// Required. A name to use when selecting switch ports.
+	Port types.Name
+	// Required. A rack id to use when selecting switch ports.
 	RackID uuid.UUID
-	// The slot of the switch within the rack to use when selecting switch ports.
+	// Required. The slot of the switch within the rack to use when selecting
+	// switch ports.
 	SwitchSlot types.SwitchSlot
 	Body       types.LLDPLinkConfig
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortLLDPConfigUpdateParams].
+func (v NetworkingSwitchPortLLDPConfigUpdateParams) Validate() error {
+	if err := v.Port.Validate(); err != nil {
+		return fmt.Errorf("Port: %w", err)
+	}
+	if err := v.SwitchSlot.Validate(); err != nil {
+		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // SwitchPortLLDPConfigUpdate updates LLDP configuration for switch port.
-func (s *SystemNetworkingService) SwitchPortLLDPConfigUpdate(ctx context.Context, port types.Name, params NetworkingSwitchPortLLDPConfigUpdateParams) error {
-	if port == "" {
-		return errors.New("oxide: port is required")
+func (s *SystemNetworkingService) SwitchPortLLDPConfigUpdate(ctx context.Context, params NetworkingSwitchPortLLDPConfigUpdateParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	query.Set("rack_id", params.RackID.String())
 	query.Set("switch_slot", string(params.SwitchSlot))
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/lldp/config",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/lldp/config",
+		statusCodes: []int{204},
+		query:       query,
+		jsonBody:    params.Body,
 	})
 }
 
 // NetworkingSwitchPortLLDPConfigViewParams holds the parameters for
 // [SystemNetworkingService.SwitchPortLLDPConfigView].
 type NetworkingSwitchPortLLDPConfigViewParams struct {
-	// A rack id to use when selecting switch ports.
+	// Required. A name to use when selecting switch ports.
+	Port types.Name
+	// Required. A rack id to use when selecting switch ports.
 	RackID uuid.UUID
-	// The slot of the switch within the rack to use when selecting switch ports.
+	// Required. The slot of the switch within the rack to use when selecting
+	// switch ports.
 	SwitchSlot types.SwitchSlot
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortLLDPConfigViewParams].
+func (v NetworkingSwitchPortLLDPConfigViewParams) Validate() error {
+	if err := v.Port.Validate(); err != nil {
+		return fmt.Errorf("Port: %w", err)
+	}
+	if err := v.SwitchSlot.Validate(); err != nil {
+		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	return nil
+}
+
 // SwitchPortLLDPConfigView fetches LLDP configuration for switch port.
-func (s *SystemNetworkingService) SwitchPortLLDPConfigView(ctx context.Context, port types.Name, params NetworkingSwitchPortLLDPConfigViewParams) (*types.LLDPLinkConfig, error) {
-	if port == "" {
-		return nil, errors.New("oxide: port is required")
+func (s *SystemNetworkingService) SwitchPortLLDPConfigView(ctx context.Context, params NetworkingSwitchPortLLDPConfigViewParams) (*types.LLDPLinkConfig, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	query.Set("rack_id", params.RackID.String())
 	query.Set("switch_slot", string(params.SwitchSlot))
 	var out types.LLDPLinkConfig
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/lldp/config",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/lldp/config",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -687,6 +1063,13 @@ func (s *SystemNetworkingService) SwitchPortLLDPConfigView(ctx context.Context, 
 // NetworkingSwitchPortLLDPNeighborsParams holds the parameters for
 // [SystemNetworkingService.SwitchPortLLDPNeighbors].
 type NetworkingSwitchPortLLDPNeighborsParams struct {
+	// Required. A name to use when selecting switch ports.
+	Port types.Name
+	// Required. A rack id to use when selecting switch ports.
+	RackID uuid.UUID
+	// Required. The slot of the switch within the rack to use when selecting
+	// switch ports.
+	SwitchSlot types.SwitchSlot
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -694,16 +1077,34 @@ type NetworkingSwitchPortLLDPNeighborsParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortLLDPNeighborsParams].
+func (v NetworkingSwitchPortLLDPNeighborsParams) Validate() error {
+	if err := v.Port.Validate(); err != nil {
+		return fmt.Errorf("Port: %w", err)
+	}
+	if err := v.SwitchSlot.Validate(); err != nil {
+		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SwitchPortLLDPNeighbors fetches LLDP neighbors for switch port.
 //
 // To iterate over all items, use
 // [SystemNetworkingService.SwitchPortLLDPNeighborsAll].
-func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, port types.Name, params NetworkingSwitchPortLLDPNeighborsParams) (*Page[types.LLDPNeighbor], error) {
-	if switchSlot == "" {
-		return nil, errors.New("oxide: switch_slot is required")
-	}
-	if port == "" {
-		return nil, errors.New("oxide: port is required")
+func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, params NetworkingSwitchPortLLDPNeighborsParams) (*Page[types.LLDPNeighbor], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -717,9 +1118,10 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, r
 	}
 	var out Page[types.LLDPNeighbor]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/rack-switch-port/" + url.PathEscape(rackID.String()) + "/" + url.PathEscape(string(switchSlot)) + "/" + url.PathEscape(string(port)) + "/lldp/neighbors",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/rack-switch-port/" + url.PathEscape(params.RackID.String()) + "/" + url.PathEscape(string(params.SwitchSlot)) + "/" + url.PathEscape(string(params.Port)) + "/lldp/neighbors",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -729,11 +1131,11 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, r
 // SwitchPortLLDPNeighborsAll iterates over the items returned by
 // [SystemNetworkingService.SwitchPortLLDPNeighbors], starting at
 // params.PageToken. It stops after yielding the first error.
-func (s *SystemNetworkingService) SwitchPortLLDPNeighborsAll(ctx context.Context, rackID uuid.UUID, switchSlot types.SwitchSlot, port types.Name, params NetworkingSwitchPortLLDPNeighborsParams) iter.Seq2[types.LLDPNeighbor, error] {
+func (s *SystemNetworkingService) SwitchPortLLDPNeighborsAll(ctx context.Context, params NetworkingSwitchPortLLDPNeighborsParams) iter.Seq2[types.LLDPNeighbor, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.LLDPNeighbor], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.SwitchPortLLDPNeighbors(ctx, rackID, switchSlot, port, p)
+		return s.SwitchPortLLDPNeighbors(ctx, p)
 	})
 }
 
@@ -743,13 +1145,25 @@ type NetworkingSwitchPortSettingsCreateParams struct {
 	Body types.SwitchPortSettingsCreate
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortSettingsCreateParams].
+func (v NetworkingSwitchPortSettingsCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // SwitchPortSettingsCreate creates switch port settings.
 func (s *SystemNetworkingService) SwitchPortSettingsCreate(ctx context.Context, params NetworkingSwitchPortSettingsCreateParams) (*types.SwitchPortSettings, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SwitchPortSettings
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/networking/switch-port-settings",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/networking/switch-port-settings",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -763,16 +1177,30 @@ type NetworkingSwitchPortSettingsDeleteParams struct {
 	PortSettings *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortSettingsDeleteParams].
+func (v NetworkingSwitchPortSettingsDeleteParams) Validate() error {
+	if v.PortSettings != nil {
+		if err := v.PortSettings.Validate(); err != nil {
+			return fmt.Errorf("PortSettings: %w", err)
+		}
+	}
+	return nil
+}
+
 // SwitchPortSettingsDelete deletes switch port settings.
 func (s *SystemNetworkingService) SwitchPortSettingsDelete(ctx context.Context, params NetworkingSwitchPortSettingsDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	query := make(url.Values)
 	if params.PortSettings != nil {
 		query.Set("port_settings", string(*params.PortSettings))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/networking/switch-port-settings",
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/system/networking/switch-port-settings",
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -788,11 +1216,34 @@ type NetworkingSwitchPortSettingsListParams struct {
 	SortBy       *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortSettingsListParams].
+func (v NetworkingSwitchPortSettingsListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.PortSettings != nil {
+		if err := v.PortSettings.Validate(); err != nil {
+			return fmt.Errorf("PortSettings: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SwitchPortSettingsList lists switch port settings.
 //
 // To iterate over all items, use
 // [SystemNetworkingService.SwitchPortSettingsListAll].
 func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, params NetworkingSwitchPortSettingsListParams) (*Page[types.SwitchPortSettingsIdentity], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -808,9 +1259,10 @@ func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, pa
 	}
 	var out Page[types.SwitchPortSettingsIdentity]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/switch-port-settings",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/switch-port-settings",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -828,15 +1280,32 @@ func (s *SystemNetworkingService) SwitchPortSettingsListAll(ctx context.Context,
 	})
 }
 
+// NetworkingSwitchPortSettingsViewParams holds the parameters for
+// [SystemNetworkingService.SwitchPortSettingsView].
+type NetworkingSwitchPortSettingsViewParams struct {
+	// Required. A name or id to use when selecting switch port settings info
+	// objects.
+	Port types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortSettingsViewParams].
+func (v NetworkingSwitchPortSettingsViewParams) Validate() error {
+	if err := v.Port.Validate(); err != nil {
+		return fmt.Errorf("Port: %w", err)
+	}
+	return nil
+}
+
 // SwitchPortSettingsView gets information about switch port.
-func (s *SystemNetworkingService) SwitchPortSettingsView(ctx context.Context, port types.NameOrID) (*types.SwitchPortSettings, error) {
-	if port == "" {
-		return nil, errors.New("oxide: port is required")
+func (s *SystemNetworkingService) SwitchPortSettingsView(ctx context.Context, params NetworkingSwitchPortSettingsViewParams) (*types.SwitchPortSettings, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SwitchPortSettings
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/networking/switch-port-settings/" + url.PathEscape(string(port)),
+		method:      http.MethodGet,
+		path:        "/v1/system/networking/switch-port-settings/" + url.PathEscape(string(params.Port)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -25,27 +26,55 @@ type SystemSubnetPoolCreateParams struct {
 	Body types.SubnetPoolCreate
 }
 
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolCreateParams].
+func (v SystemSubnetPoolCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Create creates subnet pool.
 func (s *SystemSubnetPoolsService) Create(ctx context.Context, params SystemSubnetPoolCreateParams) (*types.SubnetPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SubnetPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/subnet-pools",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/subnet-pools",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SystemSubnetPoolDeleteParams holds the parameters for
+// [SystemSubnetPoolsService.Delete].
+type SystemSubnetPoolDeleteParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolDeleteParams].
+func (v SystemSubnetPoolDeleteParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	return nil
+}
+
 // Delete deletes subnet pool.
-func (s *SystemSubnetPoolsService) Delete(ctx context.Context, pool types.NameOrID) error {
-	if pool == "" {
-		return errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) Delete(ctx context.Context, params SystemSubnetPoolDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/subnet-pools/" + url.PathEscape(string(pool)),
+		method:      http.MethodDelete,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)),
+		statusCodes: []int{204},
 	})
 }
 
@@ -59,10 +88,28 @@ type SystemSubnetPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolListParams].
+func (v SystemSubnetPoolListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists subnet pools.
 //
 // To iterate over all items, use [SystemSubnetPoolsService.ListAll].
 func (s *SystemSubnetPoolsService) List(ctx context.Context, params SystemSubnetPoolListParams) (*Page[types.SubnetPool], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -75,9 +122,10 @@ func (s *SystemSubnetPoolsService) List(ctx context.Context, params SystemSubnet
 	}
 	var out Page[types.SubnetPool]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/subnet-pools",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/subnet-pools",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -97,19 +145,33 @@ func (s *SystemSubnetPoolsService) ListAll(ctx context.Context, params SystemSub
 // SystemSubnetPoolMemberAddParams holds the parameters for
 // [SystemSubnetPoolsService.MemberAdd].
 type SystemSubnetPoolMemberAddParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
 	Body types.SubnetPoolMemberAdd
 }
 
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolMemberAddParams].
+func (v SystemSubnetPoolMemberAddParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // MemberAdd adds member to subnet pool.
-func (s *SystemSubnetPoolsService) MemberAdd(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolMemberAddParams) (*types.SubnetPoolMember, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) MemberAdd(ctx context.Context, params SystemSubnetPoolMemberAddParams) (*types.SubnetPoolMember, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SubnetPoolMember
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/subnet-pools/" + url.PathEscape(string(pool)) + "/members/add",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/members/add",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -119,18 +181,33 @@ func (s *SystemSubnetPoolsService) MemberAdd(ctx context.Context, pool types.Nam
 // SystemSubnetPoolMemberListParams holds the parameters for
 // [SystemSubnetPoolsService.MemberList].
 type SystemSubnetPoolMemberListParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
 }
 
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolMemberListParams].
+func (v SystemSubnetPoolMemberListParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	return nil
+}
+
 // MemberList lists members in subnet pool.
 //
 // To iterate over all items, use [SystemSubnetPoolsService.MemberListAll].
-func (s *SystemSubnetPoolsService) MemberList(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolMemberListParams) (*Page[types.SubnetPoolMember], error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) MemberList(ctx context.Context, params SystemSubnetPoolMemberListParams) (*Page[types.SubnetPoolMember], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -141,9 +218,10 @@ func (s *SystemSubnetPoolsService) MemberList(ctx context.Context, pool types.Na
 	}
 	var out Page[types.SubnetPoolMember]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/subnet-pools/" + url.PathEscape(string(pool)) + "/members",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/members",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -153,48 +231,76 @@ func (s *SystemSubnetPoolsService) MemberList(ctx context.Context, pool types.Na
 // MemberListAll iterates over the items returned by
 // [SystemSubnetPoolsService.MemberList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *SystemSubnetPoolsService) MemberListAll(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolMemberListParams) iter.Seq2[types.SubnetPoolMember, error] {
+func (s *SystemSubnetPoolsService) MemberListAll(ctx context.Context, params SystemSubnetPoolMemberListParams) iter.Seq2[types.SubnetPoolMember, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SubnetPoolMember], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.MemberList(ctx, pool, p)
+		return s.MemberList(ctx, p)
 	})
 }
 
 // SystemSubnetPoolMemberRemoveParams holds the parameters for
 // [SystemSubnetPoolsService.MemberRemove].
 type SystemSubnetPoolMemberRemoveParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
 	Body types.SubnetPoolMemberRemove
 }
 
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolMemberRemoveParams].
+func (v SystemSubnetPoolMemberRemoveParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // MemberRemove removes member from subnet pool.
-func (s *SystemSubnetPoolsService) MemberRemove(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolMemberRemoveParams) error {
-	if pool == "" {
-		return errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) MemberRemove(ctx context.Context, params SystemSubnetPoolMemberRemoveParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/subnet-pools/" + url.PathEscape(string(pool)) + "/members/remove",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/members/remove",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
 // SystemSubnetPoolSiloLinkParams holds the parameters for
 // [SystemSubnetPoolsService.SiloLink].
 type SystemSubnetPoolSiloLinkParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
 	Body types.SubnetPoolLinkSilo
 }
 
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolSiloLinkParams].
+func (v SystemSubnetPoolSiloLinkParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // SiloLink links subnet pool to silo.
-func (s *SystemSubnetPoolsService) SiloLink(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolSiloLinkParams) (*types.SubnetPoolSiloLink, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) SiloLink(ctx context.Context, params SystemSubnetPoolSiloLinkParams) (*types.SubnetPoolSiloLink, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SubnetPoolSiloLink
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/subnet-pools/" + url.PathEscape(string(pool)) + "/silos",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/silos",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -204,6 +310,8 @@ func (s *SystemSubnetPoolsService) SiloLink(ctx context.Context, pool types.Name
 // SystemSubnetPoolSiloListParams holds the parameters for
 // [SystemSubnetPoolsService.SiloList].
 type SystemSubnetPoolSiloListParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -211,12 +319,30 @@ type SystemSubnetPoolSiloListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolSiloListParams].
+func (v SystemSubnetPoolSiloListParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SiloList lists silos linked to subnet pool.
 //
 // To iterate over all items, use [SystemSubnetPoolsService.SiloListAll].
-func (s *SystemSubnetPoolsService) SiloList(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolSiloListParams) (*Page[types.SubnetPoolSiloLink], error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) SiloList(ctx context.Context, params SystemSubnetPoolSiloListParams) (*Page[types.SubnetPoolSiloLink], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -230,9 +356,10 @@ func (s *SystemSubnetPoolsService) SiloList(ctx context.Context, pool types.Name
 	}
 	var out Page[types.SubnetPoolSiloLink]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/subnet-pools/" + url.PathEscape(string(pool)) + "/silos",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/silos",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -242,47 +369,78 @@ func (s *SystemSubnetPoolsService) SiloList(ctx context.Context, pool types.Name
 // SiloListAll iterates over the items returned by
 // [SystemSubnetPoolsService.SiloList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *SystemSubnetPoolsService) SiloListAll(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolSiloListParams) iter.Seq2[types.SubnetPoolSiloLink, error] {
+func (s *SystemSubnetPoolsService) SiloListAll(ctx context.Context, params SystemSubnetPoolSiloListParams) iter.Seq2[types.SubnetPoolSiloLink, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SubnetPoolSiloLink], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.SiloList(ctx, pool, p)
+		return s.SiloList(ctx, p)
 	})
 }
 
-// SiloUnlink unlinks subnet pool from silo.
-func (s *SystemSubnetPoolsService) SiloUnlink(ctx context.Context, pool types.NameOrID, silo types.NameOrID) error {
-	if pool == "" {
-		return errors.New("oxide: pool is required")
+// SystemSubnetPoolSiloUnlinkParams holds the parameters for
+// [SystemSubnetPoolsService.SiloUnlink].
+type SystemSubnetPoolSiloUnlinkParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolSiloUnlinkParams].
+func (v SystemSubnetPoolSiloUnlinkParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
 	}
-	if silo == "" {
-		return errors.New("oxide: silo is required")
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
+// SiloUnlink unlinks subnet pool from silo.
+func (s *SystemSubnetPoolsService) SiloUnlink(ctx context.Context, params SystemSubnetPoolSiloUnlinkParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/subnet-pools/" + url.PathEscape(string(pool)) + "/silos/" + url.PathEscape(string(silo)),
+		method:      http.MethodDelete,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/silos/" + url.PathEscape(string(params.Silo)),
+		statusCodes: []int{204},
 	})
 }
 
 // SystemSubnetPoolSiloUpdateParams holds the parameters for
 // [SystemSubnetPoolsService.SiloUpdate].
 type SystemSubnetPoolSiloUpdateParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
 	Body types.SubnetPoolSiloUpdate
 }
 
-// SiloUpdate updates subnet pool's link to silo.
-func (s *SystemSubnetPoolsService) SiloUpdate(ctx context.Context, pool types.NameOrID, silo types.NameOrID, params SystemSubnetPoolSiloUpdateParams) (*types.SubnetPoolSiloLink, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolSiloUpdateParams].
+func (v SystemSubnetPoolSiloUpdateParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
 	}
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
+// SiloUpdate updates subnet pool's link to silo.
+func (s *SystemSubnetPoolsService) SiloUpdate(ctx context.Context, params SystemSubnetPoolSiloUpdateParams) (*types.SubnetPoolSiloLink, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SubnetPoolSiloLink
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/subnet-pools/" + url.PathEscape(string(pool)) + "/silos/" + url.PathEscape(string(silo)),
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/silos/" + url.PathEscape(string(params.Silo)),
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -292,49 +450,95 @@ func (s *SystemSubnetPoolsService) SiloUpdate(ctx context.Context, pool types.Na
 // SystemSubnetPoolUpdateParams holds the parameters for
 // [SystemSubnetPoolsService.Update].
 type SystemSubnetPoolUpdateParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
 	Body types.SubnetPoolUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolUpdateParams].
+func (v SystemSubnetPoolUpdateParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Update updates subnet pool.
-func (s *SystemSubnetPoolsService) Update(ctx context.Context, pool types.NameOrID, params SystemSubnetPoolUpdateParams) (*types.SubnetPool, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) Update(ctx context.Context, params SystemSubnetPoolUpdateParams) (*types.SubnetPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SubnetPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/subnet-pools/" + url.PathEscape(string(pool)),
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)),
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// SystemSubnetPoolUtilizationViewParams holds the parameters for
+// [SystemSubnetPoolsService.UtilizationView].
+type SystemSubnetPoolUtilizationViewParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolUtilizationViewParams].
+func (v SystemSubnetPoolUtilizationViewParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	return nil
 }
 
 // UtilizationView fetches subnet pool utilization.
-func (s *SystemSubnetPoolsService) UtilizationView(ctx context.Context, pool types.NameOrID) (*types.SubnetPoolUtilization, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) UtilizationView(ctx context.Context, params SystemSubnetPoolUtilizationViewParams) (*types.SubnetPoolUtilization, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SubnetPoolUtilization
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/subnet-pools/" + url.PathEscape(string(pool)) + "/utilization",
+		method:      http.MethodGet,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/utilization",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SystemSubnetPoolViewParams holds the parameters for
+// [SystemSubnetPoolsService.View].
+type SystemSubnetPoolViewParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemSubnetPoolViewParams].
+func (v SystemSubnetPoolViewParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	return nil
+}
+
 // View fetches subnet pool.
-func (s *SystemSubnetPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.SubnetPool, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemSubnetPoolsService) View(ctx context.Context, params SystemSubnetPoolViewParams) (*types.SubnetPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SubnetPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/subnet-pools/" + url.PathEscape(string(pool)),
+		method:      http.MethodGet,
+		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

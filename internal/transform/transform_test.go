@@ -43,20 +43,6 @@ func TestNamerInitialismsAndRenames(t *testing.T) {
 		}
 	}
 
-	unexpCases := []struct {
-		in   string
-		want string
-	}{
-		{"DiskBackend", "diskBackend"},
-		{"IPRange", "ipRange"},
-		{"VPCFirewallRuleProtocol", "vpcFirewallRuleProtocol"},
-		{"ID", "id"},
-	}
-	for _, tc := range unexpCases {
-		if got := namer.Unexported(tc.in); got != tc.want {
-			t.Errorf("Unexported(%q) = %q, want %q", tc.in, got, tc.want)
-		}
-	}
 }
 
 func TestFullOxideSpecTransform(t *testing.T) {
@@ -102,12 +88,12 @@ func TestFullOxideSpecTransform(t *testing.T) {
 	// is NOT marked paginated.
 	for _, op := range spec.Operations {
 		if op.OperationID == "networking_bgp_announce_set_list" {
-			if op.Paginated {
+			if op.PageToken != nil {
 				t.Fatal("networking_bgp_announce_set_list must not be marked paginated (returns array, not ResultsPage)")
 			}
 		}
 		if op.OperationID == "instance_list" {
-			if !op.Paginated {
+			if op.PageToken == nil {
 				t.Fatal("instance_list should be marked paginated")
 			}
 			if page := op.Response.Type; page.Kind != ir.TypeRefPage || page.Elem == nil || page.Elem.GoName != "Instance" {
@@ -117,28 +103,14 @@ func TestFullOxideSpecTransform(t *testing.T) {
 				t.Fatalf("instance_list GoMethodName = %q, want List", op.GoMethodName)
 			}
 		}
-		if op.OperationID == "login_saml" {
-			if len(op.PathParams) != 2 || op.PathParams[0].ArgName != "siloName" || op.PathParams[1].ArgName != "providerName" {
-				t.Fatalf("login_saml PathParams = %+v, want [siloName, providerName]", op.PathParams)
-			}
-		}
 		if op.OperationID == "networking_loopback_address_delete" {
-			want := []string{"rackID", "switchSlot", "address", "subnetMask"}
-			if len(op.PathParams) != len(want) {
-				t.Fatalf("loopback_address_delete path params = %d, want %d", len(op.PathParams), len(want))
-			}
-			for i, w := range want {
-				if op.PathParams[i].ArgName != w {
-					t.Fatalf("loopback_address_delete PathParams[%d] = %q, want %q", i, op.PathParams[i].ArgName, w)
-				}
-			}
-			if op.HasParams {
-				t.Fatal("loopback_address_delete has only path params and should not emit a Params struct")
+			if !op.HasParams || len(op.Params) != 4 {
+				t.Fatal("expected all four path fields in params")
 			}
 		}
 		if op.OperationID == "instance_network_interface_view" {
-			if len(op.PathParams) != 1 || op.PathParams[0].ArgName != "interfaceParam" {
-				t.Fatalf("instance_network_interface_view PathParams = %+v, want [interfaceParam]", op.PathParams)
+			if op.Params[0].GoName != "Interface" || op.Params[0].Pointer {
+				t.Fatalf("expected required Interface field, got %+v", op.Params[0])
 			}
 		}
 		if op.OperationID == "sled_expunge" {
@@ -181,6 +153,16 @@ func TestStaleConfigKeys(t *testing.T) {
 		if err := transform.Apply(&ir.Spec{}, cfg); err == nil || !strings.Contains(err.Error(), key) {
 			t.Errorf("expected stale key %q in error, got %v", key, err)
 		}
+	}
+}
+
+func TestParameterRenameCollision(t *testing.T) {
+	op := &ir.Operation{OperationID: "create", Tag: "records", Body: ir.RequestBody{Kind: ir.BodyBinary},
+		Params: []*ir.Param{{RawName: "project", Location: ir.ParamQuery}}}
+	cfg := &config.Config{Renames: map[string]string{"project": "Body"}}
+	err := transform.Apply(&ir.Spec{Operations: []*ir.Operation{op}}, cfg)
+	if err == nil || !strings.Contains(err.Error(), "create.project") {
+		t.Fatalf("expected request body collision, got %v", err)
 	}
 }
 

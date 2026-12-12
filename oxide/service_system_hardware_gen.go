@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -20,12 +21,28 @@ type SystemHardwareService struct {
 	client *Client
 }
 
+// PhysicalDiskDisableAdoptionParams holds the parameters for
+// [SystemHardwareService.PhysicalDiskDisableAdoption].
+type PhysicalDiskDisableAdoptionParams struct {
+	// Required. ID of the physical disk adoption request
+	PhysicalDiskAdoptionReqID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [PhysicalDiskDisableAdoptionParams].
+func (v PhysicalDiskDisableAdoptionParams) Validate() error {
+	return nil
+}
+
 // PhysicalDiskDisableAdoption disables adoption of a physical disk for general
 // use.
-func (s *SystemHardwareService) PhysicalDiskDisableAdoption(ctx context.Context, physicalDiskAdoptionReqID uuid.UUID) error {
+func (s *SystemHardwareService) PhysicalDiskDisableAdoption(ctx context.Context, params PhysicalDiskDisableAdoptionParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/hardware/disk-adoption-request/" + url.PathEscape(physicalDiskAdoptionReqID.String()),
+		method:      http.MethodDelete,
+		path:        "/v1/system/hardware/disk-adoption-request/" + url.PathEscape(params.PhysicalDiskAdoptionReqID.String()),
+		statusCodes: []int{204},
 	})
 }
 
@@ -35,14 +52,23 @@ type PhysicalDiskEnableAdoptionParams struct {
 	Body types.PhysicalDiskManufacturerIdentity
 }
 
+// Validate checks the OpenAPI request constraints for [PhysicalDiskEnableAdoptionParams].
+func (v PhysicalDiskEnableAdoptionParams) Validate() error {
+	return nil
+}
+
 // PhysicalDiskEnableAdoption enables adoption of a physical disk for general
 // use.
 func (s *SystemHardwareService) PhysicalDiskEnableAdoption(ctx context.Context, params PhysicalDiskEnableAdoptionParams) (*types.PhysicalDiskAdoptionRequest, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.PhysicalDiskAdoptionRequest
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/hardware/disk-adoption-request",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/hardware/disk-adoption-request",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -59,10 +85,28 @@ type PhysicalDiskListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [PhysicalDiskListParams].
+func (v PhysicalDiskListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // PhysicalDiskList lists physical disks.
 //
 // To iterate over all items, use [SystemHardwareService.PhysicalDiskListAll].
 func (s *SystemHardwareService) PhysicalDiskList(ctx context.Context, params PhysicalDiskListParams) (*Page[types.PhysicalDisk], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -75,9 +119,10 @@ func (s *SystemHardwareService) PhysicalDiskList(ctx context.Context, params Phy
 	}
 	var out Page[types.PhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/disks",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/disks",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -105,11 +150,29 @@ type PhysicalDiskListAdoptionRequestsParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [PhysicalDiskListAdoptionRequestsParams].
+func (v PhysicalDiskListAdoptionRequestsParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // PhysicalDiskListAdoptionRequests lists physical disk adoption requests.
 //
 // To iterate over all items, use
 // [SystemHardwareService.PhysicalDiskListAdoptionRequestsAll].
 func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Context, params PhysicalDiskListAdoptionRequestsParams) (*Page[types.PhysicalDiskAdoptionRequest], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -122,9 +185,10 @@ func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Con
 	}
 	var out Page[types.PhysicalDiskAdoptionRequest]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/disk-adoption-requests",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/disk-adoption-requests",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -151,12 +215,25 @@ type PhysicalDiskListUnadoptedParams struct {
 	PageToken *string
 }
 
+// Validate checks the OpenAPI request constraints for [PhysicalDiskListUnadoptedParams].
+func (v PhysicalDiskListUnadoptedParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	return nil
+}
+
 // PhysicalDiskListUnadopted lists physical disks that have not yet been adopted
 // for use.
 //
 // To iterate over all items, use
 // [SystemHardwareService.PhysicalDiskListUnadoptedAll].
 func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, params PhysicalDiskListUnadoptedParams) (*Page[types.UnadoptedPhysicalDisk], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -166,9 +243,10 @@ func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, p
 	}
 	var out Page[types.UnadoptedPhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/disks-unadopted",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/disks-unadopted",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -186,12 +264,28 @@ func (s *SystemHardwareService) PhysicalDiskListUnadoptedAll(ctx context.Context
 	})
 }
 
+// PhysicalDiskViewParams holds the parameters for
+// [SystemHardwareService.PhysicalDiskView].
+type PhysicalDiskViewParams struct {
+	// Required. ID of the physical disk
+	DiskID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [PhysicalDiskViewParams].
+func (v PhysicalDiskViewParams) Validate() error {
+	return nil
+}
+
 // PhysicalDiskView gets physical disk.
-func (s *SystemHardwareService) PhysicalDiskView(ctx context.Context, diskID uuid.UUID) (*types.PhysicalDisk, error) {
+func (s *SystemHardwareService) PhysicalDiskView(ctx context.Context, params PhysicalDiskViewParams) (*types.PhysicalDisk, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.PhysicalDisk
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/disks/" + url.PathEscape(diskID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/disks/" + url.PathEscape(params.DiskID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -203,13 +297,22 @@ type RackAdoptParams struct {
 	Body types.RackToAdopt
 }
 
+// Validate checks the OpenAPI request constraints for [RackAdoptParams].
+func (v RackAdoptParams) Validate() error {
+	return nil
+}
+
 // RackAdopt adds an unadopted rack to the regional cluster.
 func (s *SystemHardwareService) RackAdopt(ctx context.Context, params RackAdoptParams) (*types.Rack, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.Rack
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/hardware/racks",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/hardware/racks",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -225,10 +328,28 @@ type RackListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [RackListParams].
+func (v RackListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // RackList lists racks.
 //
 // To iterate over all items, use [SystemHardwareService.RackListAll].
 func (s *SystemHardwareService) RackList(ctx context.Context, params RackListParams) (*Page[types.Rack], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -241,9 +362,10 @@ func (s *SystemHardwareService) RackList(ctx context.Context, params RackListPar
 	}
 	var out Page[types.Rack]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/racks",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/racks",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -271,6 +393,21 @@ type RackListUnadoptedParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [RackListUnadoptedParams].
+func (v RackListUnadoptedParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // RackListUnadopted lists unadopted racks.
 //
 // Lists racks that have joined the underlay network but have not yet been
@@ -278,6 +415,9 @@ type RackListUnadoptedParams struct {
 //
 // To iterate over all items, use [SystemHardwareService.RackListUnadoptedAll].
 func (s *SystemHardwareService) RackListUnadopted(ctx context.Context, params RackListUnadoptedParams) (*Page[types.UnadoptedRack], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -290,9 +430,10 @@ func (s *SystemHardwareService) RackListUnadopted(ctx context.Context, params Ra
 	}
 	var out Page[types.UnadoptedRack]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/racks-unadopted",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/racks-unadopted",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -310,12 +451,27 @@ func (s *SystemHardwareService) RackListUnadoptedAll(ctx context.Context, params
 	})
 }
 
+// RackViewParams holds the parameters for [SystemHardwareService.RackView].
+type RackViewParams struct {
+	// Required. ID of the rack
+	RackID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [RackViewParams].
+func (v RackViewParams) Validate() error {
+	return nil
+}
+
 // RackView fetches rack.
-func (s *SystemHardwareService) RackView(ctx context.Context, rackID uuid.UUID) (*types.Rack, error) {
+func (s *SystemHardwareService) RackView(ctx context.Context, params RackViewParams) (*types.Rack, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.Rack
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/racks/" + url.PathEscape(rackID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/racks/" + url.PathEscape(params.RackID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -325,7 +481,14 @@ func (s *SystemHardwareService) RackView(ctx context.Context, rackID uuid.UUID) 
 // SledExpungeParams holds the parameters for
 // [SystemHardwareService.SledExpunge].
 type SledExpungeParams struct {
-	Body types.SledExpungeParams
+	// Required. ID of the sled
+	SledID uuid.UUID
+	Body   types.SledExpungeParams
+}
+
+// Validate checks the OpenAPI request constraints for [SledExpungeParams].
+func (v SledExpungeParams) Validate() error {
+	return nil
 }
 
 // SledExpunge expunges sled.
@@ -354,12 +517,16 @@ type SledExpungeParams struct {
 // when the expunge operation happens (see `expunge_precheck_view`). Oxide
 // support may be required to expunge disks with more storage resources or when
 // repairs are ongoing from a previous expungement.
-func (s *SystemHardwareService) SledExpunge(ctx context.Context, sledID uuid.UUID, params SledExpungeParams) (*types.SledExpungeResponse, error) {
+func (s *SystemHardwareService) SledExpunge(ctx context.Context, params SledExpungeParams) (*types.SledExpungeResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SledExpungeResponse
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()) + "/expunge",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()) + "/expunge",
+		statusCodes: []int{202},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -376,6 +543,21 @@ type SledExpungeRequestListParams struct {
 	SortBy    *types.TimeAndIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SledExpungeRequestListParams].
+func (v SledExpungeRequestListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SledExpungeRequestList lists sled expunge requests.
 //
 // Requests in every state are listed, oldest first by default.
@@ -383,6 +565,9 @@ type SledExpungeRequestListParams struct {
 // To iterate over all items, use
 // [SystemHardwareService.SledExpungeRequestListAll].
 func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, params SledExpungeRequestListParams) (*Page[types.SledExpungeRequest], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -395,9 +580,10 @@ func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, para
 	}
 	var out Page[types.SledExpungeRequest]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/sled-expunge-requests",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/sled-expunge-requests",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -415,12 +601,28 @@ func (s *SystemHardwareService) SledExpungeRequestListAll(ctx context.Context, p
 	})
 }
 
+// SledExpungeRequestViewParams holds the parameters for
+// [SystemHardwareService.SledExpungeRequestView].
+type SledExpungeRequestViewParams struct {
+	// Required. ID of the sled expunge request
+	SledExpungeRequestID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [SledExpungeRequestViewParams].
+func (v SledExpungeRequestViewParams) Validate() error {
+	return nil
+}
+
 // SledExpungeRequestView fetches sled expunge request.
-func (s *SystemHardwareService) SledExpungeRequestView(ctx context.Context, sledExpungeRequestID uuid.UUID) (*types.SledExpungeRequest, error) {
+func (s *SystemHardwareService) SledExpungeRequestView(ctx context.Context, params SledExpungeRequestViewParams) (*types.SledExpungeRequest, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SledExpungeRequest
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/sled-expunge-requests/" + url.PathEscape(sledExpungeRequestID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/sled-expunge-requests/" + url.PathEscape(params.SledExpungeRequestID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -430,6 +632,8 @@ func (s *SystemHardwareService) SledExpungeRequestView(ctx context.Context, sled
 // SledInstanceListParams holds the parameters for
 // [SystemHardwareService.SledInstanceList].
 type SledInstanceListParams struct {
+	// Required. ID of the sled
+	SledID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -437,10 +641,28 @@ type SledInstanceListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SledInstanceListParams].
+func (v SledInstanceListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SledInstanceList lists instances running on given sled.
 //
 // To iterate over all items, use [SystemHardwareService.SledInstanceListAll].
-func (s *SystemHardwareService) SledInstanceList(ctx context.Context, sledID uuid.UUID, params SledInstanceListParams) (*Page[types.SledInstance], error) {
+func (s *SystemHardwareService) SledInstanceList(ctx context.Context, params SledInstanceListParams) (*Page[types.SledInstance], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -453,9 +675,10 @@ func (s *SystemHardwareService) SledInstanceList(ctx context.Context, sledID uui
 	}
 	var out Page[types.SledInstance]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()) + "/instances",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()) + "/instances",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -465,11 +688,11 @@ func (s *SystemHardwareService) SledInstanceList(ctx context.Context, sledID uui
 // SledInstanceListAll iterates over the items returned by
 // [SystemHardwareService.SledInstanceList], starting at params.PageToken. It
 // stops after yielding the first error.
-func (s *SystemHardwareService) SledInstanceListAll(ctx context.Context, sledID uuid.UUID, params SledInstanceListParams) iter.Seq2[types.SledInstance, error] {
+func (s *SystemHardwareService) SledInstanceListAll(ctx context.Context, params SledInstanceListParams) iter.Seq2[types.SledInstance, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SledInstance], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.SledInstanceList(ctx, sledID, p)
+		return s.SledInstanceList(ctx, p)
 	})
 }
 
@@ -482,10 +705,28 @@ type SledListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SledListParams].
+func (v SledListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SledList lists sleds.
 //
 // To iterate over all items, use [SystemHardwareService.SledListAll].
 func (s *SystemHardwareService) SledList(ctx context.Context, params SledListParams) (*Page[types.Sled], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -498,9 +739,10 @@ func (s *SystemHardwareService) SledList(ctx context.Context, params SledListPar
 	}
 	var out Page[types.Sled]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/sleds",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/sleds",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -527,11 +769,24 @@ type SledListUninitializedParams struct {
 	PageToken *string
 }
 
+// Validate checks the OpenAPI request constraints for [SledListUninitializedParams].
+func (v SledListUninitializedParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	return nil
+}
+
 // SledListUninitialized lists uninitialized sleds.
 //
 // To iterate over all items, use
 // [SystemHardwareService.SledListUninitializedAll].
 func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, params SledListUninitializedParams) (*Page[types.UninitializedSled], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -541,9 +796,10 @@ func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, param
 	}
 	var out Page[types.UninitializedSled]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/sleds-uninitialized",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/sleds-uninitialized",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -564,6 +820,8 @@ func (s *SystemHardwareService) SledListUninitializedAll(ctx context.Context, pa
 // SledPhysicalDiskListParams holds the parameters for
 // [SystemHardwareService.SledPhysicalDiskList].
 type SledPhysicalDiskListParams struct {
+	// Required. ID of the sled
+	SledID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -571,11 +829,29 @@ type SledPhysicalDiskListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SledPhysicalDiskListParams].
+func (v SledPhysicalDiskListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SledPhysicalDiskList lists physical disks attached to sleds.
 //
 // To iterate over all items, use
 // [SystemHardwareService.SledPhysicalDiskListAll].
-func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, sledID uuid.UUID, params SledPhysicalDiskListParams) (*Page[types.PhysicalDisk], error) {
+func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, params SledPhysicalDiskListParams) (*Page[types.PhysicalDisk], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -588,9 +864,10 @@ func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, sledID
 	}
 	var out Page[types.PhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()) + "/disks",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()) + "/disks",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -600,39 +877,68 @@ func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, sledID
 // SledPhysicalDiskListAll iterates over the items returned by
 // [SystemHardwareService.SledPhysicalDiskList], starting at params.PageToken.
 // It stops after yielding the first error.
-func (s *SystemHardwareService) SledPhysicalDiskListAll(ctx context.Context, sledID uuid.UUID, params SledPhysicalDiskListParams) iter.Seq2[types.PhysicalDisk, error] {
+func (s *SystemHardwareService) SledPhysicalDiskListAll(ctx context.Context, params SledPhysicalDiskListParams) iter.Seq2[types.PhysicalDisk, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDisk], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.SledPhysicalDiskList(ctx, sledID, p)
+		return s.SledPhysicalDiskList(ctx, p)
 	})
 }
 
 // SledSetProvisionPolicyParams holds the parameters for
 // [SystemHardwareService.SledSetProvisionPolicy].
 type SledSetProvisionPolicyParams struct {
-	Body types.SledProvisionPolicyParams
+	// Required. ID of the sled
+	SledID uuid.UUID
+	Body   types.SledProvisionPolicyParams
+}
+
+// Validate checks the OpenAPI request constraints for [SledSetProvisionPolicyParams].
+func (v SledSetProvisionPolicyParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // SledSetProvisionPolicy sets sled provision policy.
-func (s *SystemHardwareService) SledSetProvisionPolicy(ctx context.Context, sledID uuid.UUID, params SledSetProvisionPolicyParams) (*types.SledProvisionPolicyResponse, error) {
+func (s *SystemHardwareService) SledSetProvisionPolicy(ctx context.Context, params SledSetProvisionPolicyParams) (*types.SledProvisionPolicyResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SledProvisionPolicyResponse
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()) + "/provision-policy",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()) + "/provision-policy",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SledViewParams holds the parameters for [SystemHardwareService.SledView].
+type SledViewParams struct {
+	// Required. ID of the sled
+	SledID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [SledViewParams].
+func (v SledViewParams) Validate() error {
+	return nil
+}
+
 // SledView fetches sled.
-func (s *SystemHardwareService) SledView(ctx context.Context, sledID uuid.UUID) (*types.Sled, error) {
+func (s *SystemHardwareService) SledView(ctx context.Context, params SledViewParams) (*types.Sled, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.Sled
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/sleds/" + url.PathEscape(sledID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -648,10 +954,28 @@ type SwitchListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SwitchListParams].
+func (v SwitchListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SwitchList lists switches.
 //
 // To iterate over all items, use [SystemHardwareService.SwitchListAll].
 func (s *SystemHardwareService) SwitchList(ctx context.Context, params SwitchListParams) (*Page[types.Switch], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -664,9 +988,10 @@ func (s *SystemHardwareService) SwitchList(ctx context.Context, params SwitchLis
 	}
 	var out Page[types.Switch]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/switches",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/switches",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -687,50 +1012,83 @@ func (s *SystemHardwareService) SwitchListAll(ctx context.Context, params Switch
 // NetworkingSwitchPortApplySettingsParams holds the parameters for
 // [SystemHardwareService.SwitchPortApplySettings].
 type NetworkingSwitchPortApplySettingsParams struct {
-	// A rack id to use when selecting switch ports.
+	// Required. A name to use when selecting switch ports.
+	Port types.Name
+	// Required. A rack id to use when selecting switch ports.
 	RackID uuid.UUID
-	// The slot of the switch within the rack to use when selecting switch ports.
+	// Required. The slot of the switch within the rack to use when selecting
+	// switch ports.
 	SwitchSlot types.SwitchSlot
 	Body       types.SwitchPortApplySettings
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortApplySettingsParams].
+func (v NetworkingSwitchPortApplySettingsParams) Validate() error {
+	if err := v.Port.Validate(); err != nil {
+		return fmt.Errorf("Port: %w", err)
+	}
+	if err := v.SwitchSlot.Validate(); err != nil {
+		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // SwitchPortApplySettings applies switch port settings.
-func (s *SystemHardwareService) SwitchPortApplySettings(ctx context.Context, port types.Name, params NetworkingSwitchPortApplySettingsParams) error {
-	if port == "" {
-		return errors.New("oxide: port is required")
+func (s *SystemHardwareService) SwitchPortApplySettings(ctx context.Context, params NetworkingSwitchPortApplySettingsParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	query.Set("rack_id", params.RackID.String())
 	query.Set("switch_slot", string(params.SwitchSlot))
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/settings",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/settings",
+		statusCodes: []int{204},
+		query:       query,
+		jsonBody:    params.Body,
 	})
 }
 
 // NetworkingSwitchPortClearSettingsParams holds the parameters for
 // [SystemHardwareService.SwitchPortClearSettings].
 type NetworkingSwitchPortClearSettingsParams struct {
-	// A rack id to use when selecting switch ports.
+	// Required. A name to use when selecting switch ports.
+	Port types.Name
+	// Required. A rack id to use when selecting switch ports.
 	RackID uuid.UUID
-	// The slot of the switch within the rack to use when selecting switch ports.
+	// Required. The slot of the switch within the rack to use when selecting
+	// switch ports.
 	SwitchSlot types.SwitchSlot
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortClearSettingsParams].
+func (v NetworkingSwitchPortClearSettingsParams) Validate() error {
+	if err := v.Port.Validate(); err != nil {
+		return fmt.Errorf("Port: %w", err)
+	}
+	if err := v.SwitchSlot.Validate(); err != nil {
+		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	return nil
+}
+
 // SwitchPortClearSettings clears switch port settings.
-func (s *SystemHardwareService) SwitchPortClearSettings(ctx context.Context, port types.Name, params NetworkingSwitchPortClearSettingsParams) error {
-	if port == "" {
-		return errors.New("oxide: port is required")
+func (s *SystemHardwareService) SwitchPortClearSettings(ctx context.Context, params NetworkingSwitchPortClearSettingsParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	query.Set("rack_id", params.RackID.String())
 	query.Set("switch_slot", string(params.SwitchSlot))
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/settings",
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/settings",
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -746,10 +1104,28 @@ type NetworkingSwitchPortListParams struct {
 	SwitchPortID *uuid.UUID
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortListParams].
+func (v NetworkingSwitchPortListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SwitchPortList lists switch ports.
 //
 // To iterate over all items, use [SystemHardwareService.SwitchPortListAll].
 func (s *SystemHardwareService) SwitchPortList(ctx context.Context, params NetworkingSwitchPortListParams) (*Page[types.SwitchPort], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -765,9 +1141,10 @@ func (s *SystemHardwareService) SwitchPortList(ctx context.Context, params Netwo
 	}
 	var out Page[types.SwitchPort]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/switch-port",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/switch-port",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -788,37 +1165,67 @@ func (s *SystemHardwareService) SwitchPortListAll(ctx context.Context, params Ne
 // NetworkingSwitchPortStatusParams holds the parameters for
 // [SystemHardwareService.SwitchPortStatus].
 type NetworkingSwitchPortStatusParams struct {
-	// A rack id to use when selecting switch ports.
+	// Required. A name to use when selecting switch ports.
+	Port types.Name
+	// Required. A rack id to use when selecting switch ports.
 	RackID uuid.UUID
-	// The slot of the switch within the rack to use when selecting switch ports.
+	// Required. The slot of the switch within the rack to use when selecting
+	// switch ports.
 	SwitchSlot types.SwitchSlot
 }
 
+// Validate checks the OpenAPI request constraints for [NetworkingSwitchPortStatusParams].
+func (v NetworkingSwitchPortStatusParams) Validate() error {
+	if err := v.Port.Validate(); err != nil {
+		return fmt.Errorf("Port: %w", err)
+	}
+	if err := v.SwitchSlot.Validate(); err != nil {
+		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	return nil
+}
+
 // SwitchPortStatus gets switch port status.
-func (s *SystemHardwareService) SwitchPortStatus(ctx context.Context, port types.Name, params NetworkingSwitchPortStatusParams) (*types.SwitchLinkState, error) {
-	if port == "" {
-		return nil, errors.New("oxide: port is required")
+func (s *SystemHardwareService) SwitchPortStatus(ctx context.Context, params NetworkingSwitchPortStatusParams) (*types.SwitchLinkState, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	query.Set("rack_id", params.RackID.String())
 	query.Set("switch_slot", string(params.SwitchSlot))
 	var out types.SwitchLinkState
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/switch-port/" + url.PathEscape(string(port)) + "/status",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/status",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SwitchViewParams holds the parameters for [SystemHardwareService.SwitchView].
+type SwitchViewParams struct {
+	// Required. ID of the switch
+	SwitchID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [SwitchViewParams].
+func (v SwitchViewParams) Validate() error {
+	return nil
+}
+
 // SwitchView fetches switch.
-func (s *SystemHardwareService) SwitchView(ctx context.Context, switchID uuid.UUID) (*types.Switch, error) {
+func (s *SystemHardwareService) SwitchView(ctx context.Context, params SwitchViewParams) (*types.Switch, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.Switch
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/switches/" + url.PathEscape(switchID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/switches/" + url.PathEscape(params.SwitchID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

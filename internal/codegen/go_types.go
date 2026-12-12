@@ -2,6 +2,7 @@ package codegen
 
 import (
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/oxidecomputer/oxide.go/internal/ir"
@@ -71,7 +72,11 @@ func (g *generator) goTypeIn(tr ir.TypeRef, imps *importSet, qualifyTypes bool) 
 		}
 		return tr.GoName
 	case ir.TypeRefExternal:
-		imps.add(tr.Import)
+		if qualifier, _, ok := strings.Cut(tr.ExternalType, "."); ok && qualifier != path.Base(tr.Import) {
+			imps.addAlias(qualifier, tr.Import)
+		} else {
+			imps.add(tr.Import)
+		}
 		return tr.ExternalType
 	case ir.TypeRefArray:
 		if tr.IsSliceOfUint8() {

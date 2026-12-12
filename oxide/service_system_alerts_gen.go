@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -35,10 +36,28 @@ type AlertClassListParams struct {
 	PageToken *string
 }
 
+// Validate checks the OpenAPI request constraints for [AlertClassListParams].
+func (v AlertClassListParams) Validate() error {
+	if v.Filter != nil {
+		if err := v.Filter.Validate(); err != nil {
+			return fmt.Errorf("Filter: %w", err)
+		}
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	return nil
+}
+
 // ClassList lists alert classes.
 //
 // To iterate over all items, use [SystemAlertsService.ClassListAll].
 func (s *SystemAlertsService) ClassList(ctx context.Context, params AlertClassListParams) (*Page[types.AlertClass], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Filter != nil {
 		query.Set("filter", string(*params.Filter))
@@ -51,9 +70,10 @@ func (s *SystemAlertsService) ClassList(ctx context.Context, params AlertClassLi
 	}
 	var out Page[types.AlertClass]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/alert-classes",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/alert-classes",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -74,6 +94,8 @@ func (s *SystemAlertsService) ClassListAll(ctx context.Context, params AlertClas
 // AlertDeliveryListParams holds the parameters for
 // [SystemAlertsService.DeliveryList].
 type AlertDeliveryListParams struct {
+	// Required. The name or ID of the webhook receiver.
+	Receiver types.NameOrID
 	// If true, include deliveries which have succeeded.
 	//
 	// If any of the "pending", "failed", or "delivered" query parameters are set
@@ -108,6 +130,24 @@ type AlertDeliveryListParams struct {
 	SortBy  *types.TimeAndIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [AlertDeliveryListParams].
+func (v AlertDeliveryListParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // DeliveryList lists delivery attempts to alert receiver.
 //
 // Optional query parameters to this endpoint may be used to filter deliveries
@@ -117,9 +157,9 @@ type AlertDeliveryListParams struct {
 // response.
 //
 // To iterate over all items, use [SystemAlertsService.DeliveryListAll].
-func (s *SystemAlertsService) DeliveryList(ctx context.Context, receiver types.NameOrID, params AlertDeliveryListParams) (*Page[types.AlertDelivery], error) {
-	if receiver == "" {
-		return nil, errors.New("oxide: receiver is required")
+func (s *SystemAlertsService) DeliveryList(ctx context.Context, params AlertDeliveryListParams) (*Page[types.AlertDelivery], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Delivered != nil {
@@ -142,9 +182,10 @@ func (s *SystemAlertsService) DeliveryList(ctx context.Context, receiver types.N
 	}
 	var out Page[types.AlertDelivery]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)) + "/deliveries",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)) + "/deliveries",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -154,30 +195,44 @@ func (s *SystemAlertsService) DeliveryList(ctx context.Context, receiver types.N
 // DeliveryListAll iterates over the items returned by
 // [SystemAlertsService.DeliveryList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *SystemAlertsService) DeliveryListAll(ctx context.Context, receiver types.NameOrID, params AlertDeliveryListParams) iter.Seq2[types.AlertDelivery, error] {
+func (s *SystemAlertsService) DeliveryListAll(ctx context.Context, params AlertDeliveryListParams) iter.Seq2[types.AlertDelivery, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AlertDelivery], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.DeliveryList(ctx, receiver, p)
+		return s.DeliveryList(ctx, p)
 	})
 }
 
 // AlertDeliveryResendParams holds the parameters for
 // [SystemAlertsService.DeliveryResend].
 type AlertDeliveryResendParams struct {
-	// The name or ID of the webhook receiver.
+	// Required. UUID of the alert
+	AlertID uuid.UUID
+	// Required. The name or ID of the webhook receiver.
 	Receiver types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [AlertDeliveryResendParams].
+func (v AlertDeliveryResendParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	return nil
+}
+
 // DeliveryResend requests re-delivery of alert.
-func (s *SystemAlertsService) DeliveryResend(ctx context.Context, alertID uuid.UUID, params AlertDeliveryResendParams) (*types.AlertDeliveryID, error) {
+func (s *SystemAlertsService) DeliveryResend(ctx context.Context, params AlertDeliveryResendParams) (*types.AlertDeliveryID, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("receiver", string(params.Receiver))
 	var out types.AlertDeliveryID
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/alerts/" + url.PathEscape(alertID.String()) + "/resend",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/alerts/" + url.PathEscape(params.AlertID.String()) + "/resend",
+		statusCodes: []int{201},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -212,6 +267,26 @@ type AlertListParams struct {
 	StartTime *time.Time
 }
 
+// Validate checks the OpenAPI request constraints for [AlertListParams].
+func (v AlertListParams) Validate() error {
+	if v.AlertClass != nil {
+		if err := v.AlertClass.Validate(); err != nil {
+			return fmt.Errorf("AlertClass: %w", err)
+		}
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists alerts.
 //
 // Alerts may be filtered by alert class or alert class glob and by an inclusive
@@ -219,6 +294,9 @@ type AlertListParams struct {
 //
 // To iterate over all items, use [SystemAlertsService.ListAll].
 func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) (*Page[types.Alert], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.AlertClass != nil {
 		query.Set("alert_class", string(*params.AlertClass))
@@ -240,9 +318,10 @@ func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) 
 	}
 	var out Page[types.Alert]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/alerts",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/alerts",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -259,14 +338,30 @@ func (s *SystemAlertsService) ListAll(ctx context.Context, params AlertListParam
 	})
 }
 
+// AlertReceiverDeleteParams holds the parameters for
+// [SystemAlertsService.ReceiverDelete].
+type AlertReceiverDeleteParams struct {
+	// Required. The name or ID of the webhook receiver.
+	Receiver types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [AlertReceiverDeleteParams].
+func (v AlertReceiverDeleteParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	return nil
+}
+
 // ReceiverDelete deletes alert receiver.
-func (s *SystemAlertsService) ReceiverDelete(ctx context.Context, receiver types.NameOrID) error {
-	if receiver == "" {
-		return errors.New("oxide: receiver is required")
+func (s *SystemAlertsService) ReceiverDelete(ctx context.Context, params AlertReceiverDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)),
+		method:      http.MethodDelete,
+		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)),
+		statusCodes: []int{204},
 	})
 }
 
@@ -280,10 +375,28 @@ type AlertReceiverListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [AlertReceiverListParams].
+func (v AlertReceiverListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // ReceiverList lists alert receivers.
 //
 // To iterate over all items, use [SystemAlertsService.ReceiverListAll].
 func (s *SystemAlertsService) ReceiverList(ctx context.Context, params AlertReceiverListParams) (*Page[types.AlertReceiver], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -296,9 +409,10 @@ func (s *SystemAlertsService) ReceiverList(ctx context.Context, params AlertRece
 	}
 	var out Page[types.AlertReceiver]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/alert-receivers",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/alert-receivers",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -319,9 +433,19 @@ func (s *SystemAlertsService) ReceiverListAll(ctx context.Context, params AlertR
 // AlertReceiverProbeParams holds the parameters for
 // [SystemAlertsService.ReceiverProbe].
 type AlertReceiverProbeParams struct {
+	// Required. The name or ID of the webhook receiver.
+	Receiver types.NameOrID
 	// If true, resend all events that have not been delivered successfully if the
 	// probe request succeeds.
 	Resend *bool
+}
+
+// Validate checks the OpenAPI request constraints for [AlertReceiverProbeParams].
+func (v AlertReceiverProbeParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	return nil
 }
 
 // ReceiverProbe sends liveness probe to alert receiver.
@@ -345,9 +469,9 @@ type AlertReceiverProbeParams struct {
 // events if the liveness probe succeeds. If it is set to true and the liveness
 // probe succeeds, any alerts for which delivery to this receiver has failed
 // will be queued for re-delivery.
-func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, receiver types.NameOrID, params AlertReceiverProbeParams) (*types.AlertProbeResult, error) {
-	if receiver == "" {
-		return nil, errors.New("oxide: receiver is required")
+func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, params AlertReceiverProbeParams) (*types.AlertProbeResult, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Resend != nil {
@@ -355,9 +479,10 @@ func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, receiver types.
 	}
 	var out types.AlertProbeResult
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)) + "/probe",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)) + "/probe",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -367,60 +492,123 @@ func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, receiver types.
 // AlertReceiverSubscriptionAddParams holds the parameters for
 // [SystemAlertsService.ReceiverSubscriptionAdd].
 type AlertReceiverSubscriptionAddParams struct {
-	Body types.AlertSubscriptionCreate
+	// Required. The name or ID of the webhook receiver.
+	Receiver types.NameOrID
+	Body     types.AlertSubscriptionCreate
+}
+
+// Validate checks the OpenAPI request constraints for [AlertReceiverSubscriptionAddParams].
+func (v AlertReceiverSubscriptionAddParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // ReceiverSubscriptionAdd adds alert receiver subscription.
-func (s *SystemAlertsService) ReceiverSubscriptionAdd(ctx context.Context, receiver types.NameOrID, params AlertReceiverSubscriptionAddParams) (*types.AlertSubscriptionCreated, error) {
-	if receiver == "" {
-		return nil, errors.New("oxide: receiver is required")
+func (s *SystemAlertsService) ReceiverSubscriptionAdd(ctx context.Context, params AlertReceiverSubscriptionAddParams) (*types.AlertSubscriptionCreated, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.AlertSubscriptionCreated
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/alert-receivers/" + url.PathEscape(string(receiver)) + "/subscriptions",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)) + "/subscriptions",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// AlertReceiverSubscriptionRemoveParams holds the parameters for
+// [SystemAlertsService.ReceiverSubscriptionRemove].
+type AlertReceiverSubscriptionRemoveParams struct {
+	// Required. The name or ID of the webhook receiver.
+	Receiver types.NameOrID
+	// Required. The event class subscription itself.
+	Subscription types.AlertSubscription
+}
+
+// Validate checks the OpenAPI request constraints for [AlertReceiverSubscriptionRemoveParams].
+func (v AlertReceiverSubscriptionRemoveParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	if err := v.Subscription.Validate(); err != nil {
+		return fmt.Errorf("Subscription: %w", err)
+	}
+	return nil
 }
 
 // ReceiverSubscriptionRemove removes alert receiver subscription.
-func (s *SystemAlertsService) ReceiverSubscriptionRemove(ctx context.Context, receiver types.NameOrID, subscription types.AlertSubscription) error {
-	if receiver == "" {
-		return errors.New("oxide: receiver is required")
-	}
-	if subscription == "" {
-		return errors.New("oxide: subscription is required")
+func (s *SystemAlertsService) ReceiverSubscriptionRemove(ctx context.Context, params AlertReceiverSubscriptionRemoveParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)) + "/subscriptions/" + url.PathEscape(string(subscription)),
+		method:      http.MethodDelete,
+		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)) + "/subscriptions/" + url.PathEscape(string(params.Subscription)),
+		statusCodes: []int{204},
 	})
 }
 
+// AlertReceiverViewParams holds the parameters for
+// [SystemAlertsService.ReceiverView].
+type AlertReceiverViewParams struct {
+	// Required. The name or ID of the webhook receiver.
+	Receiver types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [AlertReceiverViewParams].
+func (v AlertReceiverViewParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	return nil
+}
+
 // ReceiverView fetches alert receiver.
-func (s *SystemAlertsService) ReceiverView(ctx context.Context, receiver types.NameOrID) (*types.AlertReceiver, error) {
-	if receiver == "" {
-		return nil, errors.New("oxide: receiver is required")
+func (s *SystemAlertsService) ReceiverView(ctx context.Context, params AlertReceiverViewParams) (*types.AlertReceiver, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.AlertReceiver
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/alert-receivers/" + url.PathEscape(string(receiver)),
+		method:      http.MethodGet,
+		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// AlertViewParams holds the parameters for [SystemAlertsService.View].
+type AlertViewParams struct {
+	// Required. UUID of the alert
+	AlertID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [AlertViewParams].
+func (v AlertViewParams) Validate() error {
+	return nil
+}
+
 // View fetches alert.
-func (s *SystemAlertsService) View(ctx context.Context, alertID uuid.UUID) (*types.Alert, error) {
+func (s *SystemAlertsService) View(ctx context.Context, params AlertViewParams) (*types.Alert, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.Alert
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/alerts/" + url.PathEscape(alertID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/alerts/" + url.PathEscape(params.AlertID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -433,13 +621,25 @@ type WebhookReceiverCreateParams struct {
 	Body types.WebhookCreate
 }
 
+// Validate checks the OpenAPI request constraints for [WebhookReceiverCreateParams].
+func (v WebhookReceiverCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // WebhookReceiverCreate creates webhook receiver.
 func (s *SystemAlertsService) WebhookReceiverCreate(ctx context.Context, params WebhookReceiverCreateParams) (*types.WebhookReceiver, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.WebhookReceiver
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/webhook-receivers",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/webhook-receivers",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -449,7 +649,20 @@ func (s *SystemAlertsService) WebhookReceiverCreate(ctx context.Context, params 
 // WebhookReceiverUpdateParams holds the parameters for
 // [SystemAlertsService.WebhookReceiverUpdate].
 type WebhookReceiverUpdateParams struct {
-	Body types.WebhookReceiverUpdate
+	// Required. The name or ID of the webhook receiver.
+	Receiver types.NameOrID
+	Body     types.WebhookReceiverUpdate
+}
+
+// Validate checks the OpenAPI request constraints for [WebhookReceiverUpdateParams].
+func (v WebhookReceiverUpdateParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // WebhookReceiverUpdate updates webhook receiver.
@@ -457,65 +670,106 @@ type WebhookReceiverUpdateParams struct {
 // Note that receiver secrets are NOT added or removed using this endpoint.
 // Instead, use the `/v1/webhooks/{secrets}/?receiver={receiver}` endpoint to
 // add and remove secrets.
-func (s *SystemAlertsService) WebhookReceiverUpdate(ctx context.Context, receiver types.NameOrID, params WebhookReceiverUpdateParams) error {
-	if receiver == "" {
-		return errors.New("oxide: receiver is required")
+func (s *SystemAlertsService) WebhookReceiverUpdate(ctx context.Context, params WebhookReceiverUpdateParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/webhook-receivers/" + url.PathEscape(string(receiver)),
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/webhook-receivers/" + url.PathEscape(string(params.Receiver)),
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
 // WebhookSecretsAddParams holds the parameters for
 // [SystemAlertsService.WebhookSecretsAdd].
 type WebhookSecretsAddParams struct {
-	// The name or ID of the webhook receiver.
+	// Required. The name or ID of the webhook receiver.
 	Receiver types.NameOrID
 	Body     types.WebhookSecretCreate
 }
 
+// Validate checks the OpenAPI request constraints for [WebhookSecretsAddParams].
+func (v WebhookSecretsAddParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	return nil
+}
+
 // WebhookSecretsAdd adds secret to webhook receiver.
 func (s *SystemAlertsService) WebhookSecretsAdd(ctx context.Context, params WebhookSecretsAddParams) (*types.WebhookSecret, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("receiver", string(params.Receiver))
 	var out types.WebhookSecret
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/webhook-secrets",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/webhook-secrets",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// WebhookSecretsDeleteParams holds the parameters for
+// [SystemAlertsService.WebhookSecretsDelete].
+type WebhookSecretsDeleteParams struct {
+	// Required. ID of the secret.
+	SecretID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [WebhookSecretsDeleteParams].
+func (v WebhookSecretsDeleteParams) Validate() error {
+	return nil
+}
+
 // WebhookSecretsDelete removes secret from webhook receiver.
-func (s *SystemAlertsService) WebhookSecretsDelete(ctx context.Context, secretID uuid.UUID) error {
+func (s *SystemAlertsService) WebhookSecretsDelete(ctx context.Context, params WebhookSecretsDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/webhook-secrets/" + url.PathEscape(secretID.String()),
+		method:      http.MethodDelete,
+		path:        "/v1/webhook-secrets/" + url.PathEscape(params.SecretID.String()),
+		statusCodes: []int{204},
 	})
 }
 
 // WebhookSecretsListParams holds the parameters for
 // [SystemAlertsService.WebhookSecretsList].
 type WebhookSecretsListParams struct {
-	// The name or ID of the webhook receiver.
+	// Required. The name or ID of the webhook receiver.
 	Receiver types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [WebhookSecretsListParams].
+func (v WebhookSecretsListParams) Validate() error {
+	if err := v.Receiver.Validate(); err != nil {
+		return fmt.Errorf("Receiver: %w", err)
+	}
+	return nil
 }
 
 // WebhookSecretsList lists webhook receiver secret IDs.
 func (s *SystemAlertsService) WebhookSecretsList(ctx context.Context, params WebhookSecretsListParams) (*types.WebhookSecrets, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("receiver", string(params.Receiver))
 	var out types.WebhookSecrets
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/webhook-secrets",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/webhook-secrets",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

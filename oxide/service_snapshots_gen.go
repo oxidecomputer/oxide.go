@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -20,23 +21,38 @@ type SnapshotsService struct {
 
 // SnapshotCreateParams holds the parameters for [SnapshotsService.Create].
 type SnapshotCreateParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the project
 	Project types.NameOrID
 	Body    types.SnapshotCreate
+}
+
+// Validate checks the OpenAPI request constraints for [SnapshotCreateParams].
+func (v SnapshotCreateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // Create creates snapshot.
 //
 // Creates a point-in-time snapshot from a disk.
 func (s *SnapshotsService) Create(ctx context.Context, params SnapshotCreateParams) (*types.Snapshot, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.Snapshot
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/snapshots",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/snapshots",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -45,23 +61,39 @@ func (s *SnapshotsService) Create(ctx context.Context, params SnapshotCreatePara
 
 // SnapshotDeleteParams holds the parameters for [SnapshotsService.Delete].
 type SnapshotDeleteParams struct {
+	// Required. Name or ID of the snapshot
+	Snapshot types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [SnapshotDeleteParams].
+func (v SnapshotDeleteParams) Validate() error {
+	if err := v.Snapshot.Validate(); err != nil {
+		return fmt.Errorf("Snapshot: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // Delete deletes snapshot.
-func (s *SnapshotsService) Delete(ctx context.Context, snapshot types.NameOrID, params SnapshotDeleteParams) error {
-	if snapshot == "" {
-		return errors.New("oxide: snapshot is required")
+func (s *SnapshotsService) Delete(ctx context.Context, params SnapshotDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/snapshots/" + url.PathEscape(string(snapshot)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/snapshots/" + url.PathEscape(string(params.Snapshot)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -76,10 +108,33 @@ type SnapshotListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SnapshotListParams].
+func (v SnapshotListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists snapshots.
 //
 // To iterate over all items, use [SnapshotsService.ListAll].
 func (s *SnapshotsService) List(ctx context.Context, params SnapshotListParams) (*Page[types.Snapshot], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -95,9 +150,10 @@ func (s *SnapshotsService) List(ctx context.Context, params SnapshotListParams) 
 	}
 	var out Page[types.Snapshot]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/snapshots",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/snapshots",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -116,14 +172,29 @@ func (s *SnapshotsService) ListAll(ctx context.Context, params SnapshotListParam
 
 // SnapshotViewParams holds the parameters for [SnapshotsService.View].
 type SnapshotViewParams struct {
+	// Required. Name or ID of the snapshot
+	Snapshot types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [SnapshotViewParams].
+func (v SnapshotViewParams) Validate() error {
+	if err := v.Snapshot.Validate(); err != nil {
+		return fmt.Errorf("Snapshot: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // View fetches snapshot.
-func (s *SnapshotsService) View(ctx context.Context, snapshot types.NameOrID, params SnapshotViewParams) (*types.Snapshot, error) {
-	if snapshot == "" {
-		return nil, errors.New("oxide: snapshot is required")
+func (s *SnapshotsService) View(ctx context.Context, params SnapshotViewParams) (*types.Snapshot, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -131,9 +202,10 @@ func (s *SnapshotsService) View(ctx context.Context, snapshot types.NameOrID, pa
 	}
 	var out types.Snapshot
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/snapshots/" + url.PathEscape(string(snapshot)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/snapshots/" + url.PathEscape(string(params.Snapshot)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

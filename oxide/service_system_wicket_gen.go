@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -23,6 +24,14 @@ type WicketSSHAuthCreateParams struct {
 	Body types.WicketSSHAuthCreate
 }
 
+// Validate checks the OpenAPI request constraints for [WicketSSHAuthCreateParams].
+func (v WicketSSHAuthCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // SSHAuthCreate adds an SSH authentication setting for access to `wicket`.
 //
 // This setting is applied system-wide to SSH connections to `wicket` via the
@@ -30,11 +39,15 @@ type WicketSSHAuthCreateParams struct {
 // in the background. Use the `wicket` SSH auth status endpoint to view the
 // setting in effect on all sleds.
 func (s *SystemWicketService) SSHAuthCreate(ctx context.Context, params WicketSSHAuthCreateParams) (*types.WicketSSHAuth, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.WicketSSHAuth
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/wicket/ssh-auth",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/wicket/ssh-auth",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -53,8 +66,9 @@ func (s *SystemWicketService) SSHAuthCreate(ctx context.Context, params WicketSS
 func (s *SystemWicketService) SSHAuthStatus(ctx context.Context) (*types.WicketSSHAuthStatus, error) {
 	var out types.WicketSSHAuthStatus
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/wicket/ssh-auth/status",
+		method:      http.MethodGet,
+		path:        "/v1/system/wicket/ssh-auth/status",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -70,21 +84,30 @@ type WicketSSHAuthViewParams struct {
 	Generation *uint64
 }
 
+// Validate checks the OpenAPI request constraints for [WicketSSHAuthViewParams].
+func (v WicketSSHAuthViewParams) Validate() error {
+	return nil
+}
+
 // SSHAuthView views the details of a `wicket` SSH setting.
 //
 // This endpoint returns the most-recently-created setting by default. It can
 // also return a setting specified by generation number; e.g., if the `wicket`
 // SSH auth status endpoint indicates an older generation is still in effect.
 func (s *SystemWicketService) SSHAuthView(ctx context.Context, params WicketSSHAuthViewParams) (*types.WicketSSHAuth, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Generation != nil {
 		query.Set("generation", strconv.FormatUint(uint64(*params.Generation), 10))
 	}
 	var out types.WicketSSHAuth
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/wicket/ssh-auth",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/wicket/ssh-auth",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

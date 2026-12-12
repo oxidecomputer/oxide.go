@@ -83,27 +83,6 @@ func (n *Namer) Exported(raw string) string {
 	return out
 }
 
-// Unexported converts an exported Go name into an unexported camelCase identifier
-// suitable for sealed interfaces or private helpers (e.g. "IPRange" -> "ipRange").
-func (n *Namer) Unexported(exported string) string {
-	if exported == "" {
-		return ""
-	}
-	runes := []rune(exported)
-	i := 0
-	for i < len(runes) && unicode.IsUpper(runes[i]) {
-		i++
-	}
-	if i == 0 {
-		return exported
-	}
-	if i == 1 || i == len(runes) {
-		return strings.ToLower(string(runes[:i])) + string(runes[i:])
-	}
-	// Preserve the leading uppercase letter of the following word: "VPCSubnet" -> "vpcSubnet".
-	return strings.ToLower(string(runes[:i-1])) + string(runes[i-1:])
-}
-
 // splitWords breaks snake_case, kebab-case, slash-separated, camelCase, and
 // concatenated generic suffixes (like BinRangedouble) into word tokens.
 func splitWords(s string) []string {

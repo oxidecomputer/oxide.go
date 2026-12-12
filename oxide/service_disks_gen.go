@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -21,95 +22,158 @@ type DisksService struct {
 // DiskBulkWriteImportParams holds the parameters for
 // [DisksService.BulkWriteImport].
 type DiskBulkWriteImportParams struct {
+	// Required. Name or ID of the disk
+	Disk types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.ImportBlocksBulkWrite
 }
 
+// Validate checks the OpenAPI request constraints for [DiskBulkWriteImportParams].
+func (v DiskBulkWriteImportParams) Validate() error {
+	if err := v.Disk.Validate(); err != nil {
+		return fmt.Errorf("Disk: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // BulkWriteImport imports blocks into disk.
-func (s *DisksService) BulkWriteImport(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportParams) error {
-	if disk == "" {
-		return errors.New("oxide: disk is required")
+func (s *DisksService) BulkWriteImport(ctx context.Context, params DiskBulkWriteImportParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/disks/" + url.PathEscape(string(disk)) + "/bulk-write",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)) + "/bulk-write",
+		statusCodes: []int{204},
+		query:       query,
+		jsonBody:    params.Body,
 	})
 }
 
 // DiskBulkWriteImportStartParams holds the parameters for
 // [DisksService.BulkWriteImportStart].
 type DiskBulkWriteImportStartParams struct {
+	// Required. Name or ID of the disk
+	Disk types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [DiskBulkWriteImportStartParams].
+func (v DiskBulkWriteImportStartParams) Validate() error {
+	if err := v.Disk.Validate(); err != nil {
+		return fmt.Errorf("Disk: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
 }
 
 // BulkWriteImportStart starts importing blocks into disk.
 //
 // Start the process of importing blocks into a disk
-func (s *DisksService) BulkWriteImportStart(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportStartParams) error {
-	if disk == "" {
-		return errors.New("oxide: disk is required")
+func (s *DisksService) BulkWriteImportStart(ctx context.Context, params DiskBulkWriteImportStartParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/disks/" + url.PathEscape(string(disk)) + "/bulk-write-start",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)) + "/bulk-write-start",
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // DiskBulkWriteImportStopParams holds the parameters for
 // [DisksService.BulkWriteImportStop].
 type DiskBulkWriteImportStopParams struct {
+	// Required. Name or ID of the disk
+	Disk types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [DiskBulkWriteImportStopParams].
+func (v DiskBulkWriteImportStopParams) Validate() error {
+	if err := v.Disk.Validate(); err != nil {
+		return fmt.Errorf("Disk: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
 }
 
 // BulkWriteImportStop stops importing blocks into disk.
 //
 // Stop the process of importing blocks into a disk
-func (s *DisksService) BulkWriteImportStop(ctx context.Context, disk types.NameOrID, params DiskBulkWriteImportStopParams) error {
-	if disk == "" {
-		return errors.New("oxide: disk is required")
+func (s *DisksService) BulkWriteImportStop(ctx context.Context, params DiskBulkWriteImportStopParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/disks/" + url.PathEscape(string(disk)) + "/bulk-write-stop",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)) + "/bulk-write-stop",
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // DiskCreateParams holds the parameters for [DisksService.Create].
 type DiskCreateParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the project
 	Project types.NameOrID
 	Body    types.DiskCreate
 }
 
+// Validate checks the OpenAPI request constraints for [DiskCreateParams].
+func (v DiskCreateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Create creates disk.
 func (s *DisksService) Create(ctx context.Context, params DiskCreateParams) (*types.Disk, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/disks",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/disks",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -118,48 +182,83 @@ func (s *DisksService) Create(ctx context.Context, params DiskCreateParams) (*ty
 
 // DiskDeleteParams holds the parameters for [DisksService.Delete].
 type DiskDeleteParams struct {
+	// Required. Name or ID of the disk
+	Disk types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [DiskDeleteParams].
+func (v DiskDeleteParams) Validate() error {
+	if err := v.Disk.Validate(); err != nil {
+		return fmt.Errorf("Disk: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // Delete deletes disk.
-func (s *DisksService) Delete(ctx context.Context, disk types.NameOrID, params DiskDeleteParams) error {
-	if disk == "" {
-		return errors.New("oxide: disk is required")
+func (s *DisksService) Delete(ctx context.Context, params DiskDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/disks/" + url.PathEscape(string(disk)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // DiskFinalizeImportParams holds the parameters for
 // [DisksService.FinalizeImport].
 type DiskFinalizeImportParams struct {
+	// Required. Name or ID of the disk
+	Disk types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.FinalizeDisk
 }
 
+// Validate checks the OpenAPI request constraints for [DiskFinalizeImportParams].
+func (v DiskFinalizeImportParams) Validate() error {
+	if err := v.Disk.Validate(); err != nil {
+		return fmt.Errorf("Disk: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // FinalizeImport confirms disk block import completion.
-func (s *DisksService) FinalizeImport(ctx context.Context, disk types.NameOrID, params DiskFinalizeImportParams) error {
-	if disk == "" {
-		return errors.New("oxide: disk is required")
+func (s *DisksService) FinalizeImport(ctx context.Context, params DiskFinalizeImportParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/disks/" + url.PathEscape(string(disk)) + "/finalize",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)) + "/finalize",
+		statusCodes: []int{204},
+		query:       query,
+		jsonBody:    params.Body,
 	})
 }
 
@@ -174,10 +273,33 @@ type DiskListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [DiskListParams].
+func (v DiskListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists disks.
 //
 // To iterate over all items, use [DisksService.ListAll].
 func (s *DisksService) List(ctx context.Context, params DiskListParams) (*Page[types.Disk], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -193,9 +315,10 @@ func (s *DisksService) List(ctx context.Context, params DiskListParams) (*Page[t
 	}
 	var out Page[types.Disk]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/disks",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/disks",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -214,14 +337,29 @@ func (s *DisksService) ListAll(ctx context.Context, params DiskListParams) iter.
 
 // DiskViewParams holds the parameters for [DisksService.View].
 type DiskViewParams struct {
+	// Required. Name or ID of the disk
+	Disk types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [DiskViewParams].
+func (v DiskViewParams) Validate() error {
+	if err := v.Disk.Validate(); err != nil {
+		return fmt.Errorf("Disk: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // View fetches disk.
-func (s *DisksService) View(ctx context.Context, disk types.NameOrID, params DiskViewParams) (*types.Disk, error) {
-	if disk == "" {
-		return nil, errors.New("oxide: disk is required")
+func (s *DisksService) View(ctx context.Context, params DiskViewParams) (*types.Disk, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -229,9 +367,10 @@ func (s *DisksService) View(ctx context.Context, disk types.NameOrID, params Dis
 	}
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/disks/" + url.PathEscape(string(disk)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

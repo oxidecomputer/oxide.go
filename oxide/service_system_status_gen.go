@@ -21,8 +21,9 @@ type SystemStatusService struct {
 func (s *SystemStatusService) Ping(ctx context.Context) (*types.Ping, error) {
 	var out types.Ping
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/ping",
+		method:      http.MethodGet,
+		path:        "/v1/ping",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -38,8 +39,9 @@ func (s *SystemStatusService) Ping(ctx context.Context) (*types.Ping, error) {
 func (s *SystemStatusService) Version(ctx context.Context) (*types.SystemVersion, error) {
 	var out types.SystemVersion
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/version",
+		method:      http.MethodGet,
+		path:        "/v1/version",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

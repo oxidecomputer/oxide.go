@@ -17,12 +17,13 @@ type GeneratedFile struct {
 // Generate renders all Go SDK source files in memory and formats them with go/format.
 func Generate(spec *ir.Spec, cfg *config.Config) ([]GeneratedFile, error) {
 	g := &generator{
-		spec:  spec,
-		cfg:   cfg,
-		types: make(map[string]*ir.TypeDef, len(spec.Types)),
+		spec:       spec,
+		cfg:        cfg,
+		defs:       make(map[string]*ir.TypeDef),
+		validators: make(map[string]bool),
 	}
 	for _, td := range spec.Types {
-		g.types[td.RawName] = td
+		g.defs[td.RawName] = td
 	}
 
 	var files []GeneratedFile
@@ -38,6 +39,11 @@ func Generate(spec *ir.Spec, cfg *config.Config) ([]GeneratedFile, error) {
 		return nil, fmt.Errorf("emit unions: %w", err)
 	}
 	files = append(files, unionsFile)
+	validation, err := g.emitValidation()
+	if err != nil {
+		return nil, fmt.Errorf("emit validation: %w", err)
+	}
+	files = append(files, validation)
 
 	versionFile, err := g.emitVersion()
 	if err != nil {
@@ -61,7 +67,8 @@ func Generate(spec *ir.Spec, cfg *config.Config) ([]GeneratedFile, error) {
 }
 
 type generator struct {
-	spec  *ir.Spec
-	cfg   *config.Config
-	types map[string]*ir.TypeDef
+	spec       *ir.Spec
+	cfg        *config.Config
+	defs       map[string]*ir.TypeDef
+	validators map[string]bool
 }

@@ -4,6 +4,8 @@ package oxide
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -33,6 +35,21 @@ type AuditLogListParams struct {
 	StartTime *time.Time
 }
 
+// Validate checks the OpenAPI request constraints for [AuditLogListParams].
+func (v AuditLogListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List views audit log.
 //
 // A single item in the audit log represents both the beginning and end of the
@@ -51,6 +68,9 @@ type AuditLogListParams struct {
 //
 // To iterate over all items, use [SystemAuditLogService.ListAll].
 func (s *SystemAuditLogService) List(ctx context.Context, params AuditLogListParams) (*Page[types.AuditLogEntry], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.EndTime != nil {
 		query.Set("end_time", params.EndTime.Format(time.RFC3339Nano))
@@ -69,9 +89,10 @@ func (s *SystemAuditLogService) List(ctx context.Context, params AuditLogListPar
 	}
 	var out Page[types.AuditLogEntry]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/audit-log",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/audit-log",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

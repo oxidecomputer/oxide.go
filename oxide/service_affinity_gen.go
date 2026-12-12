@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -21,21 +22,36 @@ type AffinityService struct {
 // AntiAffinityGroupCreateParams holds the parameters for
 // [AffinityService.AntiAffinityGroupCreate].
 type AntiAffinityGroupCreateParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the project
 	Project types.NameOrID
 	Body    types.AntiAffinityGroupCreate
 }
 
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupCreateParams].
+func (v AntiAffinityGroupCreateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // AntiAffinityGroupCreate creates anti-affinity group.
 func (s *AffinityService) AntiAffinityGroupCreate(ctx context.Context, params AntiAffinityGroupCreateParams) (*types.AntiAffinityGroup, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.AntiAffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/anti-affinity-groups",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/anti-affinity-groups",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -45,23 +61,39 @@ func (s *AffinityService) AntiAffinityGroupCreate(ctx context.Context, params An
 // AntiAffinityGroupDeleteParams holds the parameters for
 // [AffinityService.AntiAffinityGroupDelete].
 type AntiAffinityGroupDeleteParams struct {
+	// Required. Name or ID of the anti affinity group
+	AntiAffinityGroup types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupDeleteParams].
+func (v AntiAffinityGroupDeleteParams) Validate() error {
+	if err := v.AntiAffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AntiAffinityGroup: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // AntiAffinityGroupDelete deletes anti-affinity group.
-func (s *AffinityService) AntiAffinityGroupDelete(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupDeleteParams) error {
-	if antiAffinityGroup == "" {
-		return errors.New("oxide: anti_affinity_group is required")
+func (s *AffinityService) AntiAffinityGroupDelete(ctx context.Context, params AntiAffinityGroupDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/anti-affinity-groups/" + url.PathEscape(string(antiAffinityGroup)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -77,10 +109,33 @@ type AntiAffinityGroupListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupListParams].
+func (v AntiAffinityGroupListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // AntiAffinityGroupList lists anti-affinity groups.
 //
 // To iterate over all items, use [AffinityService.AntiAffinityGroupListAll].
 func (s *AffinityService) AntiAffinityGroupList(ctx context.Context, params AntiAffinityGroupListParams) (*Page[types.AntiAffinityGroup], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -96,9 +151,10 @@ func (s *AffinityService) AntiAffinityGroupList(ctx context.Context, params Anti
 	}
 	var out Page[types.AntiAffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/anti-affinity-groups",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/anti-affinity-groups",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -119,17 +175,34 @@ func (s *AffinityService) AntiAffinityGroupListAll(ctx context.Context, params A
 // AntiAffinityGroupMemberInstanceAddParams holds the parameters for
 // [AffinityService.AntiAffinityGroupMemberInstanceAdd].
 type AntiAffinityGroupMemberInstanceAddParams struct {
+	// Required.
+	AntiAffinityGroup types.NameOrID
+	// Required.
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AntiAffinityGroupMemberInstanceAdd adds member to anti-affinity group.
-func (s *AffinityService) AntiAffinityGroupMemberInstanceAdd(ctx context.Context, antiAffinityGroup types.NameOrID, instance types.NameOrID, params AntiAffinityGroupMemberInstanceAddParams) (*types.AntiAffinityGroupMember, error) {
-	if antiAffinityGroup == "" {
-		return nil, errors.New("oxide: anti_affinity_group is required")
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupMemberInstanceAddParams].
+func (v AntiAffinityGroupMemberInstanceAddParams) Validate() error {
+	if err := v.AntiAffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AntiAffinityGroup: %w", err)
 	}
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
+// AntiAffinityGroupMemberInstanceAdd adds member to anti-affinity group.
+func (s *AffinityService) AntiAffinityGroupMemberInstanceAdd(ctx context.Context, params AntiAffinityGroupMemberInstanceAddParams) (*types.AntiAffinityGroupMember, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -137,9 +210,10 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceAdd(ctx context.Context
 	}
 	var out types.AntiAffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/anti-affinity-groups/" + url.PathEscape(string(antiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{201},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -149,44 +223,79 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceAdd(ctx context.Context
 // AntiAffinityGroupMemberInstanceDeleteParams holds the parameters for
 // [AffinityService.AntiAffinityGroupMemberInstanceDelete].
 type AntiAffinityGroupMemberInstanceDeleteParams struct {
+	// Required.
+	AntiAffinityGroup types.NameOrID
+	// Required.
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupMemberInstanceDeleteParams].
+func (v AntiAffinityGroupMemberInstanceDeleteParams) Validate() error {
+	if err := v.AntiAffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AntiAffinityGroup: %w", err)
+	}
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // AntiAffinityGroupMemberInstanceDelete removes member from anti-affinity
 // group.
-func (s *AffinityService) AntiAffinityGroupMemberInstanceDelete(ctx context.Context, antiAffinityGroup types.NameOrID, instance types.NameOrID, params AntiAffinityGroupMemberInstanceDeleteParams) error {
-	if antiAffinityGroup == "" {
-		return errors.New("oxide: anti_affinity_group is required")
-	}
-	if instance == "" {
-		return errors.New("oxide: instance is required")
+func (s *AffinityService) AntiAffinityGroupMemberInstanceDelete(ctx context.Context, params AntiAffinityGroupMemberInstanceDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/anti-affinity-groups/" + url.PathEscape(string(antiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // AntiAffinityGroupMemberInstanceViewParams holds the parameters for
 // [AffinityService.AntiAffinityGroupMemberInstanceView].
 type AntiAffinityGroupMemberInstanceViewParams struct {
+	// Required.
+	AntiAffinityGroup types.NameOrID
+	// Required.
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AntiAffinityGroupMemberInstanceView fetches anti-affinity group member.
-func (s *AffinityService) AntiAffinityGroupMemberInstanceView(ctx context.Context, antiAffinityGroup types.NameOrID, instance types.NameOrID, params AntiAffinityGroupMemberInstanceViewParams) (*types.AntiAffinityGroupMember, error) {
-	if antiAffinityGroup == "" {
-		return nil, errors.New("oxide: anti_affinity_group is required")
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupMemberInstanceViewParams].
+func (v AntiAffinityGroupMemberInstanceViewParams) Validate() error {
+	if err := v.AntiAffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AntiAffinityGroup: %w", err)
 	}
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
+// AntiAffinityGroupMemberInstanceView fetches anti-affinity group member.
+func (s *AffinityService) AntiAffinityGroupMemberInstanceView(ctx context.Context, params AntiAffinityGroupMemberInstanceViewParams) (*types.AntiAffinityGroupMember, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -194,9 +303,10 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceView(ctx context.Contex
 	}
 	var out types.AntiAffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/anti-affinity-groups/" + url.PathEscape(string(antiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -206,6 +316,8 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceView(ctx context.Contex
 // AntiAffinityGroupMemberListParams holds the parameters for
 // [AffinityService.AntiAffinityGroupMemberList].
 type AntiAffinityGroupMemberListParams struct {
+	// Required. Name or ID of the anti affinity group
+	AntiAffinityGroup types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -215,13 +327,36 @@ type AntiAffinityGroupMemberListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupMemberListParams].
+func (v AntiAffinityGroupMemberListParams) Validate() error {
+	if err := v.AntiAffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AntiAffinityGroup: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // AntiAffinityGroupMemberList lists anti-affinity group members.
 //
 // To iterate over all items, use
 // [AffinityService.AntiAffinityGroupMemberListAll].
-func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupMemberListParams) (*Page[types.AntiAffinityGroupMember], error) {
-	if antiAffinityGroup == "" {
-		return nil, errors.New("oxide: anti_affinity_group is required")
+func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, params AntiAffinityGroupMemberListParams) (*Page[types.AntiAffinityGroupMember], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -238,9 +373,10 @@ func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, antiA
 	}
 	var out Page[types.AntiAffinityGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/anti-affinity-groups/" + url.PathEscape(string(antiAffinityGroup)) + "/members",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)) + "/members",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -250,26 +386,44 @@ func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, antiA
 // AntiAffinityGroupMemberListAll iterates over the items returned by
 // [AffinityService.AntiAffinityGroupMemberList], starting at params.PageToken.
 // It stops after yielding the first error.
-func (s *AffinityService) AntiAffinityGroupMemberListAll(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupMemberListParams) iter.Seq2[types.AntiAffinityGroupMember, error] {
+func (s *AffinityService) AntiAffinityGroupMemberListAll(ctx context.Context, params AntiAffinityGroupMemberListParams) iter.Seq2[types.AntiAffinityGroupMember, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroupMember], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.AntiAffinityGroupMemberList(ctx, antiAffinityGroup, p)
+		return s.AntiAffinityGroupMemberList(ctx, p)
 	})
 }
 
 // AntiAffinityGroupUpdateParams holds the parameters for
 // [AffinityService.AntiAffinityGroupUpdate].
 type AntiAffinityGroupUpdateParams struct {
+	// Required. Name or ID of the anti affinity group
+	AntiAffinityGroup types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.AntiAffinityGroupUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupUpdateParams].
+func (v AntiAffinityGroupUpdateParams) Validate() error {
+	if err := v.AntiAffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AntiAffinityGroup: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // AntiAffinityGroupUpdate updates anti-affinity group.
-func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupUpdateParams) (*types.AntiAffinityGroup, error) {
-	if antiAffinityGroup == "" {
-		return nil, errors.New("oxide: anti_affinity_group is required")
+func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, params AntiAffinityGroupUpdateParams) (*types.AntiAffinityGroup, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -277,10 +431,11 @@ func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, antiAffin
 	}
 	var out types.AntiAffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/anti-affinity-groups/" + url.PathEscape(string(antiAffinityGroup)),
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)),
+		statusCodes: []int{200},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -290,14 +445,29 @@ func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, antiAffin
 // AntiAffinityGroupViewParams holds the parameters for
 // [AffinityService.AntiAffinityGroupView].
 type AntiAffinityGroupViewParams struct {
+	// Required. Name or ID of the anti affinity group
+	AntiAffinityGroup types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [AntiAffinityGroupViewParams].
+func (v AntiAffinityGroupViewParams) Validate() error {
+	if err := v.AntiAffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AntiAffinityGroup: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // AntiAffinityGroupView fetches anti-affinity group.
-func (s *AffinityService) AntiAffinityGroupView(ctx context.Context, antiAffinityGroup types.NameOrID, params AntiAffinityGroupViewParams) (*types.AntiAffinityGroup, error) {
-	if antiAffinityGroup == "" {
-		return nil, errors.New("oxide: anti_affinity_group is required")
+func (s *AffinityService) AntiAffinityGroupView(ctx context.Context, params AntiAffinityGroupViewParams) (*types.AntiAffinityGroup, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -305,9 +475,10 @@ func (s *AffinityService) AntiAffinityGroupView(ctx context.Context, antiAffinit
 	}
 	var out types.AntiAffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/anti-affinity-groups/" + url.PathEscape(string(antiAffinityGroup)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

@@ -3,31 +3,26 @@ package codegen
 import (
 	"bytes"
 	"fmt"
-	"strings"
 
 	"github.com/oxidecomputer/oxide.go/internal/ir"
 )
 
 func (g *generator) emitOperation(buf *bytes.Buffer, svc *ir.Service, op *ir.Operation, imps *importSet) error {
 	imps.add("context")
-	var args, names []string
-	for _, p := range op.PathParams {
-		args = append(args, p.ArgName+" "+g.clientType(p.Type, imps))
-		names = append(names, p.ArgName)
-	}
+	sig := "ctx context.Context"
 	if op.HasParams {
 		g.emitParams(buf, svc, op, imps)
-		args = append(args, "params "+op.ParamsTypeName)
-		names = append(names, "params")
+		g.emitParamsValidation(buf, op, imps)
+		sig += ", params " + op.ParamsTypeName
 	}
 	if op.Response.Kind == ir.ResponseWebSocket {
-		return g.emitWebSocket(buf, svc, op, imps, args, names)
+		g.emitWebSocket(buf, svc, op, imps, sig)
+		return nil
 	}
 
 	imps.add("net/http")
-	sig := strings.Join(append([]string{"ctx context.Context"}, args...), ", ")
 	var notes []string
-	if op.Paginated {
+	if op.PageToken != nil {
 		notes = append(notes, fmt.Sprintf("To iterate over all items, use [%s.%sAll].", svc.GoTypeName, op.GoMethodName))
 	}
 	if op.Response.Kind == ir.ResponseRaw {
@@ -35,10 +30,7 @@ func (g *generator) emitOperation(buf *bytes.Buffer, svc *ir.Service, op *ir.Ope
 	}
 	g.writeOpDoc(buf, op, notes...)
 	fmt.Fprintf(buf, "func (s *%s) %s(%s) %s {\n", svc.GoTypeName, op.GoMethodName, sig, g.opReturnSig(op, imps))
-	req, err := g.emitRequest(buf, op, imps)
-	if err != nil {
-		return err
-	}
+	req := emitRequest(buf, op, imps)
 	switch op.Response.Kind {
 	case ir.ResponseEmpty:
 		fmt.Fprintf(buf, "return s.client.doEmpty(ctx, %s)\n", req)
@@ -48,7 +40,7 @@ func (g *generator) emitOperation(buf *bytes.Buffer, svc *ir.Service, op *ir.Ope
 		fmt.Fprintf(buf, "return s.client.doRedirect(ctx, %s)\n", req)
 	case ir.ResponseJSON, ir.ResponsePage:
 		result := "&out"
-		if op.Response.Type.IsReferenceType() {
+		if !op.Response.Pointer {
 			result = "out"
 		}
 		fmt.Fprintf(buf, `var out %s
@@ -61,8 +53,8 @@ return %s, nil
 		return fmt.Errorf("unsupported response kind %q", op.Response.Kind)
 	}
 	buf.WriteString("}\n\n")
-	if op.Paginated {
-		g.emitPaginator(buf, svc, op, imps, sig, names)
+	if op.PageToken != nil {
+		g.emitPaginator(buf, svc, op, imps, sig)
 	}
 	return nil
 }
@@ -71,10 +63,11 @@ func (g *generator) emitParams(buf *bytes.Buffer, svc *ir.Service, op *ir.Operat
 	writeDoc(buf, "", fmt.Sprintf("%s holds the parameters for [%s.%s].", op.ParamsTypeName, svc.GoTypeName, op.GoMethodName))
 	fmt.Fprintf(buf, "type %s struct {\n", op.ParamsTypeName)
 	for _, p := range op.Params {
-		if p.Location == ir.ParamPath {
-			continue
+		doc := p.Description
+		if p.Required {
+			doc = "Required. " + doc
 		}
-		writeDoc(buf, "\t", p.Description)
+		writeDoc(buf, "\t", doc)
 		t := g.clientType(p.Type, imps)
 		if p.Pointer {
 			t = "*" + t
@@ -97,14 +90,12 @@ func (g *generator) opReturnSig(op *ir.Operation, imps *importSet) string {
 	switch op.Response.Kind {
 	case ir.ResponseEmpty:
 		return "error"
-	case ir.ResponseJSON:
+	case ir.ResponseJSON, ir.ResponsePage:
 		t := g.clientType(op.Response.Type, imps)
-		if op.Response.Type.IsReferenceType() {
-			return "(" + t + ", error)"
+		if op.Response.Pointer {
+			t = "*" + t
 		}
-		return "(*" + t + ", error)"
-	case ir.ResponsePage:
-		return "(*" + g.clientType(op.Response.Type, imps) + ", error)"
+		return "(" + t + ", error)"
 	case ir.ResponseRaw:
 		return "(*RawResponse, error)"
 	case ir.ResponseRedirect:

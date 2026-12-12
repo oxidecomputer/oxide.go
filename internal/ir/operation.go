@@ -91,8 +91,7 @@ func (b *builder) buildOperation(path, method string, pathParams []*openapi.Para
 			pageToken = param
 		}
 	}
-	// Parse once, retaining repeated placeholders but only one argument per name.
-	used := make(map[string]bool)
+	// Repeated placeholders refer to the same params field.
 	for rest := path; ; {
 		literal, after, found := strings.Cut(rest, "{")
 		if strings.Contains(literal, "}") {
@@ -110,10 +109,6 @@ func (b *builder) buildOperation(path, method string, pathParams []*openapi.Para
 			return nil, fmt.Errorf("missing path parameter definition for %q", name)
 		}
 		res.PathParts = append(res.PathParts, PathPart{Param: param})
-		if !used[name] {
-			res.PathParams = append(res.PathParams, param)
-			used[name] = true
-		}
 		rest = tail
 	}
 	// Deterministic param order: path, then required query, then optional query, then header.
@@ -137,9 +132,11 @@ func (b *builder) buildOperation(path, method string, pathParams []*openapi.Para
 		return nil, err
 	}
 	res.Response = resp
-	res.Paginated = resp.Kind == ResponsePage && pageToken != nil
-	if res.Paginated && (pageToken.Required || pageToken.Type.Primitive != PrimString) {
-		return nil, fmt.Errorf("pagination requires an optional string page_token")
+	if resp.Kind == ResponsePage && pageToken != nil {
+		if pageToken.Required || pageToken.Type.Primitive != PrimString {
+			return nil, fmt.Errorf("pagination requires an optional string page_token")
+		}
+		res.PageToken = pageToken
 	}
 	return res, nil
 }

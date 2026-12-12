@@ -2,6 +2,8 @@ package transform
 
 import (
 	"fmt"
+	"go/ast"
+	"go/token"
 	"strings"
 
 	"github.com/oxidecomputer/oxide.go/internal/config"
@@ -75,6 +77,9 @@ func validateSpec(spec *ir.Spec) error {
 	typeSymbols := make(map[string]string)
 	clientSymbols := make(map[string]string)
 	claim := func(table map[string]string, name, owner string) error {
+		if !token.IsIdentifier(name) || !ast.IsExported(name) {
+			return fmt.Errorf("invalid exported Go name %q for %s", name, owner)
+		}
 		if prev, exists := table[name]; exists {
 			return fmt.Errorf("duplicate Go symbol %q claimed by %s and %s", name, prev, owner)
 		}
@@ -82,11 +87,23 @@ func validateSpec(spec *ir.Spec) error {
 		return nil
 	}
 
+	checkFields := func(owner string, fields []*ir.Field) error {
+		seen := make(map[string]string)
+		for _, f := range fields {
+			if err := claim(seen, f.GoName, owner+"."+f.JSONName); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	for _, td := range spec.Types {
 		if td.Kind == ir.TypeDefExternal || td.Kind == ir.TypeDefResultsPage {
 			continue
 		}
 		if err := claim(typeSymbols, td.GoName, "type "+td.RawName); err != nil {
+			return err
+		}
+		if err := checkFields(td.RawName, td.Fields); err != nil {
 			return err
 		}
 		for _, ev := range td.EnumValues {
@@ -99,6 +116,9 @@ func validateSpec(spec *ir.Spec) error {
 				return err
 			}
 			for _, v := range td.Union.Variants {
+				if err := checkFields(v.GoName, v.Fields); err != nil {
+					return err
+				}
 				if err := claim(typeSymbols, v.GoName, fmt.Sprintf("union %s.%s", td.RawName, v.TagValue)); err != nil {
 					return err
 				}
@@ -111,7 +131,11 @@ func validateSpec(spec *ir.Spec) error {
 
 	var claimServices func(svcs []*ir.Service) error
 	claimServices = func(svcs []*ir.Service) error {
+		fields := make(map[string]string)
 		for _, svc := range svcs {
+			if err := claim(fields, svc.FieldName, svc.GoTypeName); err != nil {
+				return err
+			}
 			if err := claim(clientSymbols, svc.GoTypeName, "service "+svc.GoTypeName); err != nil {
 				return err
 			}
@@ -127,6 +151,15 @@ func validateSpec(spec *ir.Spec) error {
 
 	for _, op := range spec.Operations {
 		if op.HasParams {
+			fields := map[string]string{"Validate": op.OperationID + " validation method"}
+			if op.Body.Kind != ir.BodyNone && op.Body.Kind != "" {
+				fields["Body"] = op.OperationID + " request body"
+			}
+			for _, p := range op.Params {
+				if err := claim(fields, p.GoName, op.OperationID+"."+p.RawName); err != nil {
+					return err
+				}
+			}
 			if err := claim(clientSymbols, op.ParamsTypeName, "params for "+op.OperationID); err != nil {
 				return err
 			}

@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -22,9 +23,20 @@ type SystemSilosService struct {
 // SiloCertificateCreateParams holds the parameters for
 // [SystemSilosService.CertificateCreate].
 type SiloCertificateCreateParams struct {
-	// Name or ID of the silo
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
 	Body types.CertificateCreate
+}
+
+// Validate checks the OpenAPI request constraints for [SiloCertificateCreateParams].
+func (v SiloCertificateCreateParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // CertificateCreate creates TLS certificate in silo.
@@ -32,14 +44,18 @@ type SiloCertificateCreateParams struct {
 // This certificate is automatically used by the Oxide control plane to serve
 // API requests.
 func (s *SystemSilosService) CertificateCreate(ctx context.Context, params SiloCertificateCreateParams) (*types.Certificate, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	var out types.Certificate
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/certificates",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/certificates",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -49,8 +65,23 @@ func (s *SystemSilosService) CertificateCreate(ctx context.Context, params SiloC
 // SiloCertificateDeleteParams holds the parameters for
 // [SystemSilosService.CertificateDelete].
 type SiloCertificateDeleteParams struct {
+	// Required. Name or ID of the certificate
+	Certificate types.NameOrID
 	// Name or ID of the silo
 	Silo *types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SiloCertificateDeleteParams].
+func (v SiloCertificateDeleteParams) Validate() error {
+	if err := v.Certificate.Validate(); err != nil {
+		return fmt.Errorf("Certificate: %w", err)
+	}
+	if v.Silo != nil {
+		if err := v.Silo.Validate(); err != nil {
+			return fmt.Errorf("Silo: %w", err)
+		}
+	}
+	return nil
 }
 
 // CertificateDelete deletes TLS certificate in silo.
@@ -60,18 +91,19 @@ type SiloCertificateDeleteParams struct {
 //
 // The silo's last certificate cannot be deleted. Create another certificate
 // first.
-func (s *SystemSilosService) CertificateDelete(ctx context.Context, certificate types.NameOrID, params SiloCertificateDeleteParams) error {
-	if certificate == "" {
-		return errors.New("oxide: certificate is required")
+func (s *SystemSilosService) CertificateDelete(ctx context.Context, params SiloCertificateDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Silo != nil {
 		query.Set("silo", string(*params.Silo))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/certificates/" + url.PathEscape(string(certificate)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/system/certificates/" + url.PathEscape(string(params.Certificate)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -87,10 +119,33 @@ type SiloCertificateListParams struct {
 	SortBy *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SiloCertificateListParams].
+func (v SiloCertificateListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Silo != nil {
+		if err := v.Silo.Validate(); err != nil {
+			return fmt.Errorf("Silo: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // CertificateList lists TLS certificates in silo.
 //
 // To iterate over all items, use [SystemSilosService.CertificateListAll].
 func (s *SystemSilosService) CertificateList(ctx context.Context, params SiloCertificateListParams) (*Page[types.Certificate], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -106,9 +161,10 @@ func (s *SystemSilosService) CertificateList(ctx context.Context, params SiloCer
 	}
 	var out Page[types.Certificate]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/certificates",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/certificates",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -129,17 +185,32 @@ func (s *SystemSilosService) CertificateListAll(ctx context.Context, params Silo
 // SiloCertificateViewParams holds the parameters for
 // [SystemSilosService.CertificateView].
 type SiloCertificateViewParams struct {
+	// Required. Name or ID of the certificate
+	Certificate types.NameOrID
 	// Name or ID of the silo
 	Silo *types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SiloCertificateViewParams].
+func (v SiloCertificateViewParams) Validate() error {
+	if err := v.Certificate.Validate(); err != nil {
+		return fmt.Errorf("Certificate: %w", err)
+	}
+	if v.Silo != nil {
+		if err := v.Silo.Validate(); err != nil {
+			return fmt.Errorf("Silo: %w", err)
+		}
+	}
+	return nil
 }
 
 // CertificateView fetches TLS certificate in silo.
 //
 // The silo must be specified if the certificate is specified by name, and must
 // not be specified if the certificate is specified by ID.
-func (s *SystemSilosService) CertificateView(ctx context.Context, certificate types.NameOrID, params SiloCertificateViewParams) (*types.Certificate, error) {
-	if certificate == "" {
-		return nil, errors.New("oxide: certificate is required")
+func (s *SystemSilosService) CertificateView(ctx context.Context, params SiloCertificateViewParams) (*types.Certificate, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Silo != nil {
@@ -147,9 +218,10 @@ func (s *SystemSilosService) CertificateView(ctx context.Context, certificate ty
 	}
 	var out types.Certificate
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/certificates/" + url.PathEscape(string(certificate)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/certificates/" + url.PathEscape(string(params.Certificate)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -161,40 +233,87 @@ type SiloCreateParams struct {
 	Body types.SiloCreate
 }
 
+// Validate checks the OpenAPI request constraints for [SiloCreateParams].
+func (v SiloCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Create creates silo.
 func (s *SystemSilosService) Create(ctx context.Context, params SiloCreateParams) (*types.Silo, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.Silo
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/silos",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/silos",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SiloDeleteParams holds the parameters for [SystemSilosService.Delete].
+type SiloDeleteParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SiloDeleteParams].
+func (v SiloDeleteParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
 // Delete deletes silo.
 //
 // Delete a silo by name or ID.
-func (s *SystemSilosService) Delete(ctx context.Context, silo types.NameOrID) error {
-	if silo == "" {
-		return errors.New("oxide: silo is required")
+func (s *SystemSilosService) Delete(ctx context.Context, params SiloDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/silos/" + url.PathEscape(string(silo)),
+		method:      http.MethodDelete,
+		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)),
+		statusCodes: []int{204},
 	})
 }
 
 // SiloIPPoolListParams holds the parameters for
 // [SystemSilosService.IPPoolList].
 type SiloIPPoolListParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
 	SortBy    *types.NameOrIDSortMode
+}
+
+// Validate checks the OpenAPI request constraints for [SiloIPPoolListParams].
+func (v SiloIPPoolListParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
 }
 
 // IPPoolList lists IP pools linked to silo.
@@ -204,9 +323,9 @@ type SiloIPPoolListParams struct {
 // ask for one without specifying a pool.
 //
 // To iterate over all items, use [SystemSilosService.IPPoolListAll].
-func (s *SystemSilosService) IPPoolList(ctx context.Context, silo types.NameOrID, params SiloIPPoolListParams) (*Page[types.SiloIPPool], error) {
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemSilosService) IPPoolList(ctx context.Context, params SiloIPPoolListParams) (*Page[types.SiloIPPool], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -220,9 +339,10 @@ func (s *SystemSilosService) IPPoolList(ctx context.Context, silo types.NameOrID
 	}
 	var out Page[types.SiloIPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/silos/" + url.PathEscape(string(silo)) + "/ip-pools",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/ip-pools",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -232,11 +352,11 @@ func (s *SystemSilosService) IPPoolList(ctx context.Context, silo types.NameOrID
 // IPPoolListAll iterates over the items returned by
 // [SystemSilosService.IPPoolList], starting at params.PageToken. It stops after
 // yielding the first error.
-func (s *SystemSilosService) IPPoolListAll(ctx context.Context, silo types.NameOrID, params SiloIPPoolListParams) iter.Seq2[types.SiloIPPool, error] {
+func (s *SystemSilosService) IPPoolListAll(ctx context.Context, params SiloIPPoolListParams) iter.Seq2[types.SiloIPPool, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SiloIPPool], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.IPPoolList(ctx, silo, p)
+		return s.IPPoolList(ctx, p)
 	})
 }
 
@@ -252,12 +372,35 @@ type SiloIdentityProviderListParams struct {
 	SortBy *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SiloIdentityProviderListParams].
+func (v SiloIdentityProviderListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Silo != nil {
+		if err := v.Silo.Validate(); err != nil {
+			return fmt.Errorf("Silo: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // IdentityProviderList lists identity providers for silo.
 //
 // List identity providers for silo by silo name or ID.
 //
 // To iterate over all items, use [SystemSilosService.IdentityProviderListAll].
 func (s *SystemSilosService) IdentityProviderList(ctx context.Context, params SiloIdentityProviderListParams) (*Page[types.IdentityProvider], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -273,9 +416,10 @@ func (s *SystemSilosService) IdentityProviderList(ctx context.Context, params Si
 	}
 	var out Page[types.IdentityProvider]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/identity-providers",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/identity-providers",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -302,12 +446,30 @@ type SiloListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SiloListParams].
+func (v SiloListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists silos.
 //
 // Lists silos that are discoverable based on the current permissions.
 //
 // To iterate over all items, use [SystemSilosService.ListAll].
 func (s *SystemSilosService) List(ctx context.Context, params SiloListParams) (*Page[types.Silo], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -320,9 +482,10 @@ func (s *SystemSilosService) List(ctx context.Context, params SiloListParams) (*
 	}
 	var out Page[types.Silo]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/silos",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/silos",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -342,9 +505,20 @@ func (s *SystemSilosService) ListAll(ctx context.Context, params SiloListParams)
 // LocalIDPUserCreateParams holds the parameters for
 // [SystemSilosService.LocalIDPUserCreate].
 type LocalIDPUserCreateParams struct {
-	// Name or ID of the silo
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
 	Body types.UserCreate
+}
+
+// Validate checks the OpenAPI request constraints for [LocalIDPUserCreateParams].
+func (v LocalIDPUserCreateParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // LocalIDPUserCreate creates user.
@@ -353,14 +527,18 @@ type LocalIDPUserCreateParams struct {
 // Otherwise, Silo users are just-in-time (JIT) provisioned when a user first
 // logs in using an external Identity Provider.
 func (s *SystemSilosService) LocalIDPUserCreate(ctx context.Context, params LocalIDPUserCreateParams) (*types.User, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	var out types.User
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/identity-providers/local/users",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/identity-providers/local/users",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -370,75 +548,136 @@ func (s *SystemSilosService) LocalIDPUserCreate(ctx context.Context, params Loca
 // LocalIDPUserDeleteParams holds the parameters for
 // [SystemSilosService.LocalIDPUserDelete].
 type LocalIDPUserDeleteParams struct {
-	// Name or ID of the silo
+	// Required. The user's internal ID
+	UserID uuid.UUID
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [LocalIDPUserDeleteParams].
+func (v LocalIDPUserDeleteParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
 // LocalIDPUserDelete deletes user.
-func (s *SystemSilosService) LocalIDPUserDelete(ctx context.Context, userID uuid.UUID, params LocalIDPUserDeleteParams) error {
+func (s *SystemSilosService) LocalIDPUserDelete(ctx context.Context, params LocalIDPUserDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/identity-providers/local/users/" + url.PathEscape(userID.String()),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/system/identity-providers/local/users/" + url.PathEscape(params.UserID.String()),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // LocalIDPUserSetPasswordParams holds the parameters for
 // [SystemSilosService.LocalIDPUserSetPassword].
 type LocalIDPUserSetPasswordParams struct {
-	// Name or ID of the silo
+	// Required. The user's internal ID
+	UserID uuid.UUID
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
 	Body types.UserPassword
+}
+
+// Validate checks the OpenAPI request constraints for [LocalIDPUserSetPasswordParams].
+func (v LocalIDPUserSetPasswordParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // LocalIDPUserSetPassword sets or invalidate user's password.
 //
 // Passwords can only be updated for users in Silos with identity mode
 // `LocalOnly`.
-func (s *SystemSilosService) LocalIDPUserSetPassword(ctx context.Context, userID uuid.UUID, params LocalIDPUserSetPasswordParams) error {
+func (s *SystemSilosService) LocalIDPUserSetPassword(ctx context.Context, params LocalIDPUserSetPasswordParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/identity-providers/local/users/" + url.PathEscape(userID.String()) + "/set-password",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/identity-providers/local/users/" + url.PathEscape(params.UserID.String()) + "/set-password",
+		statusCodes: []int{204},
+		query:       query,
+		jsonBody:    params.Body,
 	})
 }
 
 // SiloPolicyUpdateParams holds the parameters for
 // [SystemSilosService.PolicyUpdate].
 type SiloPolicyUpdateParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
 	Body types.SiloRolePolicy
 }
 
+// Validate checks the OpenAPI request constraints for [SiloPolicyUpdateParams].
+func (v SiloPolicyUpdateParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // PolicyUpdate updates silo IAM policy.
-func (s *SystemSilosService) PolicyUpdate(ctx context.Context, silo types.NameOrID, params SiloPolicyUpdateParams) (*types.SiloRolePolicy, error) {
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemSilosService) PolicyUpdate(ctx context.Context, params SiloPolicyUpdateParams) (*types.SiloRolePolicy, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SiloRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/silos/" + url.PathEscape(string(silo)) + "/policy",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/policy",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SiloPolicyViewParams holds the parameters for
+// [SystemSilosService.PolicyView].
+type SiloPolicyViewParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SiloPolicyViewParams].
+func (v SiloPolicyViewParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
 // PolicyView fetches silo IAM policy.
-func (s *SystemSilosService) PolicyView(ctx context.Context, silo types.NameOrID) (*types.SiloRolePolicy, error) {
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemSilosService) PolicyView(ctx context.Context, params SiloPolicyViewParams) (*types.SiloRolePolicy, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SiloRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/silos/" + url.PathEscape(string(silo)) + "/policy",
+		method:      http.MethodGet,
+		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/policy",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -448,36 +687,63 @@ func (s *SystemSilosService) PolicyView(ctx context.Context, silo types.NameOrID
 // SiloQuotasUpdateParams holds the parameters for
 // [SystemSilosService.QuotasUpdate].
 type SiloQuotasUpdateParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
 	Body types.SiloQuotasUpdate
+}
+
+// Validate checks the OpenAPI request constraints for [SiloQuotasUpdateParams].
+func (v SiloQuotasUpdateParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
 }
 
 // QuotasUpdate updates resource quotas for silo.
 //
 // If a quota value is not specified, it will remain unchanged.
-func (s *SystemSilosService) QuotasUpdate(ctx context.Context, silo types.NameOrID, params SiloQuotasUpdateParams) (*types.SiloQuotas, error) {
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemSilosService) QuotasUpdate(ctx context.Context, params SiloQuotasUpdateParams) (*types.SiloQuotas, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SiloQuotas
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/silos/" + url.PathEscape(string(silo)) + "/quotas",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/quotas",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SiloQuotasViewParams holds the parameters for
+// [SystemSilosService.QuotasView].
+type SiloQuotasViewParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SiloQuotasViewParams].
+func (v SiloQuotasViewParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
 // QuotasView fetches resource quotas for silo.
-func (s *SystemSilosService) QuotasView(ctx context.Context, silo types.NameOrID) (*types.SiloQuotas, error) {
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemSilosService) QuotasView(ctx context.Context, params SiloQuotasViewParams) (*types.SiloQuotas, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SiloQuotas
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/silos/" + url.PathEscape(string(silo)) + "/quotas",
+		method:      http.MethodGet,
+		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/quotas",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -487,21 +753,36 @@ func (s *SystemSilosService) QuotasView(ctx context.Context, silo types.NameOrID
 // SAMLIdentityProviderCreateParams holds the parameters for
 // [SystemSilosService.SAMLIdentityProviderCreate].
 type SAMLIdentityProviderCreateParams struct {
-	// Name or ID of the silo
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
 	Body types.SAMLIdentityProviderCreate
 }
 
+// Validate checks the OpenAPI request constraints for [SAMLIdentityProviderCreateParams].
+func (v SAMLIdentityProviderCreateParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // SAMLIdentityProviderCreate creates SAML identity provider.
 func (s *SystemSilosService) SAMLIdentityProviderCreate(ctx context.Context, params SAMLIdentityProviderCreateParams) (*types.SAMLIdentityProvider, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	var out types.SAMLIdentityProvider
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/identity-providers/saml",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/identity-providers/saml",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -511,14 +792,29 @@ func (s *SystemSilosService) SAMLIdentityProviderCreate(ctx context.Context, par
 // SAMLIdentityProviderViewParams holds the parameters for
 // [SystemSilosService.SAMLIdentityProviderView].
 type SAMLIdentityProviderViewParams struct {
+	// Required. Name or ID of the SAML identity provider
+	Provider types.NameOrID
 	// Name or ID of the silo
 	Silo *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [SAMLIdentityProviderViewParams].
+func (v SAMLIdentityProviderViewParams) Validate() error {
+	if err := v.Provider.Validate(); err != nil {
+		return fmt.Errorf("Provider: %w", err)
+	}
+	if v.Silo != nil {
+		if err := v.Silo.Validate(); err != nil {
+			return fmt.Errorf("Silo: %w", err)
+		}
+	}
+	return nil
+}
+
 // SAMLIdentityProviderView fetches SAML identity provider.
-func (s *SystemSilosService) SAMLIdentityProviderView(ctx context.Context, provider types.NameOrID, params SAMLIdentityProviderViewParams) (*types.SAMLIdentityProvider, error) {
-	if provider == "" {
-		return nil, errors.New("oxide: provider is required")
+func (s *SystemSilosService) SAMLIdentityProviderView(ctx context.Context, params SAMLIdentityProviderViewParams) (*types.SAMLIdentityProvider, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Silo != nil {
@@ -526,9 +822,10 @@ func (s *SystemSilosService) SAMLIdentityProviderView(ctx context.Context, provi
 	}
 	var out types.SAMLIdentityProvider
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/identity-providers/saml/" + url.PathEscape(string(provider)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/identity-providers/saml/" + url.PathEscape(string(params.Provider)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -538,8 +835,16 @@ func (s *SystemSilosService) SAMLIdentityProviderView(ctx context.Context, provi
 // SCIMTokenCreateParams holds the parameters for
 // [SystemSilosService.SCIMTokenCreate].
 type SCIMTokenCreateParams struct {
-	// Name or ID of the silo
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SCIMTokenCreateParams].
+func (v SCIMTokenCreateParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
 }
 
 // SCIMTokenCreate creates SCIM token.
@@ -548,13 +853,17 @@ type SCIMTokenCreateParams struct {
 // save the bearer token in the response. It will not be retrievable later
 // through the token view and list endpoints.
 func (s *SystemSilosService) SCIMTokenCreate(ctx context.Context, params SCIMTokenCreateParams) (*types.SCIMClientBearerTokenValue, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	var out types.SCIMClientBearerTokenValue
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/system/scim/tokens",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/system/scim/tokens",
+		statusCodes: []int{201},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -564,41 +873,67 @@ func (s *SystemSilosService) SCIMTokenCreate(ctx context.Context, params SCIMTok
 // SCIMTokenDeleteParams holds the parameters for
 // [SystemSilosService.SCIMTokenDelete].
 type SCIMTokenDeleteParams struct {
-	// Name or ID of the silo
+	// Required.
+	TokenID uuid.UUID
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SCIMTokenDeleteParams].
+func (v SCIMTokenDeleteParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
 }
 
 // SCIMTokenDelete deletes SCIM token.
 //
 // Specify the silo by name or ID using the `silo` query parameter.
-func (s *SystemSilosService) SCIMTokenDelete(ctx context.Context, tokenID uuid.UUID, params SCIMTokenDeleteParams) error {
+func (s *SystemSilosService) SCIMTokenDelete(ctx context.Context, params SCIMTokenDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/scim/tokens/" + url.PathEscape(tokenID.String()),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/system/scim/tokens/" + url.PathEscape(params.TokenID.String()),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // SCIMTokenListParams holds the parameters for
 // [SystemSilosService.SCIMTokenList].
 type SCIMTokenListParams struct {
-	// Name or ID of the silo
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SCIMTokenListParams].
+func (v SCIMTokenListParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
 }
 
 // SCIMTokenList lists SCIM tokens.
 //
 // Specify the silo by name or ID using the `silo` query parameter.
 func (s *SystemSilosService) SCIMTokenList(ctx context.Context, params SCIMTokenListParams) ([]types.SCIMClientBearerToken, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	var out []types.SCIMClientBearerToken
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/scim/tokens",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/scim/tokens",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -608,21 +943,35 @@ func (s *SystemSilosService) SCIMTokenList(ctx context.Context, params SCIMToken
 // SCIMTokenViewParams holds the parameters for
 // [SystemSilosService.SCIMTokenView].
 type SCIMTokenViewParams struct {
-	// Name or ID of the silo
+	// Required.
+	TokenID uuid.UUID
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SCIMTokenViewParams].
+func (v SCIMTokenViewParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
 }
 
 // SCIMTokenView fetches SCIM token.
 //
 // Specify the silo by name or ID using the `silo` query parameter.
-func (s *SystemSilosService) SCIMTokenView(ctx context.Context, tokenID uuid.UUID, params SCIMTokenViewParams) (*types.SCIMClientBearerToken, error) {
+func (s *SystemSilosService) SCIMTokenView(ctx context.Context, params SCIMTokenViewParams) (*types.SCIMClientBearerToken, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	var out types.SCIMClientBearerToken
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/scim/tokens/" + url.PathEscape(tokenID.String()),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/scim/tokens/" + url.PathEscape(params.TokenID.String()),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -632,6 +981,8 @@ func (s *SystemSilosService) SCIMTokenView(ctx context.Context, tokenID uuid.UUI
 // SiloSubnetPoolListParams holds the parameters for
 // [SystemSilosService.SubnetPoolList].
 type SiloSubnetPoolListParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -639,12 +990,30 @@ type SiloSubnetPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SiloSubnetPoolListParams].
+func (v SiloSubnetPoolListParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SubnetPoolList lists subnet pools linked to a silo.
 //
 // To iterate over all items, use [SystemSilosService.SubnetPoolListAll].
-func (s *SystemSilosService) SubnetPoolList(ctx context.Context, silo types.NameOrID, params SiloSubnetPoolListParams) (*Page[types.SiloSubnetPool], error) {
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemSilosService) SubnetPoolList(ctx context.Context, params SiloSubnetPoolListParams) (*Page[types.SiloSubnetPool], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -658,9 +1027,10 @@ func (s *SystemSilosService) SubnetPoolList(ctx context.Context, silo types.Name
 	}
 	var out Page[types.SiloSubnetPool]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/silos/" + url.PathEscape(string(silo)) + "/subnet-pools",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/subnet-pools",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -670,11 +1040,11 @@ func (s *SystemSilosService) SubnetPoolList(ctx context.Context, silo types.Name
 // SubnetPoolListAll iterates over the items returned by
 // [SystemSilosService.SubnetPoolList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *SystemSilosService) SubnetPoolListAll(ctx context.Context, silo types.NameOrID, params SiloSubnetPoolListParams) iter.Seq2[types.SiloSubnetPool, error] {
+func (s *SystemSilosService) SubnetPoolListAll(ctx context.Context, params SiloSubnetPoolListParams) iter.Seq2[types.SiloSubnetPool, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SiloSubnetPool], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.SubnetPoolList(ctx, silo, p)
+		return s.SubnetPoolList(ctx, p)
 	})
 }
 
@@ -688,10 +1058,28 @@ type SystemQuotasListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SystemQuotasListParams].
+func (v SystemQuotasListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SystemQuotasList lists resource quotas for all silos.
 //
 // To iterate over all items, use [SystemSilosService.SystemQuotasListAll].
 func (s *SystemSilosService) SystemQuotasList(ctx context.Context, params SystemQuotasListParams) (*Page[types.SiloQuotas], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -704,9 +1092,10 @@ func (s *SystemSilosService) SystemQuotasList(ctx context.Context, params System
 	}
 	var out Page[types.SiloQuotas]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/silo-quotas",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/silo-quotas",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -734,10 +1123,28 @@ type UserBuiltinListParams struct {
 	SortBy    *types.NameSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [UserBuiltinListParams].
+func (v UserBuiltinListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // UserBuiltinList lists built-in users.
 //
 // To iterate over all items, use [SystemSilosService.UserBuiltinListAll].
 func (s *SystemSilosService) UserBuiltinList(ctx context.Context, params UserBuiltinListParams) (*Page[types.UserBuiltin], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -750,9 +1157,10 @@ func (s *SystemSilosService) UserBuiltinList(ctx context.Context, params UserBui
 	}
 	var out Page[types.UserBuiltin]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/users-builtin",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/users-builtin",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -770,15 +1178,31 @@ func (s *SystemSilosService) UserBuiltinListAll(ctx context.Context, params User
 	})
 }
 
+// UserBuiltinViewParams holds the parameters for
+// [SystemSilosService.UserBuiltinView].
+type UserBuiltinViewParams struct {
+	// Required.
+	User types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [UserBuiltinViewParams].
+func (v UserBuiltinViewParams) Validate() error {
+	if err := v.User.Validate(); err != nil {
+		return fmt.Errorf("User: %w", err)
+	}
+	return nil
+}
+
 // UserBuiltinView fetches built-in user.
-func (s *SystemSilosService) UserBuiltinView(ctx context.Context, user types.NameOrID) (*types.UserBuiltin, error) {
-	if user == "" {
-		return nil, errors.New("oxide: user is required")
+func (s *SystemSilosService) UserBuiltinView(ctx context.Context, params UserBuiltinViewParams) (*types.UserBuiltin, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.UserBuiltin
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/users-builtin/" + url.PathEscape(string(user)),
+		method:      http.MethodGet,
+		path:        "/v1/system/users-builtin/" + url.PathEscape(string(params.User)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -796,10 +1220,33 @@ type SiloUserListParams struct {
 	SortBy *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SiloUserListParams].
+func (v SiloUserListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Silo != nil {
+		if err := v.Silo.Validate(); err != nil {
+			return fmt.Errorf("Silo: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // UserList lists users in silo.
 //
 // To iterate over all items, use [SystemSilosService.UserListAll].
 func (s *SystemSilosService) UserList(ctx context.Context, params SiloUserListParams) (*Page[types.User], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -815,9 +1262,10 @@ func (s *SystemSilosService) UserList(ctx context.Context, params SiloUserListPa
 	}
 	var out Page[types.User]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/users",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/users",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -837,19 +1285,33 @@ func (s *SystemSilosService) UserListAll(ctx context.Context, params SiloUserLis
 
 // SiloUserViewParams holds the parameters for [SystemSilosService.UserView].
 type SiloUserViewParams struct {
-	// Name or ID of the silo
+	// Required. The user's internal ID
+	UserID uuid.UUID
+	// Required. Name or ID of the silo
 	Silo types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [SiloUserViewParams].
+func (v SiloUserViewParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
 // UserView fetches user in silo.
-func (s *SystemSilosService) UserView(ctx context.Context, userID uuid.UUID, params SiloUserViewParams) (*types.User, error) {
+func (s *SystemSilosService) UserView(ctx context.Context, params SiloUserViewParams) (*types.User, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("silo", string(params.Silo))
 	var out types.User
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/users/" + url.PathEscape(userID.String()),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/users/" + url.PathEscape(params.UserID.String()),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -866,10 +1328,28 @@ type SiloUtilizationListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SiloUtilizationListParams].
+func (v SiloUtilizationListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // UtilizationList lists current utilization state for all silos.
 //
 // To iterate over all items, use [SystemSilosService.UtilizationListAll].
 func (s *SystemSilosService) UtilizationList(ctx context.Context, params SiloUtilizationListParams) (*Page[types.SiloUtilization], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -882,9 +1362,10 @@ func (s *SystemSilosService) UtilizationList(ctx context.Context, params SiloUti
 	}
 	var out Page[types.SiloUtilization]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/utilization/silos",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/utilization/silos",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -902,32 +1383,63 @@ func (s *SystemSilosService) UtilizationListAll(ctx context.Context, params Silo
 	})
 }
 
+// SiloUtilizationViewParams holds the parameters for
+// [SystemSilosService.UtilizationView].
+type SiloUtilizationViewParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SiloUtilizationViewParams].
+func (v SiloUtilizationViewParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
 // UtilizationView fetches current utilization for given silo.
-func (s *SystemSilosService) UtilizationView(ctx context.Context, silo types.NameOrID) (*types.SiloUtilization, error) {
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemSilosService) UtilizationView(ctx context.Context, params SiloUtilizationViewParams) (*types.SiloUtilization, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SiloUtilization
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/utilization/silos/" + url.PathEscape(string(silo)),
+		method:      http.MethodGet,
+		path:        "/v1/system/utilization/silos/" + url.PathEscape(string(params.Silo)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SiloViewParams holds the parameters for [SystemSilosService.View].
+type SiloViewParams struct {
+	// Required. Name or ID of the silo
+	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SiloViewParams].
+func (v SiloViewParams) Validate() error {
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
+}
+
 // View fetches silo.
 //
 // Fetch silo by name or ID.
-func (s *SystemSilosService) View(ctx context.Context, silo types.NameOrID) (*types.Silo, error) {
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemSilosService) View(ctx context.Context, params SiloViewParams) (*types.Silo, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.Silo
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/silos/" + url.PathEscape(string(silo)),
+		method:      http.MethodGet,
+		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

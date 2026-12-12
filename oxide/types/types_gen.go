@@ -553,6 +553,7 @@ type BGPConfigCreate struct {
 	BGPAnnounceSetID NameOrID `json:"bgp_announce_set_id"`
 	Description      string   `json:"description"`
 	// Maximum number of paths to use when multiple "best paths" exist
+	// If omitted, the server defaults to 1.
 	MaxPaths *MaxPathConfig `json:"max_paths,omitzero"`
 	Name     Name           `json:"name"`
 	// Optional virtual routing and forwarding identifier for this BGP
@@ -1068,6 +1069,7 @@ type DistributionInt64 struct {
 // Parameters for creating an ephemeral IP address for an instance.
 type EphemeralIPCreate struct {
 	// Pool to allocate from.
+	// If omitted, the server defaults to {"ip_version":null,"type":"auto"}.
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 }
 
@@ -1254,6 +1256,8 @@ type FloatingIPAttach struct {
 // Parameters for creating a new floating IP address for instances.
 type FloatingIPCreate struct {
 	// IP address allocation method.
+	// If omitted, the server defaults to
+	// {"pool_selector":{"ip_version":null,"type":"auto"},"type":"auto"}.
 	AddressAllocator *AddressAllocator `json:"address_allocator,omitzero"`
 	Description      string            `json:"description"`
 	Name             Name              `json:"name"`
@@ -1946,6 +1950,7 @@ const (
 // Create-time parameters for an `Instance`
 type InstanceCreate struct {
 	// Anti-affinity groups to which this instance should be added.
+	// If omitted, the server defaults to [].
 	AntiAffinityGroups []NameOrID `json:"anti_affinity_groups,omitzero"`
 	// The auto-restart policy for this instance.
 	//
@@ -1960,6 +1965,7 @@ type InstanceCreate struct {
 	// However, in the future, the default policy may be configurable through other
 	// mechanisms, such as on a per-project basis. In that case, any configured
 	// default policy will be used if this is `null`.
+	// If omitted, the server defaults to null.
 	AutoRestartPolicy *InstanceAutoRestartPolicy `json:"auto_restart_policy,omitzero"`
 	// The disk the instance is configured to boot from.
 	//
@@ -1976,11 +1982,13 @@ type InstanceCreate struct {
 	// UEFI firmware and the guest operating system. Boot options can change as
 	// disks are attached and detached, which may result in an instance that only
 	// boots to the EFI shell until a boot disk is set.
+	// If omitted, the server defaults to null.
 	BootDisk *InstanceDiskAttachment `json:"boot_disk,omitzero"`
 	// The CPU platform to be used for this instance. If this is `null`, the
 	// instance requires no particular CPU platform; when it is started the
 	// instance will have the most general CPU platform supported by the sled it is
 	// initially placed on.
+	// If omitted, the server defaults to null.
 	CPUPlatform *InstanceCPUPlatform `json:"cpu_platform,omitzero"`
 	Description string               `json:"description"`
 	// A list of disks to be attached to the instance.
@@ -1991,17 +1999,20 @@ type InstanceCreate struct {
 	// The order of this list does not guarantee a boot order for the instance. Use
 	// the boot_disk attribute to specify a boot disk. When boot_disk is specified
 	// it will count against the disk attachment limit.
+	// If omitted, the server defaults to [].
 	Disks []InstanceDiskAttachment `json:"disks,omitzero"`
 	// Enable jumbo frames (8500 byte MTU) on the instance's primary network
 	// interface. Requires the fleet-wide jumbo-frames opt-in to be enabled by an
 	// operator; otherwise this field must be `false`. Changes only take effect on
 	// the next instance restart.
+	// If omitted, the server defaults to false.
 	EnableJumboFrames *bool `json:"enable_jumbo_frames,omitzero"`
 	// The external IP addresses provided to this instance.
 	//
 	// By default, all instances have outbound connectivity, but no inbound
 	// connectivity. These external addresses can be used to provide a fixed, known
 	// IP address for making inbound connections to the instance.
+	// If omitted, the server defaults to [].
 	ExternalIPs []ExternalIPCreate `json:"external_ips,omitzero"`
 	// The hostname to be assigned to the instance
 	Hostname Hostname `json:"hostname"`
@@ -2011,11 +2022,13 @@ type InstanceCreate struct {
 	//
 	// Groups can be specified by name, UUID, or IP address. Non-existent groups
 	// are created automatically.
+	// If omitted, the server defaults to [].
 	MulticastGroups []MulticastGroupJoinSpec `json:"multicast_groups,omitzero"`
 	Name            Name                     `json:"name"`
 	// The number of vCPUs to be allocated to the instance
 	Ncpus InstanceCPUCount `json:"ncpus"`
 	// The network interfaces to be created for this instance.
+	// If omitted, the server defaults to {"type":"default_dual_stack"}.
 	NetworkInterfaces *InstanceNetworkInterfaceAttachment `json:"network_interfaces,omitzero"`
 	// An allowlist of SSH public keys to be transferred to the instance via
 	// cloud-init during instance creation.
@@ -2040,10 +2053,12 @@ type InstanceCreate struct {
 	//
 	// If not provided, the timeout period will be set to zero, meaning instance
 	// stop will be immediate with no notification.
+	// If omitted, the server defaults to 0.
 	StopTimeoutSeconds *StopTimeoutSeconds `json:"stop_timeout_seconds,omitzero"`
 	// User data for instance initialization systems (such as cloud-init). Must be
 	// a Base64-encoded string, as specified in RFC 4648 § 4 (+ and / characters
 	// with padding). Maximum 32 KiB unencoded data.
+	// If omitted, the server defaults to "".
 	UserData []byte `json:"user_data,omitzero"`
 }
 
@@ -2054,9 +2069,11 @@ type InstanceCreate struct {
 type InstanceMulticastGroupJoin struct {
 	// IP version for pool selection when creating a group by name. Required if
 	// both IPv4 and IPv6 default multicast pools are linked.
+	// If omitted, the server defaults to null.
 	IPVersion *IPVersion `json:"ip_version,omitzero"`
 	// Source IPs for source-filtered multicast (SSM). Optional for ASM groups,
 	// required for SSM groups (232.0.0.0/8, ff3x::/32).
+	// If omitted, the server defaults to null.
 	SourceIPs []netip.Addr `json:"source_ips,omitzero"`
 }
 
@@ -2095,6 +2112,8 @@ type InstanceNetworkInterfaceCreate struct {
 	//
 	// If not provided, a default configuration will be used, which creates a
 	// dual-stack IPv4 / IPv6 interface.
+	// If omitted, the server defaults to
+	// {"type":"dual_stack","value":{"v4":{"ip":{"type":"auto"},"transit_ips":[]},"v6":{"ip":{"type":"auto"},"transit_ips":[]}}}.
 	IPConfig *PrivateIPStackCreate `json:"ip_config,omitzero"`
 	Name     Name                  `json:"name"`
 	// The VPC Subnet in which to create the interface.
@@ -2120,9 +2139,11 @@ type InstanceNetworkInterfaceUpdate struct {
 	// Note that this can only be used to select a new primary interface for an
 	// instance. Requests to change the primary interface into a secondary will
 	// return an error.
+	// If omitted, the server defaults to false.
 	Primary *bool `json:"primary,omitzero"`
 	// A set of additional networks that this interface may send and receive
 	// traffic on
+	// If omitted, the server defaults to [].
 	TransitIPs []netip.Prefix `json:"transit_ips,omitzero"`
 }
 
@@ -2222,6 +2243,7 @@ type InstanceUpdate struct {
 	//
 	// If not provided, the instance's multicast group membership will not be
 	// changed.
+	// If omitted, the server defaults to null.
 	MulticastGroups []MulticastGroupJoinSpec `json:"multicast_groups,omitzero"`
 	// The number of vCPUs to be allocated to the instance
 	Ncpus InstanceCPUCount `json:"ncpus"`
@@ -2361,14 +2383,17 @@ const (
 // SSM: IPv4 addresses in 232.0.0.0/8, IPv6 addresses with flag field = 3
 type IPPoolCreate struct {
 	// What this pool is assigned to (defaults to Silos).
+	// If omitted, the server defaults to "silos".
 	Assignment  *IPPoolAssignment `json:"assignment,omitzero"`
 	Description string            `json:"description"`
 	// The IP version of the pool.
 	//
 	// The default is IPv4.
+	// If omitted, the server defaults to "v4".
 	IPVersion *IPVersion `json:"ip_version,omitzero"`
 	Name      Name       `json:"name"`
 	// Type of IP pool (defaults to Unicast)
+	// If omitted, the server defaults to "unicast".
 	PoolType *IPPoolType `json:"pool_type,omitzero"`
 }
 
@@ -2710,9 +2735,11 @@ type MulticastGroupJoinSpec struct {
 	Group MulticastGroupIdentifier `json:"group"`
 	// IP version for pool selection when creating a group by name. Required if
 	// both IPv4 and IPv6 default multicast pools are linked.
+	// If omitted, the server defaults to null.
 	IPVersion *IPVersion `json:"ip_version,omitzero"`
 	// Source IPs for source-filtered multicast (SSM). Optional for ASM groups,
 	// required for SSM groups (232.0.0.0/8, ff3x::/32).
+	// If omitted, the server defaults to null.
 	SourceIPs []netip.Addr `json:"source_ips,omitzero"`
 }
 
@@ -2948,6 +2975,7 @@ type PrivateIPv4Config struct {
 	// The IP subnet.
 	Subnet netip.Prefix `json:"subnet"`
 	// Additional networks on which the interface can send / receive traffic.
+	// If omitted, the server defaults to [].
 	TransitIPs []netip.Prefix `json:"transit_ips,omitzero"`
 }
 
@@ -2965,6 +2993,7 @@ type PrivateIPv4StackCreate struct {
 	// The VPC-private address to assign to the interface.
 	IP IPv4Assignment `json:"ip"`
 	// Additional IP networks the interface can send / receive on.
+	// If omitted, the server defaults to [].
 	TransitIPs []netip.Prefix `json:"transit_ips,omitzero"`
 }
 
@@ -2992,6 +3021,7 @@ type PrivateIPv6StackCreate struct {
 	// The VPC-private address to assign to the interface.
 	IP IPv6Assignment `json:"ip"`
 	// Additional IP networks the interface can send / receive on.
+	// If omitted, the server defaults to [].
 	TransitIPs []netip.Prefix `json:"transit_ips,omitzero"`
 }
 
@@ -3015,6 +3045,7 @@ type ProbeCreate struct {
 	Description string `json:"description"`
 	Name        Name   `json:"name"`
 	// Pool to allocate from.
+	// If omitted, the server defaults to {"ip_version":null,"type":"auto"}.
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 	Sled         uuid.UUID     `json:"sled"`
 }
@@ -3293,6 +3324,8 @@ type RackMembershipAddSledsRequest struct {
 	//
 	// Overriding checks is dangerous and should only be done at the direction of
 	// Oxide support.
+	// If omitted, the server defaults to
+	// {"allow_unverified_sled_software":false,"allow_without_settled_target_release":false}.
 	OverridePrechecks *SledAddPrecheckOverrides `json:"override_prechecks,omitzero"`
 	SledIDs           []BaseboardID             `json:"sled_ids"`
 }
@@ -3484,6 +3517,7 @@ type SAMLIdentityProviderCreate struct {
 	IDPMetadataSource IDPMetadataSource `json:"idp_metadata_source"`
 	Name              Name              `json:"name"`
 	// Request signing key pair
+	// If omitted, the server defaults to null.
 	SigningKeypair *DerEncodedKeyPair `json:"signing_keypair,omitzero"`
 	// Service provider endpoint where the IdP should send log out requests
 	SloURL string `json:"slo_url"`
@@ -3602,6 +3636,7 @@ type SiloCreate struct {
 	//
 	// The default is that no Fleet roles are conferred by any Silo roles unless
 	// there's a corresponding entry in this map.
+	// If omitted, the server defaults to {}.
 	MappedFleetRoles map[string][]FleetRole `json:"mapped_fleet_roles,omitzero"`
 	Name             Name                   `json:"name"`
 	// Limits the amount of provisionable CPU, memory, and storage in the Silo. CPU
@@ -3800,6 +3835,7 @@ type SledAddPrecheckOverrides struct {
 	//
 	// This override is provided for working around bugs and only in emergency
 	// situations. It should not generally be used.
+	// If omitted, the server defaults to false.
 	AllowUnverifiedSledSoftware *bool `json:"allow_unverified_sled_software,omitzero"`
 	// Add the requested sleds even if the system has not settled on its current
 	// target release
@@ -3812,6 +3848,7 @@ type SledAddPrecheckOverrides struct {
 	//
 	// This override is provided for working around bugs and only in emergency
 	// situations. It should not generally be used.
+	// If omitted, the server defaults to false.
 	AllowWithoutSettledTargetRelease *bool `json:"allow_without_settled_target_release,omitzero"`
 }
 
@@ -3853,6 +3890,7 @@ type SledExpungeLimitOverrides struct {
 	// overload the control plane, requiring Oxide support over the technician port
 	// to restore service. This override is provided for working around problems at
 	// the direction of Oxide support. It should not generally be used.
+	// If omitted, the server defaults to 50.
 	MaxCrucibleResources *uint32 `json:"max_crucible_resources,omitzero"`
 }
 
@@ -3862,6 +3900,7 @@ type SledExpungeParams struct {
 	//
 	// Overriding limits is dangerous and should only be done at the direction of
 	// Oxide support.
+	// If omitted, the server defaults to {"max_crucible_resources":50}.
 	OverrideLimits *SledExpungeLimitOverrides `json:"override_limits,omitzero"`
 	// Serial number of the sled to expunge
 	//
@@ -4409,16 +4448,20 @@ type SwitchPortSettingsCreate struct {
 	// Address configurations.
 	Addresses []AddressConfig `json:"addresses"`
 	// BGP peer configurations.
+	// If omitted, the server defaults to [].
 	BGPPeers    []BGPPeerConfig `json:"bgp_peers,omitzero"`
 	Description string          `json:"description"`
-	Groups      []NameOrID      `json:"groups,omitzero"`
+	// If omitted, the server defaults to [].
+	Groups []NameOrID `json:"groups,omitzero"`
 	// Interface configurations.
+	// If omitted, the server defaults to [].
 	Interfaces []SwitchInterfaceConfigCreate `json:"interfaces,omitzero"`
 	// Link configurations.
 	Links      []LinkConfigCreate     `json:"links"`
 	Name       Name                   `json:"name"`
 	PortConfig SwitchPortConfigCreate `json:"port_config"`
 	// Route configurations.
+	// If omitted, the server defaults to [].
 	Routes []RouteConfig `json:"routes,omitzero"`
 }
 
@@ -4477,6 +4520,7 @@ type SystemNetworkingSettings struct {
 // Parameters for updating the fleet-wide networking settings.
 type SystemNetworkingSettingsUpdate struct {
 	// Toggle the fleet-wide external jumbo-frames opt-in.
+	// If omitted, the server defaults to false.
 	ExternalJumboFramesOptInEnabled *bool `json:"external_jumbo_frames_opt_in_enabled,omitzero"`
 }
 
@@ -4955,6 +4999,7 @@ type VPCFirewallRuleUpdate struct {
 
 // Updated list of firewall rules. Will replace all existing rules.
 type VPCFirewallRuleUpdateParams struct {
+	// If omitted, the server defaults to [].
 	Rules []VPCFirewallRuleUpdate `json:"rules,omitzero"`
 }
 
@@ -5077,6 +5122,7 @@ type WebhookCreate struct {
 	//
 	// If this list is empty or is not included in the request body, the webhook
 	// will not be subscribed to any events.
+	// If omitted, the server defaults to [].
 	Subscriptions []AlertSubscription `json:"subscriptions,omitzero"`
 }
 

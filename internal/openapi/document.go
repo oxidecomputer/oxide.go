@@ -163,6 +163,9 @@ type Schema struct {
 	MaxLength            *int               `json:"maxLength"`
 	Minimum              *float64           `json:"minimum"`
 	Maximum              *float64           `json:"maximum"`
+	MinItems             *int               `json:"minItems"`
+	MaxItems             *int               `json:"maxItems"`
+	UniqueItems          bool               `json:"uniqueItems"`
 }
 
 // AdditionalProps handles JSON Schema's polymorphic additionalProperties

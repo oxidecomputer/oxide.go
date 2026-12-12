@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -29,10 +30,38 @@ type IPPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [IPPoolListParams].
+func (v IPPoolListParams) Validate() error {
+	if v.IPVersion != nil {
+		if err := v.IPVersion.Validate(); err != nil {
+			return fmt.Errorf("IPVersion: %w", err)
+		}
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.PoolType != nil {
+		if err := v.PoolType.Validate(); err != nil {
+			return fmt.Errorf("PoolType: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists IP pools.
 //
 // To iterate over all items, use [IPPoolsService.ListAll].
 func (s *IPPoolsService) List(ctx context.Context, params IPPoolListParams) (*Page[types.SiloIPPool], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.IPVersion != nil {
 		query.Set("ip_version", string(*params.IPVersion))
@@ -51,9 +80,10 @@ func (s *IPPoolsService) List(ctx context.Context, params IPPoolListParams) (*Pa
 	}
 	var out Page[types.SiloIPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/ip-pools",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/ip-pools",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -70,15 +100,30 @@ func (s *IPPoolsService) ListAll(ctx context.Context, params IPPoolListParams) i
 	})
 }
 
+// IPPoolViewParams holds the parameters for [IPPoolsService.View].
+type IPPoolViewParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [IPPoolViewParams].
+func (v IPPoolViewParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	return nil
+}
+
 // View fetches IP pool.
-func (s *IPPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.SiloIPPool, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *IPPoolsService) View(ctx context.Context, params IPPoolViewParams) (*types.SiloIPPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SiloIPPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/ip-pools/" + url.PathEscape(string(pool)),
+		method:      http.MethodGet,
+		path:        "/v1/ip-pools/" + url.PathEscape(string(params.Pool)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

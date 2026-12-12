@@ -3,6 +3,7 @@ package codegen
 import (
 	"bytes"
 	"fmt"
+	"strings"
 
 	"github.com/oxidecomputer/oxide.go/internal/ir"
 )
@@ -48,20 +49,27 @@ func (g *generator) emitTypes() (GeneratedFile, error) {
 
 		case ir.TypeDefStruct:
 			writeDoc(&buf, "", td.Description)
-			if len(td.Fields) == 0 {
-				fmt.Fprintf(&buf, "type %s struct{}\n\n", td.GoName)
-				continue
-			}
-			fmt.Fprintf(&buf, "type %s struct {\n", td.GoName)
-			for _, f := range td.Fields {
-				writeDoc(&buf, "\t", f.Description)
-				fmt.Fprintf(&buf, "\t%s %s %s\n", f.GoName, g.fieldGoType(f, imps), g.jsonTag(f))
-			}
-			buf.WriteString("}\n\n")
+			g.emitStruct(&buf, td.GoName, td.Fields, imps)
+			buf.WriteByte('\n')
 		}
 	}
 
 	return g.formatTypesFile("types_gen.go", imps, buf.Bytes())
+}
+
+func (g *generator) emitStruct(buf *bytes.Buffer, name string, fields []*ir.Field, imps *importSet) {
+	fmt.Fprintf(buf, "type %s struct {", name)
+	if len(fields) > 0 {
+		buf.WriteByte('\n')
+	}
+	for _, f := range fields {
+		writeDoc(buf, "\t", f.Description)
+		if f.OmitZero && f.DefaultJSON != "" && !strings.Contains(f.Description, f.DefaultJSON+" by default") {
+			writeDoc(buf, "\t", "If omitted, the server defaults to "+f.DefaultJSON+".")
+		}
+		fmt.Fprintf(buf, "\t%s %s %s\n", f.GoName, g.fieldGoType(f, imps), g.jsonTag(f))
+	}
+	buf.WriteString("}\n")
 }
 
 // needsTypeAlias reports whether a scalar base type carries stdlib marshaling

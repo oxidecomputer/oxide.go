@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -63,6 +64,7 @@ func (b *builder) buildTypeDef(name string, s *openapi.Schema) (*TypeDef, error)
 			return nil, err
 		}
 		td.BaseType = base
+		td.BaseType.Constraints.Enum = nil // Use the generated constants instead.
 		vals, err := parseEnumValues(s.Enum, s.Type == "integer", "")
 		if err != nil {
 			return nil, err
@@ -195,8 +197,15 @@ func (b *builder) buildField(jsonName string, prop *openapi.Schema, required boo
 	if err != nil {
 		return nil, err
 	}
+	def := prop.Default.Clone()
+	if len(def) > 0 {
+		if err := def.Compact(); err != nil {
+			return nil, fmt.Errorf("default: %w", err)
+		}
+	}
 	return &Field{
 		JSONName:    jsonName,
+		DefaultJSON: string(def),
 		Description: prop.Description,
 		Type:        tr,
 		Required:    required,
@@ -229,6 +238,7 @@ func (b *builder) buildTypeRef(s *openapi.Schema) (TypeRef, error) {
 			return TypeRef{}, fmt.Errorf("array items: %w", err)
 		}
 		return TypeRef{
+			Constraints:  Constraints{MinItems: s.MinItems, MaxItems: s.MaxItems, UniqueItems: s.UniqueItems},
 			Kind:         TypeRefArray,
 			Elem:         &elem,
 			ElemNullable: s.Items.Nullable,
@@ -251,6 +261,35 @@ func (b *builder) buildTypeRef(s *openapi.Schema) (TypeRef, error) {
 		primitive := primitiveFromSchema(s)
 		if primitive.Kind == "" {
 			return TypeRef{}, fmt.Errorf("unsupported schema type %q", s.Type)
+		}
+		c := &primitive.Constraints
+		c.Minimum, c.Maximum = s.Minimum, s.Maximum
+		c.MinLength, c.MaxLength = s.MinLength, s.MaxLength
+		c.URI = s.Format == "uri"
+		if len(s.Enum) > 0 {
+			values, err := parseEnumValues(s.Enum, s.Type == "integer", "")
+			if err != nil {
+				return TypeRef{}, err
+			}
+			for _, v := range values {
+				c.Enum = append(c.Enum, v.RawValue)
+			}
+		}
+		// Nexus uses two lookarounds that Go's regexp engine doesn't support.
+		// Rewrite the hostname label and split the name's UUID exclusion.
+		c.Pattern = strings.ReplaceAll(s.Pattern, `[a-zA-Z0-9]+[a-zA-Z0-9\-]*(?<!-)`, `[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?`)
+		if rest, ok := strings.CutPrefix(c.Pattern, "^(?!"); ok {
+			if exclude, positive, ok := strings.Cut(rest, "$)^"); ok {
+				c.ExcludePattern = "^" + exclude + "$"
+				c.Pattern = "^" + positive
+			}
+		}
+		for _, p := range []string{c.Pattern, c.ExcludePattern} {
+			if p != "" {
+				if _, err := regexp.Compile(p); err != nil {
+					return TypeRef{}, fmt.Errorf("unsupported pattern: %w", err)
+				}
+			}
 		}
 		return primitive, nil
 	}

@@ -81,10 +81,7 @@ func TestPathParts(t *testing.T) {
 		t.Fatal(err)
 	}
 	op := spec.Operations[0]
-	if len(op.PathParams) != 2 || op.PathParams[0].RawName != "z" || op.PathParams[1].RawName != "a" {
-		t.Fatalf("expected arguments z, a in URL order, got %+v", op.PathParams)
-	}
-	if len(op.PathParts) != 6 || op.PathParts[1].Param != op.PathParams[0] || op.PathParts[5].Param != op.PathParams[0] {
+	if len(op.Params) != 2 || len(op.PathParts) != 6 || op.PathParts[1].Param != op.Params[1] || op.PathParts[5].Param != op.Params[1] {
 		t.Fatal("repeated placeholders must reference the same argument")
 	}
 }

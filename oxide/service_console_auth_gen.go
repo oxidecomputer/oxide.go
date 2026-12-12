@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -22,6 +23,11 @@ type DeviceAccessTokenParams struct {
 	Body types.DeviceAccessTokenRequest
 }
 
+// Validate checks the OpenAPI request constraints for [DeviceAccessTokenParams].
+func (v DeviceAccessTokenParams) Validate() error {
+	return nil
+}
+
 // DeviceAccessToken requests a device access token.
 //
 // This endpoint should be polled by the client until the user code is verified
@@ -29,6 +35,9 @@ type DeviceAccessTokenParams struct {
 //
 // The caller must close the response body.
 func (s *ConsoleAuthService) DeviceAccessToken(ctx context.Context, params DeviceAccessTokenParams) (*RawResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	formValues := make(url.Values)
 	formValues.Set("client_id", params.Body.ClientID.String())
 	formValues.Set("device_code", params.Body.DeviceCode)
@@ -46,6 +55,11 @@ type DeviceAuthConfirmParams struct {
 	Body types.DeviceAuthVerify
 }
 
+// Validate checks the OpenAPI request constraints for [DeviceAuthConfirmParams].
+func (v DeviceAuthConfirmParams) Validate() error {
+	return nil
+}
+
 // DeviceAuthConfirm confirms an OAuth 2.0 Device Authorization Grant.
 //
 // This endpoint is designed to be accessed by the user agent (browser), not the
@@ -60,10 +74,14 @@ type DeviceAuthConfirmParams struct {
 // the longest allowed lifetime, omit the TTL and authenticate with a web
 // console session.
 func (s *ConsoleAuthService) DeviceAuthConfirm(ctx context.Context, params DeviceAuthConfirmParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/device/confirm",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/device/confirm",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
@@ -71,6 +89,14 @@ func (s *ConsoleAuthService) DeviceAuthConfirm(ctx context.Context, params Devic
 // [ConsoleAuthService.DeviceAuthRequest].
 type DeviceAuthRequestParams struct {
 	Body types.DeviceAuthRequest
+}
+
+// Validate checks the OpenAPI request constraints for [DeviceAuthRequestParams].
+func (v DeviceAuthRequestParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // DeviceAuthRequest starts an OAuth 2.0 Device Authorization Grant.
@@ -81,6 +107,9 @@ type DeviceAuthRequestParams struct {
 //
 // The caller must close the response body.
 func (s *ConsoleAuthService) DeviceAuthRequest(ctx context.Context, params DeviceAuthRequestParams) (*RawResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	formValues := make(url.Values)
 	formValues.Set("client_id", params.Body.ClientID.String())
 	if params.Body.TTLSeconds != nil {
@@ -96,7 +125,8 @@ func (s *ConsoleAuthService) DeviceAuthRequest(ctx context.Context, params Devic
 // Logout logs user out of web console by deleting session on client and server.
 func (s *ConsoleAuthService) Logout(ctx context.Context) error {
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/logout",
+		method:      http.MethodPost,
+		path:        "/v1/logout",
+		statusCodes: []int{204},
 	})
 }

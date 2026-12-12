@@ -2,7 +2,6 @@ package transform
 
 import (
 	"fmt"
-	"go/token"
 	"maps"
 	"slices"
 	"strings"
@@ -87,9 +86,7 @@ func buildServices(spec *ir.Spec, cfg *config.Config, namer *Namer) error {
 		for _, p := range op.Params {
 			p.GoName = namer.Exported(p.RawName)
 		}
-		assignPathArgNames(op.PathParams, namer, cfg)
-
-		op.HasParams = len(op.Params) > len(op.PathParams) || (op.Body.Kind != "" && op.Body.Kind != ir.BodyNone)
+		op.HasParams = len(op.Params) > 0 || (op.Body.Kind != "" && op.Body.Kind != ir.BodyNone)
 
 		svc.Operations = append(svc.Operations, op)
 	}
@@ -137,7 +134,7 @@ func validateServiceMethods(svc *ir.Service) error {
 				svc.GoTypeName, op.GoMethodName, prev, op.OperationID)
 		}
 		seen[op.GoMethodName] = op.OperationID
-		if op.Paginated {
+		if op.PageToken != nil {
 			allName := op.GoMethodName + "All"
 			if prev, dup := seen[allName]; dup {
 				return fmt.Errorf("service %q: iterator method collision %q between %q and %q",
@@ -164,50 +161,4 @@ func validateServiceMethods(svc *ir.Service) error {
 
 func sanitizeFileSegment(s string) string {
 	return strings.ReplaceAll(strings.ToLower(s), "-", "_")
-}
-
-// assignPathArgNames populates safe Go parameter identifiers for positional
-// path arguments, avoiding Go keywords, generated local variables, and imported
-// package names.
-func assignPathArgNames(params []*ir.Param, namer *Namer, cfg *config.Config) {
-	used := map[string]bool{
-		"s":          true,
-		"ctx":        true,
-		"params":     true,
-		"dial":       true,
-		"errors":     true,
-		"string":     true,
-		"query":      true,
-		"headers":    true,
-		"formValues": true,
-		"out":        true,
-		"req":        true,
-		"err":        true,
-		"zero":       true,
-		"p":          true,
-		"pageToken":  true,
-		"context":    true,
-		"http":       true,
-		"url":        true,
-		"strconv":    true,
-		"time":       true,
-		"fmt":        true,
-		"io":         true,
-		"iter":       true,
-		"uuid":       true,
-		"netip":      true,
-		"jsontext":   true,
-	}
-	used[cfg.TypesPackage] = true
-	for _, p := range params {
-		name := namer.Unexported(p.GoName)
-		if token.IsKeyword(name) || used[name] {
-			name += "Param"
-		}
-		for used[name] {
-			name += "Param"
-		}
-		used[name] = true
-		p.ArgName = name
-	}
 }

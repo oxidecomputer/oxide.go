@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -25,20 +26,37 @@ type ImageCreateParams struct {
 	Body    types.ImageCreate
 }
 
+// Validate checks the OpenAPI request constraints for [ImageCreateParams].
+func (v ImageCreateParams) Validate() error {
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Create creates image.
 //
 // Create a new image in a project.
 func (s *ImagesService) Create(ctx context.Context, params ImageCreateParams) (*types.Image, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	var out types.Image
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/images",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/images",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -47,8 +65,23 @@ func (s *ImagesService) Create(ctx context.Context, params ImageCreateParams) (*
 
 // ImageDeleteParams holds the parameters for [ImagesService.Delete].
 type ImageDeleteParams struct {
+	// Required. Name or ID of the image
+	Image types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [ImageDeleteParams].
+func (v ImageDeleteParams) Validate() error {
+	if err := v.Image.Validate(); err != nil {
+		return fmt.Errorf("Image: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
 }
 
 // Delete deletes image.
@@ -56,41 +89,56 @@ type ImageDeleteParams struct {
 // Permanently delete an image from a project. This operation cannot be undone.
 // Any instances in the project using the image will continue to run, however
 // new instances can not be created with this image.
-func (s *ImagesService) Delete(ctx context.Context, image types.NameOrID, params ImageDeleteParams) error {
-	if image == "" {
-		return errors.New("oxide: image is required")
+func (s *ImagesService) Delete(ctx context.Context, params ImageDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/images/" + url.PathEscape(string(image)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/images/" + url.PathEscape(string(params.Image)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // ImageDemoteParams holds the parameters for [ImagesService.Demote].
 type ImageDemoteParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the image
+	Image types.NameOrID
+	// Required. Name or ID of the project
 	Project types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [ImageDemoteParams].
+func (v ImageDemoteParams) Validate() error {
+	if err := v.Image.Validate(); err != nil {
+		return fmt.Errorf("Image: %w", err)
+	}
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	return nil
 }
 
 // Demote demotes silo image.
 //
 // Demote silo image to be visible only to a specified project
-func (s *ImagesService) Demote(ctx context.Context, image types.NameOrID, params ImageDemoteParams) (*types.Image, error) {
-	if image == "" {
-		return nil, errors.New("oxide: image is required")
+func (s *ImagesService) Demote(ctx context.Context, params ImageDemoteParams) (*types.Image, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.Image
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/images/" + url.PathEscape(string(image)) + "/demote",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/images/" + url.PathEscape(string(params.Image)) + "/demote",
+		statusCodes: []int{202},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -108,6 +156,26 @@ type ImageListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [ImageListParams].
+func (v ImageListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists images.
 //
 // List images which are global or scoped to the specified project. The images
@@ -116,6 +184,9 @@ type ImageListParams struct {
 //
 // To iterate over all items, use [ImagesService.ListAll].
 func (s *ImagesService) List(ctx context.Context, params ImageListParams) (*Page[types.Image], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -131,9 +202,10 @@ func (s *ImagesService) List(ctx context.Context, params ImageListParams) (*Page
 	}
 	var out Page[types.Image]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/images",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/images",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -152,16 +224,31 @@ func (s *ImagesService) ListAll(ctx context.Context, params ImageListParams) ite
 
 // ImagePromoteParams holds the parameters for [ImagesService.Promote].
 type ImagePromoteParams struct {
+	// Required. Name or ID of the image
+	Image types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [ImagePromoteParams].
+func (v ImagePromoteParams) Validate() error {
+	if err := v.Image.Validate(); err != nil {
+		return fmt.Errorf("Image: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
 }
 
 // Promote promotes project image.
 //
 // Promote project image to be visible to all projects in the silo
-func (s *ImagesService) Promote(ctx context.Context, image types.NameOrID, params ImagePromoteParams) (*types.Image, error) {
-	if image == "" {
-		return nil, errors.New("oxide: image is required")
+func (s *ImagesService) Promote(ctx context.Context, params ImagePromoteParams) (*types.Image, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -169,9 +256,10 @@ func (s *ImagesService) Promote(ctx context.Context, image types.NameOrID, param
 	}
 	var out types.Image
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/images/" + url.PathEscape(string(image)) + "/promote",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/images/" + url.PathEscape(string(params.Image)) + "/promote",
+		statusCodes: []int{202},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -180,16 +268,31 @@ func (s *ImagesService) Promote(ctx context.Context, image types.NameOrID, param
 
 // ImageViewParams holds the parameters for [ImagesService.View].
 type ImageViewParams struct {
+	// Required. Name or ID of the image
+	Image types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [ImageViewParams].
+func (v ImageViewParams) Validate() error {
+	if err := v.Image.Validate(); err != nil {
+		return fmt.Errorf("Image: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
 }
 
 // View fetches image.
 //
 // Fetch the details for a specific image in a project.
-func (s *ImagesService) View(ctx context.Context, image types.NameOrID, params ImageViewParams) (*types.Image, error) {
-	if image == "" {
-		return nil, errors.New("oxide: image is required")
+func (s *ImagesService) View(ctx context.Context, params ImageViewParams) (*types.Image, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -197,9 +300,10 @@ func (s *ImagesService) View(ctx context.Context, image types.NameOrID, params I
 	}
 	var out types.Image
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/images/" + url.PathEscape(string(image)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/images/" + url.PathEscape(string(params.Image)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

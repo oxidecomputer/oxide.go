@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/oxidecomputer/oxide.go/oxide/types"
@@ -19,13 +20,25 @@ type SystemPolicyUpdateParams struct {
 	Body types.FleetRolePolicy
 }
 
+// Validate checks the OpenAPI request constraints for [SystemPolicyUpdateParams].
+func (v SystemPolicyUpdateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Update updates top-level IAM policy.
 func (s *PolicyService) Update(ctx context.Context, params SystemPolicyUpdateParams) (*types.FleetRolePolicy, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.FleetRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/policy",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/policy",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -36,8 +49,9 @@ func (s *PolicyService) Update(ctx context.Context, params SystemPolicyUpdatePar
 func (s *PolicyService) View(ctx context.Context) (*types.FleetRolePolicy, error) {
 	var out types.FleetRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/policy",
+		method:      http.MethodGet,
+		path:        "/v1/system/policy",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -23,21 +24,36 @@ type ExperimentalService struct {
 // AffinityGroupCreateParams holds the parameters for
 // [ExperimentalService.AffinityGroupCreate].
 type AffinityGroupCreateParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the project
 	Project types.NameOrID
 	Body    types.AffinityGroupCreate
 }
 
+// Validate checks the OpenAPI request constraints for [AffinityGroupCreateParams].
+func (v AffinityGroupCreateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // AffinityGroupCreate creates affinity group.
 func (s *ExperimentalService) AffinityGroupCreate(ctx context.Context, params AffinityGroupCreateParams) (*types.AffinityGroup, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.AffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/affinity-groups",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/affinity-groups",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -47,23 +63,39 @@ func (s *ExperimentalService) AffinityGroupCreate(ctx context.Context, params Af
 // AffinityGroupDeleteParams holds the parameters for
 // [ExperimentalService.AffinityGroupDelete].
 type AffinityGroupDeleteParams struct {
+	// Required. Name or ID of the affinity group
+	AffinityGroup types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [AffinityGroupDeleteParams].
+func (v AffinityGroupDeleteParams) Validate() error {
+	if err := v.AffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AffinityGroup: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // AffinityGroupDelete deletes affinity group.
-func (s *ExperimentalService) AffinityGroupDelete(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupDeleteParams) error {
-	if affinityGroup == "" {
-		return errors.New("oxide: affinity_group is required")
+func (s *ExperimentalService) AffinityGroupDelete(ctx context.Context, params AffinityGroupDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -79,10 +111,33 @@ type AffinityGroupListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [AffinityGroupListParams].
+func (v AffinityGroupListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // AffinityGroupList lists affinity groups.
 //
 // To iterate over all items, use [ExperimentalService.AffinityGroupListAll].
 func (s *ExperimentalService) AffinityGroupList(ctx context.Context, params AffinityGroupListParams) (*Page[types.AffinityGroup], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -98,9 +153,10 @@ func (s *ExperimentalService) AffinityGroupList(ctx context.Context, params Affi
 	}
 	var out Page[types.AffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/affinity-groups",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/affinity-groups",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -121,17 +177,34 @@ func (s *ExperimentalService) AffinityGroupListAll(ctx context.Context, params A
 // AffinityGroupMemberInstanceAddParams holds the parameters for
 // [ExperimentalService.AffinityGroupMemberInstanceAdd].
 type AffinityGroupMemberInstanceAddParams struct {
+	// Required.
+	AffinityGroup types.NameOrID
+	// Required.
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AffinityGroupMemberInstanceAdd adds member to affinity group.
-func (s *ExperimentalService) AffinityGroupMemberInstanceAdd(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceAddParams) (*types.AffinityGroupMember, error) {
-	if affinityGroup == "" {
-		return nil, errors.New("oxide: affinity_group is required")
+// Validate checks the OpenAPI request constraints for [AffinityGroupMemberInstanceAddParams].
+func (v AffinityGroupMemberInstanceAddParams) Validate() error {
+	if err := v.AffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AffinityGroup: %w", err)
 	}
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
+// AffinityGroupMemberInstanceAdd adds member to affinity group.
+func (s *ExperimentalService) AffinityGroupMemberInstanceAdd(ctx context.Context, params AffinityGroupMemberInstanceAddParams) (*types.AffinityGroupMember, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -139,9 +212,10 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceAdd(ctx context.Context
 	}
 	var out types.AffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{201},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -151,43 +225,78 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceAdd(ctx context.Context
 // AffinityGroupMemberInstanceDeleteParams holds the parameters for
 // [ExperimentalService.AffinityGroupMemberInstanceDelete].
 type AffinityGroupMemberInstanceDeleteParams struct {
+	// Required.
+	AffinityGroup types.NameOrID
+	// Required.
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AffinityGroupMemberInstanceDelete removes member from affinity group.
-func (s *ExperimentalService) AffinityGroupMemberInstanceDelete(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceDeleteParams) error {
-	if affinityGroup == "" {
-		return errors.New("oxide: affinity_group is required")
+// Validate checks the OpenAPI request constraints for [AffinityGroupMemberInstanceDeleteParams].
+func (v AffinityGroupMemberInstanceDeleteParams) Validate() error {
+	if err := v.AffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AffinityGroup: %w", err)
 	}
-	if instance == "" {
-		return errors.New("oxide: instance is required")
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
+// AffinityGroupMemberInstanceDelete removes member from affinity group.
+func (s *ExperimentalService) AffinityGroupMemberInstanceDelete(ctx context.Context, params AffinityGroupMemberInstanceDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // AffinityGroupMemberInstanceViewParams holds the parameters for
 // [ExperimentalService.AffinityGroupMemberInstanceView].
 type AffinityGroupMemberInstanceViewParams struct {
+	// Required.
+	AffinityGroup types.NameOrID
+	// Required.
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
-// AffinityGroupMemberInstanceView fetches affinity group member.
-func (s *ExperimentalService) AffinityGroupMemberInstanceView(ctx context.Context, affinityGroup types.NameOrID, instance types.NameOrID, params AffinityGroupMemberInstanceViewParams) (*types.AffinityGroupMember, error) {
-	if affinityGroup == "" {
-		return nil, errors.New("oxide: affinity_group is required")
+// Validate checks the OpenAPI request constraints for [AffinityGroupMemberInstanceViewParams].
+func (v AffinityGroupMemberInstanceViewParams) Validate() error {
+	if err := v.AffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AffinityGroup: %w", err)
 	}
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
+// AffinityGroupMemberInstanceView fetches affinity group member.
+func (s *ExperimentalService) AffinityGroupMemberInstanceView(ctx context.Context, params AffinityGroupMemberInstanceViewParams) (*types.AffinityGroupMember, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -195,9 +304,10 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceView(ctx context.Contex
 	}
 	var out types.AffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)) + "/members/instance/" + url.PathEscape(string(instance)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -207,6 +317,8 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceView(ctx context.Contex
 // AffinityGroupMemberListParams holds the parameters for
 // [ExperimentalService.AffinityGroupMemberList].
 type AffinityGroupMemberListParams struct {
+	// Required. Name or ID of the affinity group
+	AffinityGroup types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -216,13 +328,36 @@ type AffinityGroupMemberListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [AffinityGroupMemberListParams].
+func (v AffinityGroupMemberListParams) Validate() error {
+	if err := v.AffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AffinityGroup: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // AffinityGroupMemberList lists affinity group members.
 //
 // To iterate over all items, use
 // [ExperimentalService.AffinityGroupMemberListAll].
-func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupMemberListParams) (*Page[types.AffinityGroupMember], error) {
-	if affinityGroup == "" {
-		return nil, errors.New("oxide: affinity_group is required")
+func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, params AffinityGroupMemberListParams) (*Page[types.AffinityGroupMember], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -239,9 +374,10 @@ func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, affin
 	}
 	var out Page[types.AffinityGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)) + "/members",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)) + "/members",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -251,26 +387,44 @@ func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, affin
 // AffinityGroupMemberListAll iterates over the items returned by
 // [ExperimentalService.AffinityGroupMemberList], starting at params.PageToken.
 // It stops after yielding the first error.
-func (s *ExperimentalService) AffinityGroupMemberListAll(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupMemberListParams) iter.Seq2[types.AffinityGroupMember, error] {
+func (s *ExperimentalService) AffinityGroupMemberListAll(ctx context.Context, params AffinityGroupMemberListParams) iter.Seq2[types.AffinityGroupMember, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroupMember], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.AffinityGroupMemberList(ctx, affinityGroup, p)
+		return s.AffinityGroupMemberList(ctx, p)
 	})
 }
 
 // AffinityGroupUpdateParams holds the parameters for
 // [ExperimentalService.AffinityGroupUpdate].
 type AffinityGroupUpdateParams struct {
+	// Required. Name or ID of the affinity group
+	AffinityGroup types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.AffinityGroupUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [AffinityGroupUpdateParams].
+func (v AffinityGroupUpdateParams) Validate() error {
+	if err := v.AffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AffinityGroup: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // AffinityGroupUpdate updates affinity group.
-func (s *ExperimentalService) AffinityGroupUpdate(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupUpdateParams) (*types.AffinityGroup, error) {
-	if affinityGroup == "" {
-		return nil, errors.New("oxide: affinity_group is required")
+func (s *ExperimentalService) AffinityGroupUpdate(ctx context.Context, params AffinityGroupUpdateParams) (*types.AffinityGroup, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -278,10 +432,11 @@ func (s *ExperimentalService) AffinityGroupUpdate(ctx context.Context, affinityG
 	}
 	var out types.AffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)),
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)),
+		statusCodes: []int{200},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -291,14 +446,29 @@ func (s *ExperimentalService) AffinityGroupUpdate(ctx context.Context, affinityG
 // AffinityGroupViewParams holds the parameters for
 // [ExperimentalService.AffinityGroupView].
 type AffinityGroupViewParams struct {
+	// Required. Name or ID of the affinity group
+	AffinityGroup types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [AffinityGroupViewParams].
+func (v AffinityGroupViewParams) Validate() error {
+	if err := v.AffinityGroup.Validate(); err != nil {
+		return fmt.Errorf("AffinityGroup: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // AffinityGroupView fetches affinity group.
-func (s *ExperimentalService) AffinityGroupView(ctx context.Context, affinityGroup types.NameOrID, params AffinityGroupViewParams) (*types.AffinityGroup, error) {
-	if affinityGroup == "" {
-		return nil, errors.New("oxide: affinity_group is required")
+func (s *ExperimentalService) AffinityGroupView(ctx context.Context, params AffinityGroupViewParams) (*types.AffinityGroup, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -306,9 +476,10 @@ func (s *ExperimentalService) AffinityGroupView(ctx context.Context, affinityGro
 	}
 	var out types.AffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/affinity-groups/" + url.PathEscape(string(affinityGroup)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -333,8 +504,9 @@ func (s *ExperimentalService) AffinityGroupView(ctx context.Context, affinityGro
 func (s *ExperimentalService) ExpungePrecheckView(ctx context.Context) (*types.ExpungePrecheck, error) {
 	var out types.ExpungePrecheck
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/expunge-precheck",
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/expunge-precheck",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -344,6 +516,8 @@ func (s *ExperimentalService) ExpungePrecheckView(ctx context.Context) (*types.E
 // InstanceAffinityGroupListParams holds the parameters for
 // [ExperimentalService.InstanceAffinityGroupList].
 type InstanceAffinityGroupListParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -353,13 +527,36 @@ type InstanceAffinityGroupListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceAffinityGroupListParams].
+func (v InstanceAffinityGroupListParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // InstanceAffinityGroupList lists affinity groups containing instance.
 //
 // To iterate over all items, use
 // [ExperimentalService.InstanceAffinityGroupListAll].
-func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, instance types.NameOrID, params InstanceAffinityGroupListParams) (*Page[types.AffinityGroup], error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, params InstanceAffinityGroupListParams) (*Page[types.AffinityGroup], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -376,9 +573,10 @@ func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, ins
 	}
 	var out Page[types.AffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/affinity-groups",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/affinity-groups",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -388,20 +586,43 @@ func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, ins
 // InstanceAffinityGroupListAll iterates over the items returned by
 // [ExperimentalService.InstanceAffinityGroupList], starting at
 // params.PageToken. It stops after yielding the first error.
-func (s *ExperimentalService) InstanceAffinityGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceAffinityGroupListParams) iter.Seq2[types.AffinityGroup, error] {
+func (s *ExperimentalService) InstanceAffinityGroupListAll(ctx context.Context, params InstanceAffinityGroupListParams) iter.Seq2[types.AffinityGroup, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AffinityGroup], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.InstanceAffinityGroupList(ctx, instance, p)
+		return s.InstanceAffinityGroupList(ctx, p)
 	})
 }
 
 // InstanceMulticastGroupJoinParams holds the parameters for
 // [ExperimentalService.InstanceMulticastGroupJoin].
 type InstanceMulticastGroupJoinParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
+	// Required. Name, ID, or IP address of the multicast group
+	MulticastGroup types.MulticastGroupIdentifier
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.InstanceMulticastGroupJoin
+}
+
+// Validate checks the OpenAPI request constraints for [InstanceMulticastGroupJoinParams].
+func (v InstanceMulticastGroupJoinParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.MulticastGroup == "" {
+		return errors.New("MulticastGroup is required")
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // InstanceMulticastGroupJoin joins multicast group by name, IP address, or
@@ -415,12 +636,9 @@ type InstanceMulticastGroupJoinParams struct {
 // Source IPs are optional for ASM addresses but required for SSM addresses
 // (232.0.0.0/8 for IPv4, ff3x::/32 for IPv6). Duplicate IPs in the request are
 // automatically deduplicated, with a maximum of 64 source IPs allowed.
-func (s *ExperimentalService) InstanceMulticastGroupJoin(ctx context.Context, instance types.NameOrID, multicastGroup types.MulticastGroupIdentifier, params InstanceMulticastGroupJoinParams) (*types.MulticastGroupMember, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
-	}
-	if multicastGroup == "" {
-		return nil, errors.New("oxide: multicast_group is required")
+func (s *ExperimentalService) InstanceMulticastGroupJoin(ctx context.Context, params InstanceMulticastGroupJoinParams) (*types.MulticastGroupMember, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -428,10 +646,11 @@ func (s *ExperimentalService) InstanceMulticastGroupJoin(ctx context.Context, in
 	}
 	var out types.MulticastGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/instances/" + url.PathEscape(string(instance)) + "/multicast-groups/" + url.PathEscape(string(multicastGroup)),
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/multicast-groups/" + url.PathEscape(string(params.MulticastGroup)),
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -441,33 +660,53 @@ func (s *ExperimentalService) InstanceMulticastGroupJoin(ctx context.Context, in
 // InstanceMulticastGroupLeaveParams holds the parameters for
 // [ExperimentalService.InstanceMulticastGroupLeave].
 type InstanceMulticastGroupLeaveParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
+	// Required. Name, ID, or IP address of the multicast group
+	MulticastGroup types.MulticastGroupIdentifier
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceMulticastGroupLeaveParams].
+func (v InstanceMulticastGroupLeaveParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.MulticastGroup == "" {
+		return errors.New("MulticastGroup is required")
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // InstanceMulticastGroupLeave leaves multicast group by name, IP address, or
 // UUID.
-func (s *ExperimentalService) InstanceMulticastGroupLeave(ctx context.Context, instance types.NameOrID, multicastGroup types.MulticastGroupIdentifier, params InstanceMulticastGroupLeaveParams) error {
-	if instance == "" {
-		return errors.New("oxide: instance is required")
-	}
-	if multicastGroup == "" {
-		return errors.New("oxide: multicast_group is required")
+func (s *ExperimentalService) InstanceMulticastGroupLeave(ctx context.Context, params InstanceMulticastGroupLeaveParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/multicast-groups/" + url.PathEscape(string(multicastGroup)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/multicast-groups/" + url.PathEscape(string(params.MulticastGroup)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // InstanceMulticastGroupListParams holds the parameters for
 // [ExperimentalService.InstanceMulticastGroupList].
 type InstanceMulticastGroupListParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -477,13 +716,36 @@ type InstanceMulticastGroupListParams struct {
 	SortBy  *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceMulticastGroupListParams].
+func (v InstanceMulticastGroupListParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // InstanceMulticastGroupList lists multicast groups for an instance.
 //
 // To iterate over all items, use
 // [ExperimentalService.InstanceMulticastGroupListAll].
-func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, instance types.NameOrID, params InstanceMulticastGroupListParams) (*Page[types.MulticastGroupMember], error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, params InstanceMulticastGroupListParams) (*Page[types.MulticastGroupMember], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -500,9 +762,10 @@ func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, in
 	}
 	var out Page[types.MulticastGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/multicast-groups",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/multicast-groups",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -512,11 +775,11 @@ func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, in
 // InstanceMulticastGroupListAll iterates over the items returned by
 // [ExperimentalService.InstanceMulticastGroupList], starting at
 // params.PageToken. It stops after yielding the first error.
-func (s *ExperimentalService) InstanceMulticastGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceMulticastGroupListParams) iter.Seq2[types.MulticastGroupMember, error] {
+func (s *ExperimentalService) InstanceMulticastGroupListAll(ctx context.Context, params InstanceMulticastGroupListParams) iter.Seq2[types.MulticastGroupMember, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroupMember], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.InstanceMulticastGroupList(ctx, instance, p)
+		return s.InstanceMulticastGroupList(ctx, p)
 	})
 }
 
@@ -530,10 +793,28 @@ type MulticastGroupListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [MulticastGroupListParams].
+func (v MulticastGroupListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // MulticastGroupList lists multicast groups.
 //
 // To iterate over all items, use [ExperimentalService.MulticastGroupListAll].
 func (s *ExperimentalService) MulticastGroupList(ctx context.Context, params MulticastGroupListParams) (*Page[types.MulticastGroup], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -546,9 +827,10 @@ func (s *ExperimentalService) MulticastGroupList(ctx context.Context, params Mul
 	}
 	var out Page[types.MulticastGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/multicast-groups",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/multicast-groups",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -569,11 +851,31 @@ func (s *ExperimentalService) MulticastGroupListAll(ctx context.Context, params 
 // MulticastGroupMemberListParams holds the parameters for
 // [ExperimentalService.MulticastGroupMemberList].
 type MulticastGroupMemberListParams struct {
+	// Required. Name, ID, or IP address of the multicast group
+	MulticastGroup types.MulticastGroupIdentifier
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
 	SortBy    *types.IDSortMode
+}
+
+// Validate checks the OpenAPI request constraints for [MulticastGroupMemberListParams].
+func (v MulticastGroupMemberListParams) Validate() error {
+	if v.MulticastGroup == "" {
+		return errors.New("MulticastGroup is required")
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
 }
 
 // MulticastGroupMemberList lists members of multicast group.
@@ -582,9 +884,9 @@ type MulticastGroupMemberListParams struct {
 //
 // To iterate over all items, use
 // [ExperimentalService.MulticastGroupMemberListAll].
-func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, multicastGroup types.MulticastGroupIdentifier, params MulticastGroupMemberListParams) (*Page[types.MulticastGroupMember], error) {
-	if multicastGroup == "" {
-		return nil, errors.New("oxide: multicast_group is required")
+func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, params MulticastGroupMemberListParams) (*Page[types.MulticastGroupMember], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -598,9 +900,10 @@ func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, mult
 	}
 	var out Page[types.MulticastGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/multicast-groups/" + url.PathEscape(string(multicastGroup)) + "/members",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/multicast-groups/" + url.PathEscape(string(params.MulticastGroup)) + "/members",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -610,26 +913,42 @@ func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, mult
 // MulticastGroupMemberListAll iterates over the items returned by
 // [ExperimentalService.MulticastGroupMemberList], starting at params.PageToken.
 // It stops after yielding the first error.
-func (s *ExperimentalService) MulticastGroupMemberListAll(ctx context.Context, multicastGroup types.MulticastGroupIdentifier, params MulticastGroupMemberListParams) iter.Seq2[types.MulticastGroupMember, error] {
+func (s *ExperimentalService) MulticastGroupMemberListAll(ctx context.Context, params MulticastGroupMemberListParams) iter.Seq2[types.MulticastGroupMember, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.MulticastGroupMember], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.MulticastGroupMemberList(ctx, multicastGroup, p)
+		return s.MulticastGroupMemberList(ctx, p)
 	})
+}
+
+// MulticastGroupViewParams holds the parameters for
+// [ExperimentalService.MulticastGroupView].
+type MulticastGroupViewParams struct {
+	// Required. Name, ID, or IP address of the multicast group
+	MulticastGroup types.MulticastGroupIdentifier
+}
+
+// Validate checks the OpenAPI request constraints for [MulticastGroupViewParams].
+func (v MulticastGroupViewParams) Validate() error {
+	if v.MulticastGroup == "" {
+		return errors.New("MulticastGroup is required")
+	}
+	return nil
 }
 
 // MulticastGroupView fetches multicast group.
 //
 // The group can be specified by name, UUID, or multicast IP address. (e.g.,
 // "224.1.2.3" or "ff38::1").
-func (s *ExperimentalService) MulticastGroupView(ctx context.Context, multicastGroup types.MulticastGroupIdentifier) (*types.MulticastGroup, error) {
-	if multicastGroup == "" {
-		return nil, errors.New("oxide: multicast_group is required")
+func (s *ExperimentalService) MulticastGroupView(ctx context.Context, params MulticastGroupViewParams) (*types.MulticastGroup, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.MulticastGroup
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/multicast-groups/" + url.PathEscape(string(multicastGroup)),
+		method:      http.MethodGet,
+		path:        "/v1/multicast-groups/" + url.PathEscape(string(params.MulticastGroup)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -638,21 +957,36 @@ func (s *ExperimentalService) MulticastGroupView(ctx context.Context, multicastG
 
 // ProbeCreateParams holds the parameters for [ExperimentalService.ProbeCreate].
 type ProbeCreateParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the project
 	Project types.NameOrID
 	Body    types.ProbeCreate
 }
 
+// Validate checks the OpenAPI request constraints for [ProbeCreateParams].
+func (v ProbeCreateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // ProbeCreate creates instrumentation probe.
 func (s *ExperimentalService) ProbeCreate(ctx context.Context, params ProbeCreateParams) (*types.Probe, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.Probe
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/experimental/v1/probes",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/experimental/v1/probes",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -661,21 +995,35 @@ func (s *ExperimentalService) ProbeCreate(ctx context.Context, params ProbeCreat
 
 // ProbeDeleteParams holds the parameters for [ExperimentalService.ProbeDelete].
 type ProbeDeleteParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the probe
+	Probe types.NameOrID
+	// Required. Name or ID of the project
 	Project types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [ProbeDeleteParams].
+func (v ProbeDeleteParams) Validate() error {
+	if err := v.Probe.Validate(); err != nil {
+		return fmt.Errorf("Probe: %w", err)
+	}
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	return nil
+}
+
 // ProbeDelete deletes instrumentation probe.
-func (s *ExperimentalService) ProbeDelete(ctx context.Context, probe types.NameOrID, params ProbeDeleteParams) error {
-	if probe == "" {
-		return errors.New("oxide: probe is required")
+func (s *ExperimentalService) ProbeDelete(ctx context.Context, params ProbeDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/experimental/v1/probes/" + url.PathEscape(string(probe)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/experimental/v1/probes/" + url.PathEscape(string(params.Probe)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -690,10 +1038,33 @@ type ProbeListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [ProbeListParams].
+func (v ProbeListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // ProbeList lists instrumentation probes.
 //
 // To iterate over all items, use [ExperimentalService.ProbeListAll].
 func (s *ExperimentalService) ProbeList(ctx context.Context, params ProbeListParams) (*Page[types.ProbeInfo], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -709,9 +1080,10 @@ func (s *ExperimentalService) ProbeList(ctx context.Context, params ProbeListPar
 	}
 	var out Page[types.ProbeInfo]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/experimental/v1/probes",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/experimental/v1/probes",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -731,22 +1103,36 @@ func (s *ExperimentalService) ProbeListAll(ctx context.Context, params ProbeList
 
 // ProbeViewParams holds the parameters for [ExperimentalService.ProbeView].
 type ProbeViewParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the probe
+	Probe types.NameOrID
+	// Required. Name or ID of the project
 	Project types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [ProbeViewParams].
+func (v ProbeViewParams) Validate() error {
+	if err := v.Probe.Validate(); err != nil {
+		return fmt.Errorf("Probe: %w", err)
+	}
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	return nil
+}
+
 // ProbeView views instrumentation probe.
-func (s *ExperimentalService) ProbeView(ctx context.Context, probe types.NameOrID, params ProbeViewParams) (*types.ProbeInfo, error) {
-	if probe == "" {
-		return nil, errors.New("oxide: probe is required")
+func (s *ExperimentalService) ProbeView(ctx context.Context, params ProbeViewParams) (*types.ProbeInfo, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.ProbeInfo
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/experimental/v1/probes/" + url.PathEscape(string(probe)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/experimental/v1/probes/" + url.PathEscape(string(params.Probe)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -756,7 +1142,14 @@ func (s *ExperimentalService) ProbeView(ctx context.Context, probe types.NameOrI
 // RackMembershipAbortParams holds the parameters for
 // [ExperimentalService.RackMembershipAbort].
 type RackMembershipAbortParams struct {
+	// Required. ID of the rack
+	RackID  uuid.UUID
 	Version *types.RackMembershipVersion
+}
+
+// Validate checks the OpenAPI request constraints for [RackMembershipAbortParams].
+func (v RackMembershipAbortParams) Validate() error {
+	return nil
 }
 
 // RackMembershipAbort aborts rack membership change.
@@ -767,16 +1160,20 @@ type RackMembershipAbortParams struct {
 // (previous changes have completed), that the specified membership change could
 // not be aborted, or that (if a version is specified) configuration has moved
 // past it.
-func (s *ExperimentalService) RackMembershipAbort(ctx context.Context, rackID uuid.UUID, params RackMembershipAbortParams) (*types.RackMembershipStatus, error) {
+func (s *ExperimentalService) RackMembershipAbort(ctx context.Context, params RackMembershipAbortParams) (*types.RackMembershipStatus, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Version != nil {
 		query.Set("version", strconv.FormatUint(uint64(*params.Version), 10))
 	}
 	var out types.RackMembershipStatus
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/system/hardware/racks/" + url.PathEscape(rackID.String()) + "/membership/abort",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/system/hardware/racks/" + url.PathEscape(params.RackID.String()) + "/membership/abort",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -786,16 +1183,30 @@ func (s *ExperimentalService) RackMembershipAbort(ctx context.Context, rackID uu
 // RackMembershipAddSledsParams holds the parameters for
 // [ExperimentalService.RackMembershipAddSleds].
 type RackMembershipAddSledsParams struct {
-	Body types.RackMembershipAddSledsRequest
+	// Required. ID of the rack
+	RackID uuid.UUID
+	Body   types.RackMembershipAddSledsRequest
+}
+
+// Validate checks the OpenAPI request constraints for [RackMembershipAddSledsParams].
+func (v RackMembershipAddSledsParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // RackMembershipAddSleds adds new sleds to rack membership.
-func (s *ExperimentalService) RackMembershipAddSleds(ctx context.Context, rackID uuid.UUID, params RackMembershipAddSledsParams) (*types.RackMembershipStatus, error) {
+func (s *ExperimentalService) RackMembershipAddSleds(ctx context.Context, params RackMembershipAddSledsParams) (*types.RackMembershipStatus, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.RackMembershipStatus
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/hardware/racks/" + url.PathEscape(rackID.String()) + "/membership/add",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/hardware/racks/" + url.PathEscape(params.RackID.String()) + "/membership/add",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -805,23 +1216,34 @@ func (s *ExperimentalService) RackMembershipAddSleds(ctx context.Context, rackID
 // RackMembershipStatusParams holds the parameters for
 // [ExperimentalService.RackMembershipStatus].
 type RackMembershipStatusParams struct {
+	// Required.
+	RackID  uuid.UUID
 	Version *types.RackMembershipVersion
+}
+
+// Validate checks the OpenAPI request constraints for [RackMembershipStatusParams].
+func (v RackMembershipStatusParams) Validate() error {
+	return nil
 }
 
 // RackMembershipStatus fetches rack cluster membership status.
 //
 // Returns the status for the most recent change, or a specific version if one
 // is specified.
-func (s *ExperimentalService) RackMembershipStatus(ctx context.Context, rackID uuid.UUID, params RackMembershipStatusParams) (*types.RackMembershipStatus, error) {
+func (s *ExperimentalService) RackMembershipStatus(ctx context.Context, params RackMembershipStatusParams) (*types.RackMembershipStatus, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Version != nil {
 		query.Set("version", strconv.FormatUint(uint64(*params.Version), 10))
 	}
 	var out types.RackMembershipStatus
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/hardware/racks/" + url.PathEscape(rackID.String()) + "/membership",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/hardware/racks/" + url.PathEscape(params.RackID.String()) + "/membership",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -831,9 +1253,17 @@ func (s *ExperimentalService) RackMembershipStatus(ctx context.Context, rackID u
 // TimeseriesQueryParams holds the parameters for
 // [ExperimentalService.TimeseriesQuery].
 type TimeseriesQueryParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the project
 	Project types.NameOrID
 	Body    types.TimeseriesQuery
+}
+
+// Validate checks the OpenAPI request constraints for [TimeseriesQueryParams].
+func (v TimeseriesQueryParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	return nil
 }
 
 // TimeseriesQuery runs project-scoped timeseries query.
@@ -842,14 +1272,18 @@ type TimeseriesQueryParams struct {
 // query parameter. The OxQL query will only return timeseries data from the
 // specified project.
 func (s *ExperimentalService) TimeseriesQuery(ctx context.Context, params TimeseriesQueryParams) (*types.OxqlQueryResult, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.OxqlQueryResult
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/timeseries/query",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/timeseries/query",
+		statusCodes: []int{200},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}

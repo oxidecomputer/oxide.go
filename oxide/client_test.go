@@ -157,7 +157,7 @@ token = "dev-token"
 			if err != nil {
 				t.Fatal(err)
 			}
-			req, err := c.Instances.SerialConsoleStreamRequest("vm", oxide.InstanceSerialConsoleStreamParams{})
+			req, err := c.Instances.SerialConsoleStreamRequest(oxide.InstanceSerialConsoleStreamParams{Instance: "vm"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -209,8 +209,9 @@ func TestPositionalPathParamsAndTypesPackageSplit(t *testing.T) {
 	}
 
 	// oxide.SledExpungeParams and types.SledExpungeParams coexist cleanly across packages.
-	expungeResp, err := c.System.Hardware.SledExpunge(context.Background(), sledID, oxide.SledExpungeParams{
-		Body: types.SledExpungeParams{Serial: "BRM42220001"},
+	expungeResp, err := c.System.Hardware.SledExpunge(context.Background(), oxide.SledExpungeParams{
+		SledID: sledID,
+		Body:   types.SledExpungeParams{Serial: "BRM42220001"},
 	})
 	if err != nil {
 		t.Fatalf("SledExpunge: %v", err)
@@ -219,11 +220,10 @@ func TestPositionalPathParamsAndTypesPackageSplit(t *testing.T) {
 		t.Fatalf("unexpected expunge response: serial=%q resp=%+v", gotSerial, expungeResp)
 	}
 
-	// Paginated iterator with positional path param.
+	// Paginated iterator with a path field.
 	for _, err := range c.Affinity.AntiAffinityGroupMemberListAll(
 		context.Background(),
-		"web-ha",
-		oxide.AntiAffinityGroupMemberListParams{Project: new(types.NameOrID("prod"))},
+		oxide.AntiAffinityGroupMemberListParams{AntiAffinityGroup: "web-ha", Project: new(types.NameOrID("prod"))},
 	) {
 		if err != nil {
 			t.Fatalf("AntiAffinityGroupMemberListAll: %v", err)

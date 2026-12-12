@@ -4,6 +4,8 @@ package oxide
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -23,6 +25,8 @@ type SystemProblemsService struct {
 // ProblemAlertListParams holds the parameters for
 // [SystemProblemsService.AlertList].
 type ProblemAlertListParams struct {
+	// Required. ID of the problem
+	ProblemID uuid.UUID
 	// Optional alert class or glob pattern used to filter alerts.
 	//
 	// If this is included, only alerts with the specified class or matching the
@@ -49,13 +53,36 @@ type ProblemAlertListParams struct {
 	StartTime *time.Time
 }
 
+// Validate checks the OpenAPI request constraints for [ProblemAlertListParams].
+func (v ProblemAlertListParams) Validate() error {
+	if v.AlertClass != nil {
+		if err := v.AlertClass.Validate(); err != nil {
+			return fmt.Errorf("AlertClass: %w", err)
+		}
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // AlertList lists alerts for problem.
 //
 // Lists alerts associated with the requested problem. Alerts may be filtered by
 // alert class or alert class glob and by an inclusive creation time range.
 //
 // To iterate over all items, use [SystemProblemsService.AlertListAll].
-func (s *SystemProblemsService) AlertList(ctx context.Context, problemID uuid.UUID, params ProblemAlertListParams) (*Page[types.Alert], error) {
+func (s *SystemProblemsService) AlertList(ctx context.Context, params ProblemAlertListParams) (*Page[types.Alert], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.AlertClass != nil {
 		query.Set("alert_class", string(*params.AlertClass))
@@ -77,9 +104,10 @@ func (s *SystemProblemsService) AlertList(ctx context.Context, problemID uuid.UU
 	}
 	var out Page[types.Alert]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/alerts",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/alerts",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -89,17 +117,19 @@ func (s *SystemProblemsService) AlertList(ctx context.Context, problemID uuid.UU
 // AlertListAll iterates over the items returned by
 // [SystemProblemsService.AlertList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *SystemProblemsService) AlertListAll(ctx context.Context, problemID uuid.UUID, params ProblemAlertListParams) iter.Seq2[types.Alert, error] {
+func (s *SystemProblemsService) AlertListAll(ctx context.Context, params ProblemAlertListParams) iter.Seq2[types.Alert, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Alert], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.AlertList(ctx, problemID, p)
+		return s.AlertList(ctx, p)
 	})
 }
 
 // ProblemCausesListParams holds the parameters for
 // [SystemProblemsService.CausesList].
 type ProblemCausesListParams struct {
+	// Required. ID of the problem
+	ProblemID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -110,13 +140,36 @@ type ProblemCausesListParams struct {
 	State *types.ProblemState
 }
 
+// Validate checks the OpenAPI request constraints for [ProblemCausesListParams].
+func (v ProblemCausesListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	if v.State != nil {
+		if err := v.State.Validate(); err != nil {
+			return fmt.Errorf("State: %w", err)
+		}
+	}
+	return nil
+}
+
 // CausesList lists causes of problem.
 //
 // Returns any other problems which are the causes of the specified problem. If
 // the specified problem has no causes, this list may be empty.
 //
 // To iterate over all items, use [SystemProblemsService.CausesListAll].
-func (s *SystemProblemsService) CausesList(ctx context.Context, problemID uuid.UUID, params ProblemCausesListParams) (*Page[types.RelatedProblem], error) {
+func (s *SystemProblemsService) CausesList(ctx context.Context, params ProblemCausesListParams) (*Page[types.RelatedProblem], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -132,9 +185,10 @@ func (s *SystemProblemsService) CausesList(ctx context.Context, problemID uuid.U
 	}
 	var out Page[types.RelatedProblem]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/causes",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/causes",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -144,17 +198,19 @@ func (s *SystemProblemsService) CausesList(ctx context.Context, problemID uuid.U
 // CausesListAll iterates over the items returned by
 // [SystemProblemsService.CausesList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *SystemProblemsService) CausesListAll(ctx context.Context, problemID uuid.UUID, params ProblemCausesListParams) iter.Seq2[types.RelatedProblem, error] {
+func (s *SystemProblemsService) CausesListAll(ctx context.Context, params ProblemCausesListParams) iter.Seq2[types.RelatedProblem, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.RelatedProblem], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.CausesList(ctx, problemID, p)
+		return s.CausesList(ctx, p)
 	})
 }
 
 // ProblemConsequencesListParams holds the parameters for
 // [SystemProblemsService.ConsequencesList].
 type ProblemConsequencesListParams struct {
+	// Required. ID of the problem
+	ProblemID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -165,6 +221,26 @@ type ProblemConsequencesListParams struct {
 	State *types.ProblemState
 }
 
+// Validate checks the OpenAPI request constraints for [ProblemConsequencesListParams].
+func (v ProblemConsequencesListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	if v.State != nil {
+		if err := v.State.Validate(); err != nil {
+			return fmt.Errorf("State: %w", err)
+		}
+	}
+	return nil
+}
+
 // ConsequencesList lists consequences of problem.
 //
 // Returns any other problems which are caused by the specified problem. If no
@@ -172,7 +248,10 @@ type ProblemConsequencesListParams struct {
 // empty.
 //
 // To iterate over all items, use [SystemProblemsService.ConsequencesListAll].
-func (s *SystemProblemsService) ConsequencesList(ctx context.Context, problemID uuid.UUID, params ProblemConsequencesListParams) (*Page[types.RelatedProblem], error) {
+func (s *SystemProblemsService) ConsequencesList(ctx context.Context, params ProblemConsequencesListParams) (*Page[types.RelatedProblem], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -188,9 +267,10 @@ func (s *SystemProblemsService) ConsequencesList(ctx context.Context, problemID 
 	}
 	var out Page[types.RelatedProblem]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/consequences",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/consequences",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -200,17 +280,19 @@ func (s *SystemProblemsService) ConsequencesList(ctx context.Context, problemID 
 // ConsequencesListAll iterates over the items returned by
 // [SystemProblemsService.ConsequencesList], starting at params.PageToken. It
 // stops after yielding the first error.
-func (s *SystemProblemsService) ConsequencesListAll(ctx context.Context, problemID uuid.UUID, params ProblemConsequencesListParams) iter.Seq2[types.RelatedProblem, error] {
+func (s *SystemProblemsService) ConsequencesListAll(ctx context.Context, params ProblemConsequencesListParams) iter.Seq2[types.RelatedProblem, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.RelatedProblem], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.ConsequencesList(ctx, problemID, p)
+		return s.ConsequencesList(ctx, p)
 	})
 }
 
 // ProblemImpactListParams holds the parameters for
 // [SystemProblemsService.ImpactList].
 type ProblemImpactListParams struct {
+	// Required. ID of the problem
+	ProblemID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -221,10 +303,33 @@ type ProblemImpactListParams struct {
 	State *types.ImpactState
 }
 
+// Validate checks the OpenAPI request constraints for [ProblemImpactListParams].
+func (v ProblemImpactListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	if v.State != nil {
+		if err := v.State.Validate(); err != nil {
+			return fmt.Errorf("State: %w", err)
+		}
+	}
+	return nil
+}
+
 // ImpactList lists resources impacted by problem.
 //
 // To iterate over all items, use [SystemProblemsService.ImpactListAll].
-func (s *SystemProblemsService) ImpactList(ctx context.Context, problemID uuid.UUID, params ProblemImpactListParams) (*Page[types.ProblemImpact], error) {
+func (s *SystemProblemsService) ImpactList(ctx context.Context, params ProblemImpactListParams) (*Page[types.ProblemImpact], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -240,9 +345,10 @@ func (s *SystemProblemsService) ImpactList(ctx context.Context, problemID uuid.U
 	}
 	var out Page[types.ProblemImpact]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/impacts",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/impacts",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -252,11 +358,11 @@ func (s *SystemProblemsService) ImpactList(ctx context.Context, problemID uuid.U
 // ImpactListAll iterates over the items returned by
 // [SystemProblemsService.ImpactList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *SystemProblemsService) ImpactListAll(ctx context.Context, problemID uuid.UUID, params ProblemImpactListParams) iter.Seq2[types.ProblemImpact, error] {
+func (s *SystemProblemsService) ImpactListAll(ctx context.Context, params ProblemImpactListParams) iter.Seq2[types.ProblemImpact, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.ProblemImpact], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.ImpactList(ctx, problemID, p)
+		return s.ImpactList(ctx, p)
 	})
 }
 
@@ -272,6 +378,26 @@ type ProblemListParams struct {
 	State *types.ProblemState
 }
 
+// Validate checks the OpenAPI request constraints for [ProblemListParams].
+func (v ProblemListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	if v.State != nil {
+		if err := v.State.Validate(); err != nil {
+			return fmt.Errorf("State: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists problems.
 //
 // Problems are sorted by the time at which they were detected, and may be
@@ -279,6 +405,9 @@ type ProblemListParams struct {
 //
 // To iterate over all items, use [SystemProblemsService.ListAll].
 func (s *SystemProblemsService) List(ctx context.Context, params ProblemListParams) (*Page[types.Problem], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -294,9 +423,10 @@ func (s *SystemProblemsService) List(ctx context.Context, params ProblemListPara
 	}
 	var out Page[types.Problem]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/problems",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/problems",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -316,6 +446,8 @@ func (s *SystemProblemsService) ListAll(ctx context.Context, params ProblemListP
 // ProblemSupportBundlesListParams holds the parameters for
 // [SystemProblemsService.SupportBundlesList].
 type ProblemSupportBundlesListParams struct {
+	// Required. ID of the problem
+	ProblemID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -323,10 +455,28 @@ type ProblemSupportBundlesListParams struct {
 	SortBy    *types.TimeAndIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [ProblemSupportBundlesListParams].
+func (v ProblemSupportBundlesListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SupportBundlesList lists support bundles attached to problem.
 //
 // To iterate over all items, use [SystemProblemsService.SupportBundlesListAll].
-func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, problemID uuid.UUID, params ProblemSupportBundlesListParams) (*Page[types.SupportBundleInfo], error) {
+func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, params ProblemSupportBundlesListParams) (*Page[types.SupportBundleInfo], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -339,9 +489,10 @@ func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, problemI
 	}
 	var out Page[types.SupportBundleInfo]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()) + "/support-bundles",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/support-bundles",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -351,20 +502,35 @@ func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, problemI
 // SupportBundlesListAll iterates over the items returned by
 // [SystemProblemsService.SupportBundlesList], starting at params.PageToken. It
 // stops after yielding the first error.
-func (s *SystemProblemsService) SupportBundlesListAll(ctx context.Context, problemID uuid.UUID, params ProblemSupportBundlesListParams) iter.Seq2[types.SupportBundleInfo, error] {
+func (s *SystemProblemsService) SupportBundlesListAll(ctx context.Context, params ProblemSupportBundlesListParams) iter.Seq2[types.SupportBundleInfo, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SupportBundleInfo], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.SupportBundlesList(ctx, problemID, p)
+		return s.SupportBundlesList(ctx, p)
 	})
 }
 
+// ProblemViewParams holds the parameters for [SystemProblemsService.View].
+type ProblemViewParams struct {
+	// Required. ID of the problem
+	ProblemID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [ProblemViewParams].
+func (v ProblemViewParams) Validate() error {
+	return nil
+}
+
 // View fetches problem.
-func (s *SystemProblemsService) View(ctx context.Context, problemID uuid.UUID) (*types.Problem, error) {
+func (s *SystemProblemsService) View(ctx context.Context, params ProblemViewParams) (*types.Problem, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.Problem
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/problems/" + url.PathEscape(problemID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

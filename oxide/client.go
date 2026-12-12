@@ -33,7 +33,8 @@ type clientConfig struct {
 type ClientOption func(*clientConfig)
 
 // WithHost sets the base URL of the Oxide API (for example, "https://api.oxide.computer").
-// A host without a scheme defaults to HTTPS.
+// A host without a scheme defaults to HTTPS. Path prefixes are allowed,
+// but the URL must not contain a query or fragment.
 // Overrides OXIDE_HOST and conflicts with WithProfile or WithDefaultProfile.
 func WithHost(host string) ClientOption {
 	return func(c *clientConfig) {
@@ -119,8 +120,9 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 	if !strings.Contains(host, "://") {
 		host = "https://" + host
 	}
-	parsedURL, err := url.Parse(strings.TrimRight(host, "/"))
-	if err != nil || parsedURL.Hostname() == "" || (parsedURL.Scheme != "https" && parsedURL.Scheme != "http") {
+	parsedURL, err := url.Parse(host)
+	if err != nil || parsedURL.Hostname() == "" || strings.ContainsAny(host, "?#") ||
+		(parsedURL.Scheme != "https" && parsedURL.Scheme != "http") {
 		return nil, fmt.Errorf("oxide: invalid host URL %q", creds.host)
 	}
 

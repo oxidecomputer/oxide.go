@@ -9,7 +9,7 @@ import (
 )
 
 // emitRequest writes only the parameter collections the operation uses.
-func (g *generator) emitRequest(buf *bytes.Buffer, op *ir.Operation, imps *importSet) (string, error) {
+func emitRequest(buf *bytes.Buffer, op *ir.Operation, imps *importSet) string {
 	failure := "nil, "
 	switch op.Response.Kind {
 	case ir.ResponseEmpty:
@@ -17,17 +17,8 @@ func (g *generator) emitRequest(buf *bytes.Buffer, op *ir.Operation, imps *impor
 	case ir.ResponseWebSocket:
 		failure = "WebSocketRequest{}, "
 	}
-	require := func(condition, name string) {
-		imps.add("errors")
-		fmt.Fprintf(buf, "if %s {\nreturn %serrors.New(%q)\n}\n", condition, failure, "oxide: "+name+" is required")
-	}
-	for _, p := range op.PathParams {
-		if g.scalarType(p.Type).Primitive == ir.PrimString {
-			require(p.ArgName+` == ""`, p.RawName)
-		}
-	}
-	if op.Body.Kind == ir.BodyBinary && op.Body.Required {
-		require("params.Body == nil", "request body")
+	if op.HasParams {
+		fmt.Fprintf(buf, "if err := params.Validate(); err != nil {\nreturn %serr\n}\n", failure)
 	}
 	query, headers := "nil", "nil"
 	for _, p := range op.Params {
@@ -50,22 +41,25 @@ func (g *generator) emitRequest(buf *bytes.Buffer, op *ir.Operation, imps *impor
 		default:
 			continue
 		}
-		g.emitSet(buf, imps, target, p.RawName, "params."+p.GoName, p.Type, p.Pointer)
+		emitSet(buf, imps, target, p.RawName, "params."+p.GoName, p.Type, p.Pointer)
 	}
 	var path []string
 	for _, part := range op.PathParts {
 		if p := part.Param; p != nil {
 			imps.add("net/url")
-			path = append(path, "url.PathEscape("+g.formatParamValue(p.ArgName, p.Type, imps)+")")
+			path = append(path, "url.PathEscape("+formatParamValue("params."+p.GoName, p.Type, false, imps)+")")
 		} else {
 			path = append(path, fmt.Sprintf("%q", part.Literal))
 		}
 	}
 	pathExpr := strings.Join(path, " + ")
 	if op.Response.Kind == ir.ResponseWebSocket {
-		return strings.Join([]string{pathExpr, query, headers}, ", "), nil
+		return strings.Join([]string{pathExpr, query, headers}, ", ")
 	}
 	fields := []string{"method: " + httpMethodConst(op.Method), "path: " + pathExpr}
+	if len(op.Response.StatusCodes) > 0 {
+		fields = append(fields, fmt.Sprintf("statusCodes: %#v", op.Response.StatusCodes))
+	}
 	if query != "nil" {
 		fields = append(fields, "query: query")
 	}
@@ -78,41 +72,39 @@ func (g *generator) emitRequest(buf *bytes.Buffer, op *ir.Operation, imps *impor
 	case ir.BodyBinary:
 		fields = append(fields, "rawBody: params.Body")
 	case ir.BodyForm:
-		td := g.types[op.Body.Type.Named]
-		if td == nil || td.Kind != ir.TypeDefStruct {
-			return "", fmt.Errorf("form requires a named object schema")
-		}
 		imps.add("net/url")
 		buf.WriteString("formValues := make(url.Values)\n")
-		for _, f := range td.Fields {
-			g.emitSet(buf, imps, "formValues", f.JSONName, "params.Body."+f.GoName, f.Type, f.Pointer)
+		for _, f := range op.Body.FormFields {
+			emitSet(buf, imps, "formValues", f.JSONName, "params.Body."+f.GoName, f.Type, f.Pointer)
 		}
 		fields = append(fields, "formBody: formValues")
 	}
-	return "requestSpec{\n" + strings.Join(fields, ",\n") + ",\n}", nil
+	return "requestSpec{\n" + strings.Join(fields, ",\n") + ",\n}"
 }
 
-func (g *generator) emitSet(buf *bytes.Buffer, imps *importSet, target, name, expr string, tr ir.TypeRef, pointer bool) {
+func emitSet(buf *bytes.Buffer, imps *importSet, target, name, expr string, tr ir.TypeRef, pointer bool) {
 	if pointer {
 		fmt.Fprintf(buf, "if %s != nil {\n", expr)
-		expr = "*" + expr
 	}
-	fmt.Fprintf(buf, "%s.Set(%q, %s)\n", target, name, g.formatParamValue(expr, tr, imps))
+	fmt.Fprintf(buf, "%s.Set(%q, %s)\n", target, name, formatParamValue(expr, tr, pointer, imps))
 	if pointer {
 		buf.WriteString("}\n")
 	}
 }
 
-func (g *generator) scalarType(tr ir.TypeRef) ir.TypeRef {
-	if tr.Kind == ir.TypeRefNamed {
-		return g.types[tr.Named].BaseType
+func formatParamValue(expr string, tr ir.TypeRef, pointer bool, imps *importSet) string {
+	// Method calls work on both pointers and values.
+	switch tr.Primitive {
+	case ir.PrimUUID, ir.PrimIP, ir.PrimIPv4, ir.PrimIPv6:
+		return expr + ".String()"
+	case ir.PrimDateTime:
+		imps.add("time")
+		return expr + ".Format(time.RFC3339Nano)"
 	}
-	return tr
-}
-
-func (g *generator) formatParamValue(expr string, tr ir.TypeRef, imps *importSet) string {
+	if pointer {
+		expr = "*" + expr
+	}
 	if tr.Kind == ir.TypeRefNamed {
-		tr = g.scalarType(tr)
 		switch tr.Primitive {
 		case ir.PrimString:
 			return "string(" + expr + ")"
@@ -122,34 +114,24 @@ func (g *generator) formatParamValue(expr string, tr ir.TypeRef, imps *importSet
 			expr = "float64(" + expr + ")"
 		}
 	}
-	switch tr.Kind {
-	case ir.TypeRefPrimitive:
-		switch tr.Primitive {
-		case ir.PrimString:
-			return expr
-		case ir.PrimBool:
-			imps.add("strconv")
-			return fmt.Sprintf("strconv.FormatBool(%s)", expr)
-		case ir.PrimInt8, ir.PrimInt16, ir.PrimInt32, ir.PrimInt64:
-			imps.add("strconv")
-			return fmt.Sprintf("strconv.FormatInt(int64(%s), 10)", expr)
-		case ir.PrimUint, ir.PrimUint8, ir.PrimUint16, ir.PrimUint32, ir.PrimUint64:
-			imps.add("strconv")
-			return fmt.Sprintf("strconv.FormatUint(uint64(%s), 10)", expr)
-		case ir.PrimFloat32:
-			imps.add("strconv")
-			return fmt.Sprintf("strconv.FormatFloat(float64(%s), 'f', -1, 32)", expr)
-		case ir.PrimFloat64:
-			imps.add("strconv")
-			return fmt.Sprintf("strconv.FormatFloat(%s, 'f', -1, 64)", expr)
-		case ir.PrimUUID, ir.PrimIP, ir.PrimIPv4, ir.PrimIPv6:
-			return strings.TrimPrefix(expr, "*") + ".String()"
-		case ir.PrimDateTime:
-			imps.add("time")
-			return strings.TrimPrefix(expr, "*") + ".Format(time.RFC3339Nano)"
-		}
-	case ir.TypeRefExternal:
-		return strings.TrimPrefix(expr, "*") + ".String()"
+	switch tr.Primitive {
+	case ir.PrimString:
+		return expr
+	case ir.PrimBool:
+		imps.add("strconv")
+		return fmt.Sprintf("strconv.FormatBool(%s)", expr)
+	case ir.PrimInt8, ir.PrimInt16, ir.PrimInt32, ir.PrimInt64:
+		imps.add("strconv")
+		return fmt.Sprintf("strconv.FormatInt(int64(%s), 10)", expr)
+	case ir.PrimUint, ir.PrimUint8, ir.PrimUint16, ir.PrimUint32, ir.PrimUint64:
+		imps.add("strconv")
+		return fmt.Sprintf("strconv.FormatUint(uint64(%s), 10)", expr)
+	case ir.PrimFloat32:
+		imps.add("strconv")
+		return fmt.Sprintf("strconv.FormatFloat(float64(%s), 'f', -1, 32)", expr)
+	case ir.PrimFloat64:
+		imps.add("strconv")
+		return fmt.Sprintf("strconv.FormatFloat(%s, 'f', -1, 64)", expr)
 	}
 	imps.add("fmt")
 	return fmt.Sprintf("fmt.Sprint(%s)", expr)

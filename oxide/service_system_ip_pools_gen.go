@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -22,19 +23,33 @@ type SystemIPPoolsService struct {
 // SystemIPPoolAssignParams holds the parameters for
 // [SystemIPPoolsService.Assign].
 type SystemIPPoolAssignParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
 	Body types.IPPoolAssignParam
 }
 
+// Validate checks the OpenAPI request constraints for [SystemIPPoolAssignParams].
+func (v SystemIPPoolAssignParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Assign assigns IP pool.
-func (s *SystemIPPoolsService) Assign(ctx context.Context, pool types.NameOrID, params SystemIPPoolAssignParams) (*types.IPPool, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) Assign(ctx context.Context, params SystemIPPoolAssignParams) (*types.IPPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.IPPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/assignment",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/assignment",
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -47,27 +62,55 @@ type SystemIPPoolCreateParams struct {
 	Body types.IPPoolCreate
 }
 
+// Validate checks the OpenAPI request constraints for [SystemIPPoolCreateParams].
+func (v SystemIPPoolCreateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Create creates IP pool.
 func (s *SystemIPPoolsService) Create(ctx context.Context, params SystemIPPoolCreateParams) (*types.IPPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.IPPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/ip-pools",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/ip-pools",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SystemIPPoolDeleteParams holds the parameters for
+// [SystemIPPoolsService.Delete].
+type SystemIPPoolDeleteParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemIPPoolDeleteParams].
+func (v SystemIPPoolDeleteParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	return nil
+}
+
 // Delete deletes IP pool.
-func (s *SystemIPPoolsService) Delete(ctx context.Context, pool types.NameOrID) error {
-	if pool == "" {
-		return errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) Delete(ctx context.Context, params SystemIPPoolDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)),
+		method:      http.MethodDelete,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)),
+		statusCodes: []int{204},
 	})
 }
 
@@ -83,10 +126,43 @@ type SystemIPPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SystemIPPoolListParams].
+func (v SystemIPPoolListParams) Validate() error {
+	if v.Assignment != nil {
+		if err := v.Assignment.Validate(); err != nil {
+			return fmt.Errorf("Assignment: %w", err)
+		}
+	}
+	if v.IPVersion != nil {
+		if err := v.IPVersion.Validate(); err != nil {
+			return fmt.Errorf("IPVersion: %w", err)
+		}
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.PoolType != nil {
+		if err := v.PoolType.Validate(); err != nil {
+			return fmt.Errorf("PoolType: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists IP pools.
 //
 // To iterate over all items, use [SystemIPPoolsService.ListAll].
 func (s *SystemIPPoolsService) List(ctx context.Context, params SystemIPPoolListParams) (*Page[types.IPPool], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Assignment != nil {
 		query.Set("assignment", string(*params.Assignment))
@@ -108,9 +184,10 @@ func (s *SystemIPPoolsService) List(ctx context.Context, params SystemIPPoolList
 	}
 	var out Page[types.IPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/ip-pools",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/ip-pools",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -130,7 +207,20 @@ func (s *SystemIPPoolsService) ListAll(ctx context.Context, params SystemIPPoolL
 // SystemIPPoolRangeAddParams holds the parameters for
 // [SystemIPPoolsService.RangeAdd].
 type SystemIPPoolRangeAddParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
 	Body types.IPRange
+}
+
+// Validate checks the OpenAPI request constraints for [SystemIPPoolRangeAddParams].
+func (v SystemIPPoolRangeAddParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // RangeAdd adds range to IP pool.
@@ -141,15 +231,16 @@ type SystemIPPoolRangeAddParams struct {
 //
 // ASM: IPv4 addresses outside 232.0.0.0/8, IPv6 addresses with flag field != 3
 // SSM: IPv4 addresses in 232.0.0.0/8, IPv6 addresses with flag field = 3
-func (s *SystemIPPoolsService) RangeAdd(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeAddParams) (*types.IPPoolRange, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) RangeAdd(ctx context.Context, params SystemIPPoolRangeAddParams) (*types.IPPoolRange, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.IPPoolRange
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/ranges/add",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/ranges/add",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -159,10 +250,25 @@ func (s *SystemIPPoolsService) RangeAdd(ctx context.Context, pool types.NameOrID
 // SystemIPPoolRangeListParams holds the parameters for
 // [SystemIPPoolsService.RangeList].
 type SystemIPPoolRangeListParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
 	PageToken *string
+}
+
+// Validate checks the OpenAPI request constraints for [SystemIPPoolRangeListParams].
+func (v SystemIPPoolRangeListParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	return nil
 }
 
 // RangeList lists ranges for IP pool.
@@ -170,9 +276,9 @@ type SystemIPPoolRangeListParams struct {
 // Ranges are ordered by their first address.
 //
 // To iterate over all items, use [SystemIPPoolsService.RangeListAll].
-func (s *SystemIPPoolsService) RangeList(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeListParams) (*Page[types.IPPoolRange], error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) RangeList(ctx context.Context, params SystemIPPoolRangeListParams) (*Page[types.IPPoolRange], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -183,9 +289,10 @@ func (s *SystemIPPoolsService) RangeList(ctx context.Context, pool types.NameOrI
 	}
 	var out Page[types.IPPoolRange]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/ranges",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/ranges",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -195,36 +302,63 @@ func (s *SystemIPPoolsService) RangeList(ctx context.Context, pool types.NameOrI
 // RangeListAll iterates over the items returned by
 // [SystemIPPoolsService.RangeList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *SystemIPPoolsService) RangeListAll(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeListParams) iter.Seq2[types.IPPoolRange, error] {
+func (s *SystemIPPoolsService) RangeListAll(ctx context.Context, params SystemIPPoolRangeListParams) iter.Seq2[types.IPPoolRange, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.IPPoolRange], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.RangeList(ctx, pool, p)
+		return s.RangeList(ctx, p)
 	})
 }
 
 // SystemIPPoolRangeRemoveParams holds the parameters for
 // [SystemIPPoolsService.RangeRemove].
 type SystemIPPoolRangeRemoveParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
 	Body types.IPRange
 }
 
+// Validate checks the OpenAPI request constraints for [SystemIPPoolRangeRemoveParams].
+func (v SystemIPPoolRangeRemoveParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // RangeRemove removes range from IP pool.
-func (s *SystemIPPoolsService) RangeRemove(ctx context.Context, pool types.NameOrID, params SystemIPPoolRangeRemoveParams) error {
-	if pool == "" {
-		return errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) RangeRemove(ctx context.Context, params SystemIPPoolRangeRemoveParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/ranges/remove",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/ranges/remove",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
 // SystemIPPoolSiloLinkParams holds the parameters for
 // [SystemIPPoolsService.SiloLink].
 type SystemIPPoolSiloLinkParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
 	Body types.IPPoolLinkSilo
+}
+
+// Validate checks the OpenAPI request constraints for [SystemIPPoolSiloLinkParams].
+func (v SystemIPPoolSiloLinkParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // SiloLink links IP pool to silo.
@@ -232,15 +366,16 @@ type SystemIPPoolSiloLinkParams struct {
 // Users in linked silos can allocate external IPs from this pool for their
 // instances. A silo can have at most one default pool. IPs are allocated from
 // the default pool when users ask for one without specifying a pool.
-func (s *SystemIPPoolsService) SiloLink(ctx context.Context, pool types.NameOrID, params SystemIPPoolSiloLinkParams) (*types.IPPoolSiloLink, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) SiloLink(ctx context.Context, params SystemIPPoolSiloLinkParams) (*types.IPPoolSiloLink, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.IPPoolSiloLink
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/silos",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/silos",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -250,6 +385,8 @@ func (s *SystemIPPoolsService) SiloLink(ctx context.Context, pool types.NameOrID
 // SystemIPPoolSiloListParams holds the parameters for
 // [SystemIPPoolsService.SiloList].
 type SystemIPPoolSiloListParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -257,12 +394,30 @@ type SystemIPPoolSiloListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SystemIPPoolSiloListParams].
+func (v SystemIPPoolSiloListParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SiloList lists IP pool's linked silos.
 //
 // To iterate over all items, use [SystemIPPoolsService.SiloListAll].
-func (s *SystemIPPoolsService) SiloList(ctx context.Context, pool types.NameOrID, params SystemIPPoolSiloListParams) (*Page[types.IPPoolSiloLink], error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) SiloList(ctx context.Context, params SystemIPPoolSiloListParams) (*Page[types.IPPoolSiloLink], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -276,9 +431,10 @@ func (s *SystemIPPoolsService) SiloList(ctx context.Context, pool types.NameOrID
 	}
 	var out Page[types.IPPoolSiloLink]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/silos",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/silos",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -288,34 +444,67 @@ func (s *SystemIPPoolsService) SiloList(ctx context.Context, pool types.NameOrID
 // SiloListAll iterates over the items returned by
 // [SystemIPPoolsService.SiloList], starting at params.PageToken. It stops after
 // yielding the first error.
-func (s *SystemIPPoolsService) SiloListAll(ctx context.Context, pool types.NameOrID, params SystemIPPoolSiloListParams) iter.Seq2[types.IPPoolSiloLink, error] {
+func (s *SystemIPPoolsService) SiloListAll(ctx context.Context, params SystemIPPoolSiloListParams) iter.Seq2[types.IPPoolSiloLink, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.IPPoolSiloLink], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.SiloList(ctx, pool, p)
+		return s.SiloList(ctx, p)
 	})
+}
+
+// SystemIPPoolSiloUnlinkParams holds the parameters for
+// [SystemIPPoolsService.SiloUnlink].
+type SystemIPPoolSiloUnlinkParams struct {
+	// Required.
+	Pool types.NameOrID
+	// Required.
+	Silo types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemIPPoolSiloUnlinkParams].
+func (v SystemIPPoolSiloUnlinkParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
 }
 
 // SiloUnlink unlinks IP pool from silo.
 //
 // Will fail if there are any outstanding IPs allocated in the silo.
-func (s *SystemIPPoolsService) SiloUnlink(ctx context.Context, pool types.NameOrID, silo types.NameOrID) error {
-	if pool == "" {
-		return errors.New("oxide: pool is required")
-	}
-	if silo == "" {
-		return errors.New("oxide: silo is required")
+func (s *SystemIPPoolsService) SiloUnlink(ctx context.Context, params SystemIPPoolSiloUnlinkParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/silos/" + url.PathEscape(string(silo)),
+		method:      http.MethodDelete,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/silos/" + url.PathEscape(string(params.Silo)),
+		statusCodes: []int{204},
 	})
 }
 
 // SystemIPPoolSiloUpdateParams holds the parameters for
 // [SystemIPPoolsService.SiloUpdate].
 type SystemIPPoolSiloUpdateParams struct {
+	// Required.
+	Pool types.NameOrID
+	// Required.
+	Silo types.NameOrID
 	Body types.IPPoolSiloUpdate
+}
+
+// Validate checks the OpenAPI request constraints for [SystemIPPoolSiloUpdateParams].
+func (v SystemIPPoolSiloUpdateParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Silo.Validate(); err != nil {
+		return fmt.Errorf("Silo: %w", err)
+	}
+	return nil
 }
 
 // SiloUpdate makes IP pool default for silo.
@@ -324,18 +513,16 @@ type SystemIPPoolSiloUpdateParams struct {
 // a pool, the IP comes from the default pool if a default is configured. When a
 // pool is made the default for a silo, any existing default will remain linked
 // to the silo, but will no longer be the default.
-func (s *SystemIPPoolsService) SiloUpdate(ctx context.Context, pool types.NameOrID, silo types.NameOrID, params SystemIPPoolSiloUpdateParams) (*types.IPPoolSiloLink, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
-	}
-	if silo == "" {
-		return nil, errors.New("oxide: silo is required")
+func (s *SystemIPPoolsService) SiloUpdate(ctx context.Context, params SystemIPPoolSiloUpdateParams) (*types.IPPoolSiloLink, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.IPPoolSiloLink
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/silos/" + url.PathEscape(string(silo)),
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/silos/" + url.PathEscape(string(params.Silo)),
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -345,49 +532,94 @@ func (s *SystemIPPoolsService) SiloUpdate(ctx context.Context, pool types.NameOr
 // SystemIPPoolUpdateParams holds the parameters for
 // [SystemIPPoolsService.Update].
 type SystemIPPoolUpdateParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
 	Body types.IPPoolUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [SystemIPPoolUpdateParams].
+func (v SystemIPPoolUpdateParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Update updates IP pool.
-func (s *SystemIPPoolsService) Update(ctx context.Context, pool types.NameOrID, params SystemIPPoolUpdateParams) (*types.IPPool, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) Update(ctx context.Context, params SystemIPPoolUpdateParams) (*types.IPPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.IPPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/ip-pools/" + url.PathEscape(string(pool)),
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)),
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// SystemIPPoolUtilizationViewParams holds the parameters for
+// [SystemIPPoolsService.UtilizationView].
+type SystemIPPoolUtilizationViewParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemIPPoolUtilizationViewParams].
+func (v SystemIPPoolUtilizationViewParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	return nil
 }
 
 // UtilizationView fetches IP pool utilization.
-func (s *SystemIPPoolsService) UtilizationView(ctx context.Context, pool types.NameOrID) (*types.IPPoolUtilization, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) UtilizationView(ctx context.Context, params SystemIPPoolUtilizationViewParams) (*types.IPPoolUtilization, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.IPPoolUtilization
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)) + "/utilization",
+		method:      http.MethodGet,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/utilization",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SystemIPPoolViewParams holds the parameters for [SystemIPPoolsService.View].
+type SystemIPPoolViewParams struct {
+	// Required. Name or ID of the IP pool
+	Pool types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemIPPoolViewParams].
+func (v SystemIPPoolViewParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	return nil
+}
+
 // View fetches IP pool.
-func (s *SystemIPPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.IPPool, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SystemIPPoolsService) View(ctx context.Context, params SystemIPPoolViewParams) (*types.IPPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.IPPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/ip-pools/" + url.PathEscape(string(pool)),
+		method:      http.MethodGet,
+		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

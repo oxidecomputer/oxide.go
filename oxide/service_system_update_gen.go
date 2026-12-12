@@ -6,10 +6,12 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"errors"
+	"fmt"
 	"io"
 	"iter"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"uuid"
 
@@ -26,6 +28,14 @@ type SystemUpdateService struct {
 // [SystemUpdateService.RecoveryFinish].
 type SystemUpdateRecoveryFinishParams struct {
 	Body types.SetTargetReleaseParams
+}
+
+// Validate checks the OpenAPI request constraints for [SystemUpdateRecoveryFinishParams].
+func (v SystemUpdateRecoveryFinishParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
 }
 
 // RecoveryFinish clears system recovery status.
@@ -52,10 +62,14 @@ type SystemUpdateRecoveryFinishParams struct {
 //
 // This endpoint should only be called at the direction of Oxide support.
 func (s *SystemUpdateService) RecoveryFinish(ctx context.Context, params SystemUpdateRecoveryFinishParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/update/recovery-finish",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/update/recovery-finish",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
@@ -69,6 +83,21 @@ type SystemUpdateRepositoryListParams struct {
 	SortBy    *types.VersionSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SystemUpdateRepositoryListParams].
+func (v SystemUpdateRepositoryListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // RepositoryList lists all TUF repositories.
 //
 // Returns a paginated list of all TUF repositories ordered by system version
@@ -76,6 +105,9 @@ type SystemUpdateRepositoryListParams struct {
 //
 // To iterate over all items, use [SystemUpdateService.RepositoryListAll].
 func (s *SystemUpdateService) RepositoryList(ctx context.Context, params SystemUpdateRepositoryListParams) (*Page[types.TUFRepo], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -88,9 +120,10 @@ func (s *SystemUpdateService) RepositoryList(ctx context.Context, params SystemU
 	}
 	var out Page[types.TUFRepo]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/update/repositories",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/update/repositories",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -111,41 +144,74 @@ func (s *SystemUpdateService) RepositoryListAll(ctx context.Context, params Syst
 // SystemUpdateRepositoryUploadParams holds the parameters for
 // [SystemUpdateService.RepositoryUpload].
 type SystemUpdateRepositoryUploadParams struct {
-	// The name of the uploaded file.
+	// Required. The name of the uploaded file.
 	FileName string
 	Body     io.Reader
+}
+
+// Validate checks the OpenAPI request constraints for [SystemUpdateRepositoryUploadParams].
+func (v SystemUpdateRepositoryUploadParams) Validate() error {
+	if v.FileName == "" {
+		return errors.New("FileName is required")
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
+	return nil
 }
 
 // RepositoryUpload uploads system release repository.
 //
 // System release repositories are verified by the updates trust store.
 func (s *SystemUpdateService) RepositoryUpload(ctx context.Context, params SystemUpdateRepositoryUploadParams) (*types.TUFRepoUpload, error) {
-	if params.Body == nil {
-		return nil, errors.New("oxide: request body is required")
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	query.Set("file_name", params.FileName)
 	var out types.TUFRepoUpload
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:  http.MethodPut,
-		path:    "/v1/system/update/repositories",
-		query:   query,
-		rawBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/update/repositories",
+		statusCodes: []int{200},
+		query:       query,
+		rawBody:     params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SystemUpdateRepositoryViewParams holds the parameters for
+// [SystemUpdateService.RepositoryView].
+type SystemUpdateRepositoryViewParams struct {
+	// Required. The version to get.
+	SystemVersion string
+}
+
+var validateSystemUpdateRepositoryViewParamsPattern0 = regexp.MustCompile("^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$")
+
+// Validate checks the OpenAPI request constraints for [SystemUpdateRepositoryViewParams].
+func (v SystemUpdateRepositoryViewParams) Validate() error {
+	if v.SystemVersion == "" {
+		return errors.New("SystemVersion is required")
+	}
+	if !validateSystemUpdateRepositoryViewParamsPattern0.MatchString(string(v.SystemVersion)) {
+		return errors.New("SystemVersion has an invalid format")
+	}
+	return nil
+}
+
 // RepositoryView fetches system release repository by version.
-func (s *SystemUpdateService) RepositoryView(ctx context.Context, systemVersion string) (*types.TUFRepo, error) {
-	if systemVersion == "" {
-		return nil, errors.New("oxide: system_version is required")
+func (s *SystemUpdateService) RepositoryView(ctx context.Context, params SystemUpdateRepositoryViewParams) (*types.TUFRepo, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.TUFRepo
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/update/repositories/" + url.PathEscape(systemVersion),
+		method:      http.MethodGet,
+		path:        "/v1/system/update/repositories/" + url.PathEscape(params.SystemVersion),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -159,8 +225,9 @@ func (s *SystemUpdateService) RepositoryView(ctx context.Context, systemVersion 
 func (s *SystemUpdateService) Status(ctx context.Context) (*types.UpdateStatus, error) {
 	var out types.UpdateStatus
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/update/status",
+		method:      http.MethodGet,
+		path:        "/v1/system/update/status",
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -173,6 +240,14 @@ type TargetReleaseUpdateParams struct {
 	Body types.SetTargetReleaseParams
 }
 
+// Validate checks the OpenAPI request constraints for [TargetReleaseUpdateParams].
+func (v TargetReleaseUpdateParams) Validate() error {
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // TargetReleaseUpdate sets target release.
 //
 // Set the current target release of the rack's system software. The rack
@@ -180,10 +255,14 @@ type TargetReleaseUpdateParams struct {
 // rack's software, and attempt to asynchronously update to that release. Use
 // the update status endpoint to view the current target release.
 func (s *SystemUpdateService) TargetReleaseUpdate(ctx context.Context, params TargetReleaseUpdateParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/update/target-release",
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/update/target-release",
+		statusCodes: []int{204},
+		jsonBody:    params.Body,
 	})
 }
 
@@ -193,17 +272,38 @@ type SystemUpdateTrustRootCreateParams struct {
 	Body jsontext.Value
 }
 
+// Validate checks the OpenAPI request constraints for [SystemUpdateTrustRootCreateParams].
+func (v SystemUpdateTrustRootCreateParams) Validate() error {
+	return nil
+}
+
 // TrustRootCreate adds trusted root role to updates trust store.
 func (s *SystemUpdateService) TrustRootCreate(ctx context.Context, params SystemUpdateTrustRootCreateParams) (*types.UpdatesTrustRoot, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.UpdatesTrustRoot
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/update/trust-roots",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/update/trust-roots",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// SystemUpdateTrustRootDeleteParams holds the parameters for
+// [SystemUpdateService.TrustRootDelete].
+type SystemUpdateTrustRootDeleteParams struct {
+	// Required. ID of the trust root
+	TrustRootID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemUpdateTrustRootDeleteParams].
+func (v SystemUpdateTrustRootDeleteParams) Validate() error {
+	return nil
 }
 
 // TrustRootDelete deletes trusted root role.
@@ -211,10 +311,14 @@ func (s *SystemUpdateService) TrustRootCreate(ctx context.Context, params System
 // Note that this method does not currently check for any uploaded system
 // release repositories that would become untrusted after deleting the root
 // role.
-func (s *SystemUpdateService) TrustRootDelete(ctx context.Context, trustRootID uuid.UUID) error {
+func (s *SystemUpdateService) TrustRootDelete(ctx context.Context, params SystemUpdateTrustRootDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/update/trust-roots/" + url.PathEscape(trustRootID.String()),
+		method:      http.MethodDelete,
+		path:        "/v1/system/update/trust-roots/" + url.PathEscape(params.TrustRootID.String()),
+		statusCodes: []int{204},
 	})
 }
 
@@ -228,6 +332,21 @@ type SystemUpdateTrustRootListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SystemUpdateTrustRootListParams].
+func (v SystemUpdateTrustRootListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // TrustRootList lists root roles in the updates trust store.
 //
 // A root role is a JSON document describing the cryptographic keys that are
@@ -237,6 +356,9 @@ type SystemUpdateTrustRootListParams struct {
 //
 // To iterate over all items, use [SystemUpdateService.TrustRootListAll].
 func (s *SystemUpdateService) TrustRootList(ctx context.Context, params SystemUpdateTrustRootListParams) (*Page[types.UpdatesTrustRoot], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -249,9 +371,10 @@ func (s *SystemUpdateService) TrustRootList(ctx context.Context, params SystemUp
 	}
 	var out Page[types.UpdatesTrustRoot]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/update/trust-roots",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/update/trust-roots",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -269,12 +392,28 @@ func (s *SystemUpdateService) TrustRootListAll(ctx context.Context, params Syste
 	})
 }
 
+// SystemUpdateTrustRootViewParams holds the parameters for
+// [SystemUpdateService.TrustRootView].
+type SystemUpdateTrustRootViewParams struct {
+	// Required. ID of the trust root
+	TrustRootID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [SystemUpdateTrustRootViewParams].
+func (v SystemUpdateTrustRootViewParams) Validate() error {
+	return nil
+}
+
 // TrustRootView fetches trusted root role.
-func (s *SystemUpdateService) TrustRootView(ctx context.Context, trustRootID uuid.UUID) (*types.UpdatesTrustRoot, error) {
+func (s *SystemUpdateService) TrustRootView(ctx context.Context, params SystemUpdateTrustRootViewParams) (*types.UpdatesTrustRoot, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.UpdatesTrustRoot
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/update/trust-roots/" + url.PathEscape(trustRootID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/system/update/trust-roots/" + url.PathEscape(params.TrustRootID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

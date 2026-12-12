@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -35,7 +36,7 @@ func TestStructuredAndRawAPIErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = c.Projects.View(context.Background(), "missing")
+	_, err = c.Projects.View(context.Background(), oxide.ProjectViewParams{Project: "missing"})
 	if !oxide.IsNotFound(err) {
 		t.Fatalf("expected IsNotFound, got %v", err)
 	}
@@ -86,12 +87,12 @@ func TestUnexpectedStatuses(t *testing.T) {
 	}
 	_, err = c.System.Status.Ping(t.Context())
 	check(err, http.StatusSeeOther)
-	check(c.Projects.Delete(t.Context(), "project"), http.StatusSeeOther)
+	check(c.Projects.Delete(t.Context(), oxide.ProjectDeleteParams{Project: "project"}), http.StatusSeeOther)
 	raw, err := c.ConsoleAuth.DeviceAuthRequest(t.Context(), oxide.DeviceAuthRequestParams{})
 	defer raw.Close()
 	check(err, http.StatusSeeOther)
 	for idp, status := range map[types.Name]int{"ok": http.StatusOK, "found": http.StatusFound} {
-		_, err = c.Login.SAML(t.Context(), "silo", idp, oxide.LoginSAMLParams{Body: strings.NewReader("SAMLResponse=x")})
+		_, err = c.Login.SAML(t.Context(), oxide.LoginSAMLParams{SiloName: "silo", ProviderName: idp, Body: strings.NewReader("SAMLResponse=x")})
 		check(err, status)
 	}
 	if hc.CheckRedirect != nil {
@@ -99,7 +100,41 @@ func TestUnexpectedStatuses(t *testing.T) {
 	}
 }
 
-func TestMissingRequestInputs(t *testing.T) {
+func TestResponseContractAndBaseURL(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.RequestURI != "/prefix/v1/projects/a-b" {
+			t.Errorf("unexpected URI: %s", r.RequestURI)
+		}
+		if r.Method == http.MethodGet {
+			w.WriteHeader(http.StatusNoContent)
+		} else {
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer srv.Close()
+	for _, suffix := range []string{"?debug=1", "#fragment", "?", "#"} {
+		if _, err := oxide.NewClient(oxide.WithHost(srv.URL+suffix), oxide.WithToken("tok")); err == nil {
+			t.Errorf("accepted URL with %q", suffix)
+		}
+	}
+	c, err := oxide.NewClient(oxide.WithHost(srv.URL+"/prefix/"), oxide.WithToken("tok"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	project, err := c.Projects.View(t.Context(), oxide.ProjectViewParams{Project: "a-b"})
+	if apiErr, ok := oxide.AsAPIError(err); project != nil || !ok || apiErr.StatusCode != 204 {
+		t.Errorf("View returned %v, %v; want 204 error", project, err)
+	}
+	if apiErr, ok := oxide.AsAPIError(c.Projects.Delete(t.Context(), oxide.ProjectDeleteParams{Project: "a-b"})); !ok || apiErr.StatusCode != 200 {
+		t.Errorf("Delete returned %v; want 200 error", apiErr)
+	}
+	ws, err := c.Instances.SerialConsoleStreamRequest(oxide.InstanceSerialConsoleStreamParams{Instance: "a-b"})
+	if err != nil || ws.URL != "ws"+strings.TrimPrefix(srv.URL, "http")+"/prefix/v1/instances/a-b/serial-console/stream" {
+		t.Errorf("WebSocket URL = %q, %v", ws.URL, err)
+	}
+}
+
+func TestInvalidRequestInputs(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("unexpected request: %s %s", r.Method, r.URL)
 	}))
@@ -108,14 +143,68 @@ func TestMissingRequestInputs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Projects.Delete(t.Context(), ""); err == nil {
+	if err := c.Projects.Delete(t.Context(), oxide.ProjectDeleteParams{}); err == nil {
 		t.Error("accepted empty project")
 	}
-	if _, err := c.Instances.SerialConsoleStreamRequest("", oxide.InstanceSerialConsoleStreamParams{}); err == nil {
+	if _, err := c.Instances.SerialConsoleStreamRequest(oxide.InstanceSerialConsoleStreamParams{}); err == nil {
 		t.Error("accepted empty instance")
 	}
 	if _, err := c.System.Update.RepositoryUpload(t.Context(), oxide.SystemUpdateRepositoryUploadParams{FileName: "repo.zip"}); err == nil {
 		t.Error("accepted missing upload body")
+	}
+	if _, err := c.FloatingIPs.Update(t.Context(), oxide.FloatingIPUpdateParams{FloatingIP: "a/b"}); err == nil {
+		t.Error("accepted malformed path name")
+	}
+	if _, err := c.FloatingIPs.List(t.Context(), oxide.FloatingIPListParams{Limit: new(uint32(0))}); err == nil {
+		t.Error("accepted zero limit")
+	}
+	p := oxide.FloatingIPCreateParams{Project: "demo", Body: types.FloatingIPCreate{Name: "edge", AddressAllocator: new(types.NewAddressAllocator(types.AddressAllocatorExplicit{}))}}
+	want := p.Validate()
+	if want == nil || !strings.Contains(want.Error(), "Body: AddressAllocator: IP") {
+		t.Fatalf("missing nested field path: %v", want)
+	}
+	if _, err := c.FloatingIPs.Create(t.Context(), p); err == nil || err.Error() != want.Error() {
+		t.Errorf("Create returned %v, want %v", err, want)
+	}
+}
+
+func TestRequestConstraints(t *testing.T) {
+	const id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+	addr := netip.MustParseAddr("192.0.2.7")
+	ports := make([]types.L4PortRange, 257)
+	for i := range ports {
+		ports[i] = "80"
+	}
+	for _, tc := range []struct {
+		name  string
+		err   error
+		valid bool
+	}{
+		{"optional fields omitted", oxide.FloatingIPUpdateParams{FloatingIP: id}.Validate(), true},
+		{"invalid optional project", oxide.FloatingIPUpdateParams{FloatingIP: "edge", Project: new(types.NameOrID(""))}.Validate(), false},
+		{"UUID forbidden as name", types.Name(id).Validate(), false},
+		{"name at limit", types.Name(strings.Repeat("a", 63)).Validate(), true},
+		{"name too long", types.Name(strings.Repeat("a", 64)).Validate(), false},
+		{"minimum limit", oxide.FloatingIPListParams{Limit: new(uint32(1))}.Validate(), true},
+		{"unknown enum", oxide.FloatingIPListParams{SortBy: new(types.NameOrIDSortMode("future"))}.Validate(), false},
+		{"unknown variant", types.NewAddressAllocator(types.AddressAllocatorUnrecognized{}).Validate(), false},
+		{"empty union", types.AddressAllocator{}.Validate(), false},
+		{"explicit IP", types.NewAddressAllocator(types.AddressAllocatorExplicit{IP: addr}).Validate(), true},
+		{"wrong address family", types.IPv6Range{First: addr, Last: addr}.Validate(), false},
+		{"duplicate elements", types.RackMembershipAddSledsRequest{SledIDs: []types.BaseboardID{{}, {}}}.Validate(), false},
+		{"maximum items", types.VPCFirewallRuleFilter{Ports: ports[:256]}.Validate(), true},
+		{"too many items", types.VPCFirewallRuleFilter{Ports: ports}.Validate(), false},
+		{"single letter label", types.Hostname("a.b-c").Validate(), true},
+		{"trailing label dash", types.Hostname("a-.b").Validate(), false},
+		{"relative URI", types.WebhookReceiverUpdate{Endpoint: new("/path")}.Validate(), false},
+		{"Unicode length", types.Password(strings.Repeat("é", 512)).Validate(), true},
+	} {
+		if (tc.err == nil) != tc.valid {
+			t.Errorf("%s: got %v, want valid=%t", tc.name, tc.err, tc.valid)
+		}
+	}
+	if err := types.Password(strings.Repeat("é", 513)).Validate(); err == nil || strings.Contains(err.Error(), "é") {
+		t.Error("expected a length error without password contents")
 	}
 }
 
@@ -215,9 +304,7 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 	// 3. Support bundle file download with Range header AND slash in path param (verifies no double-escaping!).
 	dlResp, err := c.System.SupportBundles.DownloadFile(
 		context.Background(),
-		bundleID,
-		"dir/log.txt",
-		oxide.SupportBundleDownloadFileParams{Range: new("bytes=0-4")},
+		oxide.SupportBundleDownloadFileParams{BundleID: bundleID, File: "dir/log.txt", Range: new("bytes=0-4")},
 	)
 	if err != nil {
 		t.Fatalf("DownloadFile: %v", err)
@@ -231,7 +318,7 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 	}
 
 	// 4. Support bundle HEAD request.
-	headResp, err := c.System.SupportBundles.Head(context.Background(), bundleID, oxide.SupportBundleHeadParams{})
+	headResp, err := c.System.SupportBundles.Head(context.Background(), oxide.SupportBundleHeadParams{BundleID: bundleID})
 	if err != nil {
 		t.Fatalf("Head: %v", err)
 	}
@@ -240,12 +327,10 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 		t.Fatalf("Content-Length = %q", headResp.Header.Get("Content-Length"))
 	}
 
-	// 5. SAML login 303 redirect (must NOT follow redirect) with URL-ordered positional path args.
+	// 5. SAML login 303 redirect with two path fields.
 	redir, err := c.Login.SAML(
 		context.Background(),
-		"my-silo",
-		"okta",
-		oxide.LoginSAMLParams{Body: strings.NewReader("SAMLResponse=xyz")},
+		oxide.LoginSAMLParams{SiloName: "my-silo", ProviderName: "okta", Body: strings.NewReader("SAMLResponse=xyz")},
 	)
 	if err != nil {
 		t.Fatalf("Login.SAML: %v", err)
@@ -266,8 +351,8 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 	}
 	conn, err := httpsClient.Instances.SerialConsoleStream(
 		context.Background(),
-		"web-1",
 		oxide.InstanceSerialConsoleStreamParams{
+			Instance:   "web-1",
 			Project:    new(types.NameOrID("prod")),
 			MostRecent: new(uint64(1024)),
 		},
@@ -329,13 +414,13 @@ func TestAPIVersionHeader(t *testing.T) {
 	if _, err := c.System.Status.Ping(context.Background()); err != nil {
 		t.Fatalf("Ping: %v", err)
 	}
-	// Empty response endpoint (doEmpty) with positional path param and no Params struct.
-	if err := c.Projects.Delete(context.Background(), "my-proj"); err != nil {
+	// Empty response endpoint (doEmpty) with only a path field.
+	if err := c.Projects.Delete(context.Background(), oxide.ProjectDeleteParams{Project: "my-proj"}); err != nil {
 		t.Fatalf("Projects.Delete: %v", err)
 	}
 	// Raw response endpoint (doRaw)
 	bundleID := uuid.MustParse("11111111-2222-3333-4444-555555555555")
-	headResp, err := c.System.SupportBundles.Head(context.Background(), bundleID, oxide.SupportBundleHeadParams{})
+	headResp, err := c.System.SupportBundles.Head(context.Background(), oxide.SupportBundleHeadParams{BundleID: bundleID})
 	if err != nil {
 		t.Fatalf("SupportBundles.Head: %v", err)
 	}
@@ -343,9 +428,7 @@ func TestAPIVersionHeader(t *testing.T) {
 	// Redirect endpoint (doRedirect)
 	if _, err := c.Login.SAML(
 		context.Background(),
-		"silo",
-		"idp",
-		oxide.LoginSAMLParams{Body: strings.NewReader("SAMLResponse=x")},
+		oxide.LoginSAMLParams{SiloName: "silo", ProviderName: "idp", Body: strings.NewReader("SAMLResponse=x")},
 	); err != nil {
 		t.Fatalf("Login.SAML: %v", err)
 	}
@@ -361,7 +444,7 @@ func TestAPIVersionHeader(t *testing.T) {
 	}
 
 	// WebSocket request builder
-	wsReq, err := c.Instances.SerialConsoleStreamRequest("web-1", oxide.InstanceSerialConsoleStreamParams{})
+	wsReq, err := c.Instances.SerialConsoleStreamRequest(oxide.InstanceSerialConsoleStreamParams{Instance: "web-1"})
 	if err != nil {
 		t.Fatalf("SerialConsoleStreamRequest: %v", err)
 	}

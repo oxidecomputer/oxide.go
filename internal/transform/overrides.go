@@ -16,12 +16,25 @@ func applyOverrides(byRaw map[string]*ir.TypeDef, cfg *config.Config) error {
 		}
 		switch ov.Kind {
 		case "named_scalar":
+			// Preserve the two allowed wire forms when collapsing UUID | Name.
+			if u := td.Union; ov.GoType == "string" && u != nil && u.Encoding == ir.UnionUntagged && len(u.Variants) == 2 {
+				for i, v := range u.Variants {
+					other := u.Variants[1-i].ValueType
+					if v.ValueType.Primitive == ir.PrimUUID && other.Named != "" && byRaw[other.Named] != nil && byRaw[other.Named].BaseType.Primitive == ir.PrimString {
+						td.UUIDAlternative = other.Named
+					}
+				}
+			}
 			td.Kind = ir.TypeDefScalar
 			td.GoName = ov.GoName
 			td.Union = nil
 			td.Fields = nil
 			td.EnumValues = nil
-			td.BaseType = scalarFromOverride(ov.GoType, ov.Import)
+			base := scalarFromOverride(ov.GoType, ov.Import)
+			if base.Primitive == td.BaseType.Primitive {
+				base.Constraints = td.BaseType.Constraints
+			}
+			td.BaseType = base
 		case "external":
 			td.Kind = ir.TypeDefExternal
 			td.Union = nil
@@ -77,6 +90,7 @@ func resolveRefs(spec *ir.Spec, byRaw map[string]*ir.TypeDef) error {
 			switch td.Kind {
 			case ir.TypeDefExternal:
 				tr.Kind = ir.TypeRefExternal
+				tr.Constraints = td.BaseType.Constraints
 				tr.ExternalType = td.ExternalGoType
 				tr.Import = td.ExternalImport
 				tr.GoName = td.ExternalGoType
@@ -88,6 +102,7 @@ func resolveRefs(spec *ir.Spec, byRaw map[string]*ir.TypeDef) error {
 				*tr = ir.TypeRef{Kind: ir.TypeRefPage, Elem: &item}
 			default:
 				tr.GoName = td.GoName
+				tr.Primitive = td.BaseType.Primitive
 			}
 		case ir.TypeRefArray, ir.TypeRefMap, ir.TypeRefPage:
 			return resolve(tr.Elem)
@@ -154,6 +169,23 @@ func resolveRefs(spec *ir.Spec, byRaw map[string]*ir.TypeDef) error {
 		}
 	}
 
+	// All referenced structs now have their final field names and pointer shapes.
+	for _, td := range spec.Types {
+		if td.Union == nil || td.Union.Encoding != ir.UnionUntagged {
+			continue
+		}
+		for _, v := range td.Union.Variants {
+			if v.ValueType.Kind != ir.TypeRefNamed {
+				continue
+			}
+			for _, f := range byRaw[v.ValueType.Named].Fields {
+				if !f.Pointer && (f.Type.Primitive == ir.PrimIPv4 || f.Type.Primitive == ir.PrimIPv6) {
+					v.FamilyFields = append(v.FamilyFields, f)
+				}
+			}
+		}
+	}
+
 	for _, op := range spec.Operations {
 		for _, p := range op.Params {
 			if err := resolve(&p.Type); err != nil {
@@ -170,12 +202,22 @@ func resolveRefs(spec *ir.Spec, byRaw map[string]*ir.TypeDef) error {
 				return fmt.Errorf("op %q body: %w", op.OperationID, err)
 			}
 		}
+		if op.Body.Kind == ir.BodyForm {
+			td := byRaw[op.Body.Type.Named]
+			if td == nil || td.Kind != ir.TypeDefStruct {
+				return fmt.Errorf("op %q: form requires a named object schema", op.OperationID)
+			}
+			op.Body.FormFields = td.Fields
+		}
 		switch op.Response.Kind {
 		case ir.ResponseJSON:
 			if err := resolve(&op.Response.Type); err != nil {
 				return fmt.Errorf("op %q response: %w", op.OperationID, err)
 			}
+			// Preserve the public *T return for named response schemas, including aliases.
+			op.Response.Pointer = !op.Response.Type.IsReferenceType()
 		case ir.ResponsePage:
+			op.Response.Pointer = true
 			if err := resolve(&op.Response.PageItem); err != nil {
 				return fmt.Errorf("op %q page item: %w", op.OperationID, err)
 			}

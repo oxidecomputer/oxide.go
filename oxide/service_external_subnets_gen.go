@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -22,15 +23,33 @@ type ExternalSubnetsService struct {
 // ExternalSubnetAttachParams holds the parameters for
 // [ExternalSubnetsService.Attach].
 type ExternalSubnetAttachParams struct {
+	// Required. Name or ID of the external subnet
+	ExternalSubnet types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.ExternalSubnetAttach
 }
 
+// Validate checks the OpenAPI request constraints for [ExternalSubnetAttachParams].
+func (v ExternalSubnetAttachParams) Validate() error {
+	if err := v.ExternalSubnet.Validate(); err != nil {
+		return fmt.Errorf("ExternalSubnet: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Attach attaches external subnet to instance.
-func (s *ExternalSubnetsService) Attach(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetAttachParams) (*types.ExternalSubnet, error) {
-	if externalSubnet == "" {
-		return nil, errors.New("oxide: external_subnet is required")
+func (s *ExternalSubnetsService) Attach(ctx context.Context, params ExternalSubnetAttachParams) (*types.ExternalSubnet, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -38,10 +57,11 @@ func (s *ExternalSubnetsService) Attach(ctx context.Context, externalSubnet type
 	}
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)) + "/attach",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)) + "/attach",
+		statusCodes: []int{202},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -51,21 +71,36 @@ func (s *ExternalSubnetsService) Attach(ctx context.Context, externalSubnet type
 // ExternalSubnetCreateParams holds the parameters for
 // [ExternalSubnetsService.Create].
 type ExternalSubnetCreateParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the project
 	Project types.NameOrID
 	Body    types.ExternalSubnetCreate
 }
 
+// Validate checks the OpenAPI request constraints for [ExternalSubnetCreateParams].
+func (v ExternalSubnetCreateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Create creates external subnet.
 func (s *ExternalSubnetsService) Create(ctx context.Context, params ExternalSubnetCreateParams) (*types.ExternalSubnet, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/external-subnets",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/external-subnets",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -75,37 +110,68 @@ func (s *ExternalSubnetsService) Create(ctx context.Context, params ExternalSubn
 // ExternalSubnetDeleteParams holds the parameters for
 // [ExternalSubnetsService.Delete].
 type ExternalSubnetDeleteParams struct {
+	// Required. Name or ID of the external subnet
+	ExternalSubnet types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [ExternalSubnetDeleteParams].
+func (v ExternalSubnetDeleteParams) Validate() error {
+	if err := v.ExternalSubnet.Validate(); err != nil {
+		return fmt.Errorf("ExternalSubnet: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // Delete deletes external subnet.
-func (s *ExternalSubnetsService) Delete(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetDeleteParams) error {
-	if externalSubnet == "" {
-		return errors.New("oxide: external_subnet is required")
+func (s *ExternalSubnetsService) Delete(ctx context.Context, params ExternalSubnetDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // ExternalSubnetDetachParams holds the parameters for
 // [ExternalSubnetsService.Detach].
 type ExternalSubnetDetachParams struct {
+	// Required. Name or ID of the external subnet
+	ExternalSubnet types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [ExternalSubnetDetachParams].
+func (v ExternalSubnetDetachParams) Validate() error {
+	if err := v.ExternalSubnet.Validate(); err != nil {
+		return fmt.Errorf("ExternalSubnet: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // Detach detaches external subnet from instance.
-func (s *ExternalSubnetsService) Detach(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetDetachParams) (*types.ExternalSubnet, error) {
-	if externalSubnet == "" {
-		return nil, errors.New("oxide: external_subnet is required")
+func (s *ExternalSubnetsService) Detach(ctx context.Context, params ExternalSubnetDetachParams) (*types.ExternalSubnet, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -113,9 +179,10 @@ func (s *ExternalSubnetsService) Detach(ctx context.Context, externalSubnet type
 	}
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)) + "/detach",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)) + "/detach",
+		statusCodes: []int{202},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -134,10 +201,33 @@ type ExternalSubnetListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [ExternalSubnetListParams].
+func (v ExternalSubnetListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists external subnets.
 //
 // To iterate over all items, use [ExternalSubnetsService.ListAll].
 func (s *ExternalSubnetsService) List(ctx context.Context, params ExternalSubnetListParams) (*Page[types.ExternalSubnet], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -153,9 +243,10 @@ func (s *ExternalSubnetsService) List(ctx context.Context, params ExternalSubnet
 	}
 	var out Page[types.ExternalSubnet]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/external-subnets",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/external-subnets",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -175,15 +266,33 @@ func (s *ExternalSubnetsService) ListAll(ctx context.Context, params ExternalSub
 // ExternalSubnetUpdateParams holds the parameters for
 // [ExternalSubnetsService.Update].
 type ExternalSubnetUpdateParams struct {
+	// Required. Name or ID of the external subnet
+	ExternalSubnet types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.ExternalSubnetUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [ExternalSubnetUpdateParams].
+func (v ExternalSubnetUpdateParams) Validate() error {
+	if err := v.ExternalSubnet.Validate(); err != nil {
+		return fmt.Errorf("ExternalSubnet: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Update updates external subnet.
-func (s *ExternalSubnetsService) Update(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetUpdateParams) (*types.ExternalSubnet, error) {
-	if externalSubnet == "" {
-		return nil, errors.New("oxide: external_subnet is required")
+func (s *ExternalSubnetsService) Update(ctx context.Context, params ExternalSubnetUpdateParams) (*types.ExternalSubnet, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -191,10 +300,11 @@ func (s *ExternalSubnetsService) Update(ctx context.Context, externalSubnet type
 	}
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)),
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)),
+		statusCodes: []int{200},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -204,14 +314,29 @@ func (s *ExternalSubnetsService) Update(ctx context.Context, externalSubnet type
 // ExternalSubnetViewParams holds the parameters for
 // [ExternalSubnetsService.View].
 type ExternalSubnetViewParams struct {
+	// Required. Name or ID of the external subnet
+	ExternalSubnet types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [ExternalSubnetViewParams].
+func (v ExternalSubnetViewParams) Validate() error {
+	if err := v.ExternalSubnet.Validate(); err != nil {
+		return fmt.Errorf("ExternalSubnet: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // View fetches external subnet.
-func (s *ExternalSubnetsService) View(ctx context.Context, externalSubnet types.NameOrID, params ExternalSubnetViewParams) (*types.ExternalSubnet, error) {
-	if externalSubnet == "" {
-		return nil, errors.New("oxide: external_subnet is required")
+func (s *ExternalSubnetsService) View(ctx context.Context, params ExternalSubnetViewParams) (*types.ExternalSubnet, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -219,9 +344,10 @@ func (s *ExternalSubnetsService) View(ctx context.Context, externalSubnet types.
 	}
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/external-subnets/" + url.PathEscape(string(externalSubnet)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

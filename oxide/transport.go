@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/oxidecomputer/oxide.go/oxide/types"
@@ -64,21 +65,19 @@ type WebSocketRequest struct {
 }
 
 type requestSpec struct {
-	method   string
-	path     string
-	query    url.Values
-	headers  http.Header
-	jsonBody any
-	formBody url.Values
-	rawBody  io.Reader
+	statusCodes []int // A default-only response accepts any 2xx status.
+	method      string
+	path        string
+	query       url.Values
+	headers     http.Header
+	jsonBody    any
+	formBody    url.Values
+	rawBody     io.Reader
 }
 
-func (c *Client) buildURL(path string, query url.Values) string {
-	base := strings.TrimRight(c.baseURL.String(), "/")
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
-	}
-	full := base + path
+func buildURL(baseURL *url.URL, path string, query url.Values) string {
+	// Generated paths already contain escaped path parameters.
+	full := strings.TrimRight(baseURL.String(), "/") + path
 	if len(query) > 0 {
 		full += "?" + query.Encode()
 	}
@@ -96,15 +95,6 @@ func (c *Client) buildWebSocketRequest(path string, query url.Values, extra http
 	default:
 		return WebSocketRequest{}, fmt.Errorf("oxide: cannot derive websocket scheme from %q", baseURL.Scheme)
 	}
-	base := strings.TrimRight(baseURL.String(), "/")
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
-	}
-	full := base + path
-	if len(query) > 0 {
-		full += "?" + query.Encode()
-	}
-
 	h := make(http.Header)
 	if extra != nil {
 		for k, vals := range extra {
@@ -122,7 +112,7 @@ func (c *Client) buildWebSocketRequest(path string, query url.Values, extra http
 	if c.userAgent != "" {
 		h.Set("User-Agent", c.userAgent)
 	}
-	return WebSocketRequest{URL: full, Header: h}, nil
+	return WebSocketRequest{URL: buildURL(&baseURL, path, query), Header: h}, nil
 }
 
 func (c *Client) newRequest(ctx context.Context, spec requestSpec) (*http.Request, error) {
@@ -145,7 +135,7 @@ func (c *Client) newRequest(ctx context.Context, spec requestSpec) (*http.Reques
 		contentType = "application/octet-stream"
 	}
 
-	req, err := http.NewRequestWithContext(ctx, spec.method, c.buildURL(spec.path, spec.query), body)
+	req, err := http.NewRequestWithContext(ctx, spec.method, buildURL(c.baseURL, spec.path, spec.query), body)
 	if err != nil {
 		return nil, fmt.Errorf("oxide: create request: %w", err)
 	}
@@ -169,25 +159,36 @@ func (c *Client) newRequest(ctx context.Context, spec requestSpec) (*http.Reques
 	return req, nil
 }
 
-func (c *Client) doJSON(ctx context.Context, spec requestSpec, dst any) error {
+func (c *Client) do(ctx context.Context, spec requestSpec) (*http.Response, error) {
 	req, err := c.newRequest(ctx, spec)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	req.Header.Set("Accept", "application/json")
-
 	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	accepted := resp.StatusCode >= 200 && resp.StatusCode < 300
+	if len(spec.statusCodes) > 0 {
+		accepted = slices.Contains(spec.statusCodes, resp.StatusCode)
+	}
+	if !accepted {
+		defer resp.Body.Close()
+		return nil, decodeAPIError(resp)
+	}
+	return resp, nil
+}
+
+func (c *Client) doJSON(ctx context.Context, spec requestSpec, dst any) error {
+	if spec.headers == nil {
+		spec.headers = make(http.Header)
+	}
+	spec.headers.Set("Accept", "application/json")
+	resp, err := c.do(ctx, spec)
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return decodeAPIError(resp)
-	}
-	if dst == nil || resp.StatusCode == http.StatusNoContent {
-		return nil
-	}
 	if err := jsonv2.UnmarshalRead(resp.Body, dst); err != nil {
 		return fmt.Errorf("oxide: decode response body: %w", err)
 	}
@@ -195,38 +196,20 @@ func (c *Client) doJSON(ctx context.Context, spec requestSpec, dst any) error {
 }
 
 func (c *Client) doEmpty(ctx context.Context, spec requestSpec) error {
-	req, err := c.newRequest(ctx, spec)
+	resp, err := c.do(ctx, spec)
 	if err != nil {
 		return err
 	}
-
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return decodeAPIError(resp)
-	}
+	resp.Body.Close()
 	return nil
 }
 
 func (c *Client) doRaw(ctx context.Context, spec requestSpec) (*RawResponse, error) {
-	req, err := c.newRequest(ctx, spec)
+	resp, err := c.do(ctx, spec)
 	if err != nil {
 		return nil, err
 	}
 
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		defer resp.Body.Close()
-		return nil, decodeAPIError(resp)
-	}
 	return &RawResponse{
 		StatusCode: resp.StatusCode,
 		Header:     resp.Header.Clone(),
@@ -235,20 +218,12 @@ func (c *Client) doRaw(ctx context.Context, spec requestSpec) (*RawResponse, err
 }
 
 func (c *Client) doRedirect(ctx context.Context, spec requestSpec) (*RedirectResponse, error) {
-	req, err := c.newRequest(ctx, spec)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := c.httpClient.Do(req)
+	resp, err := c.do(ctx, spec)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusSeeOther {
-		return nil, decodeAPIError(resp)
-	}
 	return &RedirectResponse{
 		StatusCode: resp.StatusCode,
 		Location:   resp.Header.Get("Location"),

@@ -184,25 +184,15 @@ func (g *generator) emitUntaggedUnmarshal(buf *bytes.Buffer, u *ir.UnionDef) {
 			return nil
 		}
 	}
-`, v.GoName, g.untaggedGuard(v.ValueType))
+`, v.GoName, untaggedGuard(v))
 	}
 	fmt.Fprintf(buf, "\tu.value = %s{Raw: raw.Clone()}\n", u.UnknownGoName)
 }
 
 // IPv4 and IPv6 ranges share a JSON shape, so check the address family too.
-func (g *generator) untaggedGuard(tr *ir.TypeRef) string {
-	if tr.Kind != ir.TypeRefNamed {
-		return ""
-	}
-	td, ok := g.types[tr.Named]
-	if !ok || td.Kind != ir.TypeDefStruct {
-		return ""
-	}
+func untaggedGuard(v *ir.UnionVariant) string {
 	var checks strings.Builder
-	for _, f := range td.Fields {
-		if f.Pointer || f.Type.Kind != ir.TypeRefPrimitive {
-			continue
-		}
+	for _, f := range v.FamilyFields {
 		switch f.Type.Primitive {
 		case ir.PrimIPv4:
 			fmt.Fprintf(&checks, " && val.Value.%s.Is4()", f.GoName)

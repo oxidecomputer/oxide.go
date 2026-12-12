@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -21,6 +22,8 @@ type InstancesService struct {
 // InstanceAntiAffinityGroupListParams holds the parameters for
 // [InstancesService.AntiAffinityGroupList].
 type InstanceAntiAffinityGroupListParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -30,12 +33,35 @@ type InstanceAntiAffinityGroupListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceAntiAffinityGroupListParams].
+func (v InstanceAntiAffinityGroupListParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // AntiAffinityGroupList lists anti-affinity groups containing instance.
 //
 // To iterate over all items, use [InstancesService.AntiAffinityGroupListAll].
-func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, instance types.NameOrID, params InstanceAntiAffinityGroupListParams) (*Page[types.AntiAffinityGroup], error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, params InstanceAntiAffinityGroupListParams) (*Page[types.AntiAffinityGroup], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -52,9 +78,10 @@ func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, instance t
 	}
 	var out Page[types.AntiAffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/anti-affinity-groups",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/anti-affinity-groups",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -64,31 +91,46 @@ func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, instance t
 // AntiAffinityGroupListAll iterates over the items returned by
 // [InstancesService.AntiAffinityGroupList], starting at params.PageToken. It
 // stops after yielding the first error.
-func (s *InstancesService) AntiAffinityGroupListAll(ctx context.Context, instance types.NameOrID, params InstanceAntiAffinityGroupListParams) iter.Seq2[types.AntiAffinityGroup, error] {
+func (s *InstancesService) AntiAffinityGroupListAll(ctx context.Context, params InstanceAntiAffinityGroupListParams) iter.Seq2[types.AntiAffinityGroup, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroup], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.AntiAffinityGroupList(ctx, instance, p)
+		return s.AntiAffinityGroupList(ctx, p)
 	})
 }
 
 // InstanceCreateParams holds the parameters for [InstancesService.Create].
 type InstanceCreateParams struct {
-	// Name or ID of the project
+	// Required. Name or ID of the project
 	Project types.NameOrID
 	Body    types.InstanceCreate
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceCreateParams].
+func (v InstanceCreateParams) Validate() error {
+	if err := v.Project.Validate(); err != nil {
+		return fmt.Errorf("Project: %w", err)
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Create creates instance.
 func (s *InstancesService) Create(ctx context.Context, params InstanceCreateParams) (*types.Instance, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("project", string(params.Project))
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/instances",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/instances",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -97,38 +139,72 @@ func (s *InstancesService) Create(ctx context.Context, params InstanceCreatePara
 
 // InstanceDeleteParams holds the parameters for [InstancesService.Delete].
 type InstanceDeleteParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceDeleteParams].
+func (v InstanceDeleteParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // Delete deletes instance.
-func (s *InstancesService) Delete(ctx context.Context, instance types.NameOrID, params InstanceDeleteParams) error {
-	if instance == "" {
-		return errors.New("oxide: instance is required")
+func (s *InstancesService) Delete(ctx context.Context, params InstanceDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // InstanceDiskAttachParams holds the parameters for
 // [InstancesService.DiskAttach].
 type InstanceDiskAttachParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.DiskPath
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceDiskAttachParams].
+func (v InstanceDiskAttachParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // DiskAttach attaches disk to instance.
-func (s *InstancesService) DiskAttach(ctx context.Context, instance types.NameOrID, params InstanceDiskAttachParams) (*types.Disk, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) DiskAttach(ctx context.Context, params InstanceDiskAttachParams) (*types.Disk, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -136,10 +212,11 @@ func (s *InstancesService) DiskAttach(ctx context.Context, instance types.NameOr
 	}
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/instances/" + url.PathEscape(string(instance)) + "/disks/attach",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/disks/attach",
+		statusCodes: []int{202},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -149,15 +226,33 @@ func (s *InstancesService) DiskAttach(ctx context.Context, instance types.NameOr
 // InstanceDiskDetachParams holds the parameters for
 // [InstancesService.DiskDetach].
 type InstanceDiskDetachParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.DiskPath
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceDiskDetachParams].
+func (v InstanceDiskDetachParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // DiskDetach detaches disk from instance.
-func (s *InstancesService) DiskDetach(ctx context.Context, instance types.NameOrID, params InstanceDiskDetachParams) (*types.Disk, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) DiskDetach(ctx context.Context, params InstanceDiskDetachParams) (*types.Disk, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -165,10 +260,11 @@ func (s *InstancesService) DiskDetach(ctx context.Context, instance types.NameOr
 	}
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/instances/" + url.PathEscape(string(instance)) + "/disks/detach",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/disks/detach",
+		statusCodes: []int{202},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -177,6 +273,8 @@ func (s *InstancesService) DiskDetach(ctx context.Context, instance types.NameOr
 
 // InstanceDiskListParams holds the parameters for [InstancesService.DiskList].
 type InstanceDiskListParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -186,12 +284,35 @@ type InstanceDiskListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceDiskListParams].
+func (v InstanceDiskListParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // DiskList lists disks for instance.
 //
 // To iterate over all items, use [InstancesService.DiskListAll].
-func (s *InstancesService) DiskList(ctx context.Context, instance types.NameOrID, params InstanceDiskListParams) (*Page[types.Disk], error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) DiskList(ctx context.Context, params InstanceDiskListParams) (*Page[types.Disk], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -208,9 +329,10 @@ func (s *InstancesService) DiskList(ctx context.Context, instance types.NameOrID
 	}
 	var out Page[types.Disk]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/disks",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/disks",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -219,26 +341,44 @@ func (s *InstancesService) DiskList(ctx context.Context, instance types.NameOrID
 
 // DiskListAll iterates over the items returned by [InstancesService.DiskList],
 // starting at params.PageToken. It stops after yielding the first error.
-func (s *InstancesService) DiskListAll(ctx context.Context, instance types.NameOrID, params InstanceDiskListParams) iter.Seq2[types.Disk, error] {
+func (s *InstancesService) DiskListAll(ctx context.Context, params InstanceDiskListParams) iter.Seq2[types.Disk, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Disk], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.DiskList(ctx, instance, p)
+		return s.DiskList(ctx, p)
 	})
 }
 
 // InstanceEphemeralIPAttachParams holds the parameters for
 // [InstancesService.EphemeralIPAttach].
 type InstanceEphemeralIPAttachParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.EphemeralIPCreate
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceEphemeralIPAttachParams].
+func (v InstanceEphemeralIPAttachParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // EphemeralIPAttach allocates and attach ephemeral IP to instance.
-func (s *InstancesService) EphemeralIPAttach(ctx context.Context, instance types.NameOrID, params InstanceEphemeralIPAttachParams) (*types.ExternalIP, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) EphemeralIPAttach(ctx context.Context, params InstanceEphemeralIPAttachParams) (*types.ExternalIP, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -246,10 +386,11 @@ func (s *InstancesService) EphemeralIPAttach(ctx context.Context, instance types
 	}
 	var out types.ExternalIP
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/instances/" + url.PathEscape(string(instance)) + "/external-ips/ephemeral",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/external-ips/ephemeral",
+		statusCodes: []int{202},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -259,6 +400,8 @@ func (s *InstancesService) EphemeralIPAttach(ctx context.Context, instance types
 // InstanceEphemeralIPDetachParams holds the parameters for
 // [InstancesService.EphemeralIPDetach].
 type InstanceEphemeralIPDetachParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// The IP version of the ephemeral IP to detach.
 	//
 	// Required when the instance has both IPv4 and IPv6 ephemeral IPs. If only one
@@ -268,13 +411,31 @@ type InstanceEphemeralIPDetachParams struct {
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceEphemeralIPDetachParams].
+func (v InstanceEphemeralIPDetachParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.IPVersion != nil {
+		if err := v.IPVersion.Validate(); err != nil {
+			return fmt.Errorf("IPVersion: %w", err)
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // EphemeralIPDetach detaches and deallocate ephemeral IP from instance.
 //
 // When an instance has both IPv4 and IPv6 ephemeral IPs, the `ip_version` query
 // parameter must be specified to identify which IP to detach.
-func (s *InstancesService) EphemeralIPDetach(ctx context.Context, instance types.NameOrID, params InstanceEphemeralIPDetachParams) error {
-	if instance == "" {
-		return errors.New("oxide: instance is required")
+func (s *InstancesService) EphemeralIPDetach(ctx context.Context, params InstanceEphemeralIPDetachParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.IPVersion != nil {
@@ -284,23 +445,39 @@ func (s *InstancesService) EphemeralIPDetach(ctx context.Context, instance types
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/external-ips/ephemeral",
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/external-ips/ephemeral",
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
 // InstanceExternalIPListParams holds the parameters for
 // [InstancesService.ExternalIPList].
 type InstanceExternalIPListParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceExternalIPListParams].
+func (v InstanceExternalIPListParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // ExternalIPList lists external IP addresses.
-func (s *InstancesService) ExternalIPList(ctx context.Context, instance types.NameOrID, params InstanceExternalIPListParams) (*Page[types.ExternalIP], error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) ExternalIPList(ctx context.Context, params InstanceExternalIPListParams) (*Page[types.ExternalIP], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -308,9 +485,10 @@ func (s *InstancesService) ExternalIPList(ctx context.Context, instance types.Na
 	}
 	var out Page[types.ExternalIP]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/external-ips",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/external-ips",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -320,14 +498,29 @@ func (s *InstancesService) ExternalIPList(ctx context.Context, instance types.Na
 // InstanceExternalSubnetListParams holds the parameters for
 // [InstancesService.ExternalSubnetList].
 type InstanceExternalSubnetListParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceExternalSubnetListParams].
+func (v InstanceExternalSubnetListParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // ExternalSubnetList lists external subnets attached to instance.
-func (s *InstancesService) ExternalSubnetList(ctx context.Context, instance types.NameOrID, params InstanceExternalSubnetListParams) (*Page[types.ExternalSubnet], error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) ExternalSubnetList(ctx context.Context, params InstanceExternalSubnetListParams) (*Page[types.ExternalSubnet], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -335,9 +528,10 @@ func (s *InstancesService) ExternalSubnetList(ctx context.Context, instance type
 	}
 	var out Page[types.ExternalSubnet]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/external-subnets",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/external-subnets",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -355,10 +549,33 @@ type InstanceListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceListParams].
+func (v InstanceListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists instances.
 //
 // To iterate over all items, use [InstancesService.ListAll].
 func (s *InstancesService) List(ctx context.Context, params InstanceListParams) (*Page[types.Instance], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -374,9 +591,10 @@ func (s *InstancesService) List(ctx context.Context, params InstanceListParams) 
 	}
 	var out Page[types.Instance]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -396,7 +614,7 @@ func (s *InstancesService) ListAll(ctx context.Context, params InstanceListParam
 // InstanceNetworkInterfaceCreateParams holds the parameters for
 // [InstancesService.NetworkInterfaceCreate].
 type InstanceNetworkInterfaceCreateParams struct {
-	// Name or ID of the instance
+	// Required. Name or ID of the instance
 	Instance types.NameOrID
 	// Name or ID of the project, only required if `instance` is provided as a
 	// `Name`
@@ -404,8 +622,27 @@ type InstanceNetworkInterfaceCreateParams struct {
 	Body    types.InstanceNetworkInterfaceCreate
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceNetworkInterfaceCreateParams].
+func (v InstanceNetworkInterfaceCreateParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // NetworkInterfaceCreate creates network interface.
 func (s *InstancesService) NetworkInterfaceCreate(ctx context.Context, params InstanceNetworkInterfaceCreateParams) (*types.InstanceNetworkInterface, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	query.Set("instance", string(params.Instance))
 	if params.Project != nil {
@@ -413,10 +650,11 @@ func (s *InstancesService) NetworkInterfaceCreate(ctx context.Context, params In
 	}
 	var out types.InstanceNetworkInterface
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/network-interfaces",
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/network-interfaces",
+		statusCodes: []int{201},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -426,11 +664,31 @@ func (s *InstancesService) NetworkInterfaceCreate(ctx context.Context, params In
 // InstanceNetworkInterfaceDeleteParams holds the parameters for
 // [InstancesService.NetworkInterfaceDelete].
 type InstanceNetworkInterfaceDeleteParams struct {
+	// Required. Name or ID of the network interface
+	Interface types.NameOrID
 	// Name or ID of the instance
 	Instance *types.NameOrID
 	// Name or ID of the project, only required if `instance` is provided as a
 	// `Name`
 	Project *types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [InstanceNetworkInterfaceDeleteParams].
+func (v InstanceNetworkInterfaceDeleteParams) Validate() error {
+	if err := v.Interface.Validate(); err != nil {
+		return fmt.Errorf("Interface: %w", err)
+	}
+	if v.Instance != nil {
+		if err := v.Instance.Validate(); err != nil {
+			return fmt.Errorf("Instance: %w", err)
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
 }
 
 // NetworkInterfaceDelete deletes network interface.
@@ -439,9 +697,9 @@ type InstanceNetworkInterfaceDeleteParams struct {
 // are any secondary interfaces. A new primary interface must be designated
 // first. The primary interface can be deleted if there are no secondary
 // interfaces.
-func (s *InstancesService) NetworkInterfaceDelete(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceDeleteParams) error {
-	if interfaceParam == "" {
-		return errors.New("oxide: interface is required")
+func (s *InstancesService) NetworkInterfaceDelete(ctx context.Context, params InstanceNetworkInterfaceDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
 	}
 	query := make(url.Values)
 	if params.Instance != nil {
@@ -451,9 +709,10 @@ func (s *InstancesService) NetworkInterfaceDelete(ctx context.Context, interface
 		query.Set("project", string(*params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/network-interfaces/" + url.PathEscape(string(interfaceParam)),
-		query:  query,
+		method:      http.MethodDelete,
+		path:        "/v1/network-interfaces/" + url.PathEscape(string(params.Interface)),
+		statusCodes: []int{204},
+		query:       query,
 	})
 }
 
@@ -472,10 +731,38 @@ type InstanceNetworkInterfaceListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceNetworkInterfaceListParams].
+func (v InstanceNetworkInterfaceListParams) Validate() error {
+	if v.Instance != nil {
+		if err := v.Instance.Validate(); err != nil {
+			return fmt.Errorf("Instance: %w", err)
+		}
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // NetworkInterfaceList lists network interfaces.
 //
 // To iterate over all items, use [InstancesService.NetworkInterfaceListAll].
 func (s *InstancesService) NetworkInterfaceList(ctx context.Context, params InstanceNetworkInterfaceListParams) (*Page[types.InstanceNetworkInterface], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Instance != nil {
 		query.Set("instance", string(*params.Instance))
@@ -494,9 +781,10 @@ func (s *InstancesService) NetworkInterfaceList(ctx context.Context, params Inst
 	}
 	var out Page[types.InstanceNetworkInterface]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/network-interfaces",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/network-interfaces",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -517,6 +805,8 @@ func (s *InstancesService) NetworkInterfaceListAll(ctx context.Context, params I
 // InstanceNetworkInterfaceUpdateParams holds the parameters for
 // [InstancesService.NetworkInterfaceUpdate].
 type InstanceNetworkInterfaceUpdateParams struct {
+	// Required. Name or ID of the network interface
+	Interface types.NameOrID
 	// Name or ID of the instance
 	Instance *types.NameOrID
 	// Name or ID of the project, only required if `instance` is provided as a
@@ -525,10 +815,31 @@ type InstanceNetworkInterfaceUpdateParams struct {
 	Body    types.InstanceNetworkInterfaceUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceNetworkInterfaceUpdateParams].
+func (v InstanceNetworkInterfaceUpdateParams) Validate() error {
+	if err := v.Interface.Validate(); err != nil {
+		return fmt.Errorf("Interface: %w", err)
+	}
+	if v.Instance != nil {
+		if err := v.Instance.Validate(); err != nil {
+			return fmt.Errorf("Instance: %w", err)
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // NetworkInterfaceUpdate updates network interface.
-func (s *InstancesService) NetworkInterfaceUpdate(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceUpdateParams) (*types.InstanceNetworkInterface, error) {
-	if interfaceParam == "" {
-		return nil, errors.New("oxide: interface is required")
+func (s *InstancesService) NetworkInterfaceUpdate(ctx context.Context, params InstanceNetworkInterfaceUpdateParams) (*types.InstanceNetworkInterface, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Instance != nil {
@@ -539,10 +850,11 @@ func (s *InstancesService) NetworkInterfaceUpdate(ctx context.Context, interface
 	}
 	var out types.InstanceNetworkInterface
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/network-interfaces/" + url.PathEscape(string(interfaceParam)),
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/network-interfaces/" + url.PathEscape(string(params.Interface)),
+		statusCodes: []int{200},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -552,6 +864,8 @@ func (s *InstancesService) NetworkInterfaceUpdate(ctx context.Context, interface
 // InstanceNetworkInterfaceViewParams holds the parameters for
 // [InstancesService.NetworkInterfaceView].
 type InstanceNetworkInterfaceViewParams struct {
+	// Required. Name or ID of the network interface
+	Interface types.NameOrID
 	// Name or ID of the instance
 	Instance *types.NameOrID
 	// Name or ID of the project, only required if `instance` is provided as a
@@ -559,10 +873,28 @@ type InstanceNetworkInterfaceViewParams struct {
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceNetworkInterfaceViewParams].
+func (v InstanceNetworkInterfaceViewParams) Validate() error {
+	if err := v.Interface.Validate(); err != nil {
+		return fmt.Errorf("Interface: %w", err)
+	}
+	if v.Instance != nil {
+		if err := v.Instance.Validate(); err != nil {
+			return fmt.Errorf("Instance: %w", err)
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // NetworkInterfaceView fetches network interface.
-func (s *InstancesService) NetworkInterfaceView(ctx context.Context, interfaceParam types.NameOrID, params InstanceNetworkInterfaceViewParams) (*types.InstanceNetworkInterface, error) {
-	if interfaceParam == "" {
-		return nil, errors.New("oxide: interface is required")
+func (s *InstancesService) NetworkInterfaceView(ctx context.Context, params InstanceNetworkInterfaceViewParams) (*types.InstanceNetworkInterface, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Instance != nil {
@@ -573,9 +905,10 @@ func (s *InstancesService) NetworkInterfaceView(ctx context.Context, interfacePa
 	}
 	var out types.InstanceNetworkInterface
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/network-interfaces/" + url.PathEscape(string(interfaceParam)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/network-interfaces/" + url.PathEscape(string(params.Interface)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -584,6 +917,8 @@ func (s *InstancesService) NetworkInterfaceView(ctx context.Context, interfacePa
 
 // InstanceRebootParams holds the parameters for [InstancesService.Reboot].
 type InstanceRebootParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Whether to override the instance's configured shutdown timeout, if any, and
 	// instead hard-stop the instance as part of a stop or reboot request.
 	Force *bool
@@ -591,10 +926,23 @@ type InstanceRebootParams struct {
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceRebootParams].
+func (v InstanceRebootParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // Reboot reboots instance.
-func (s *InstancesService) Reboot(ctx context.Context, instance types.NameOrID, params InstanceRebootParams) (*types.Instance, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) Reboot(ctx context.Context, params InstanceRebootParams) (*types.Instance, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Force != nil {
@@ -605,9 +953,10 @@ func (s *InstancesService) Reboot(ctx context.Context, instance types.NameOrID, 
 	}
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/reboot",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/reboot",
+		statusCodes: []int{202},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -617,6 +966,8 @@ func (s *InstancesService) Reboot(ctx context.Context, instance types.NameOrID, 
 // InstanceSSHPublicKeyListParams holds the parameters for
 // [InstancesService.SSHPublicKeyList].
 type InstanceSSHPublicKeyListParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
 	// Token returned by previous call to retrieve the subsequent page
@@ -626,6 +977,29 @@ type InstanceSSHPublicKeyListParams struct {
 	SortBy  *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceSSHPublicKeyListParams].
+func (v InstanceSSHPublicKeyListParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // SSHPublicKeyList lists SSH public keys for instance.
 //
 // List SSH public keys injected via cloud-init during instance creation. Note
@@ -633,9 +1007,9 @@ type InstanceSSHPublicKeyListParams struct {
 // the instance is created.
 //
 // To iterate over all items, use [InstancesService.SSHPublicKeyListAll].
-func (s *InstancesService) SSHPublicKeyList(ctx context.Context, instance types.NameOrID, params InstanceSSHPublicKeyListParams) (*Page[types.SSHKey], error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) SSHPublicKeyList(ctx context.Context, params InstanceSSHPublicKeyListParams) (*Page[types.SSHKey], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Limit != nil {
@@ -652,9 +1026,10 @@ func (s *InstancesService) SSHPublicKeyList(ctx context.Context, instance types.
 	}
 	var out Page[types.SSHKey]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/ssh-public-keys",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/ssh-public-keys",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -664,17 +1039,19 @@ func (s *InstancesService) SSHPublicKeyList(ctx context.Context, instance types.
 // SSHPublicKeyListAll iterates over the items returned by
 // [InstancesService.SSHPublicKeyList], starting at params.PageToken. It stops
 // after yielding the first error.
-func (s *InstancesService) SSHPublicKeyListAll(ctx context.Context, instance types.NameOrID, params InstanceSSHPublicKeyListParams) iter.Seq2[types.SSHKey, error] {
+func (s *InstancesService) SSHPublicKeyListAll(ctx context.Context, params InstanceSSHPublicKeyListParams) iter.Seq2[types.SSHKey, error] {
 	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SSHKey], error) {
 		p := params
 		p.PageToken = pageToken
-		return s.SSHPublicKeyList(ctx, instance, p)
+		return s.SSHPublicKeyList(ctx, p)
 	})
 }
 
 // InstanceSerialConsoleParams holds the parameters for
 // [InstancesService.SerialConsole].
 type InstanceSerialConsoleParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Character index in the serial buffer from which to read, counting the bytes
 	// output since instance start. If this is not provided, `most_recent` must be
 	// provided, and if this *is* provided, `most_recent` must *not* be provided.
@@ -692,10 +1069,23 @@ type InstanceSerialConsoleParams struct {
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceSerialConsoleParams].
+func (v InstanceSerialConsoleParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // SerialConsole fetches instance serial console.
-func (s *InstancesService) SerialConsole(ctx context.Context, instance types.NameOrID, params InstanceSerialConsoleParams) (*types.InstanceSerialConsoleData, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) SerialConsole(ctx context.Context, params InstanceSerialConsoleParams) (*types.InstanceSerialConsoleData, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.FromStart != nil {
@@ -712,9 +1102,10 @@ func (s *InstancesService) SerialConsole(ctx context.Context, instance types.Nam
 	}
 	var out types.InstanceSerialConsoleData
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/serial-console",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/serial-console",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -724,6 +1115,8 @@ func (s *InstancesService) SerialConsole(ctx context.Context, instance types.Nam
 // InstanceSerialConsoleStreamParams holds the parameters for
 // [InstancesService.SerialConsoleStream].
 type InstanceSerialConsoleStreamParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Character index in the serial buffer from which to read, counting *backward*
 	// from the most recently buffered data retrieved from the instance.
 	MostRecent *uint64
@@ -732,11 +1125,24 @@ type InstanceSerialConsoleStreamParams struct {
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceSerialConsoleStreamParams].
+func (v InstanceSerialConsoleStreamParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // SerialConsoleStreamRequest builds a WebSocket upgrade request for
 // /v1/instances/{instance}/serial-console/stream.
-func (s *InstancesService) SerialConsoleStreamRequest(instance types.NameOrID, params InstanceSerialConsoleStreamParams) (WebSocketRequest, error) {
-	if instance == "" {
-		return WebSocketRequest{}, errors.New("oxide: instance is required")
+func (s *InstancesService) SerialConsoleStreamRequest(params InstanceSerialConsoleStreamParams) (WebSocketRequest, error) {
+	if err := params.Validate(); err != nil {
+		return WebSocketRequest{}, err
 	}
 	query := make(url.Values)
 	if params.MostRecent != nil {
@@ -745,15 +1151,15 @@ func (s *InstancesService) SerialConsoleStreamRequest(instance types.NameOrID, p
 	if params.Project != nil {
 		query.Set("project", string(*params.Project))
 	}
-	return s.client.buildWebSocketRequest("/v1/instances/"+url.PathEscape(string(instance))+"/serial-console/stream", query, nil)
+	return s.client.buildWebSocketRequest("/v1/instances/"+url.PathEscape(string(params.Instance))+"/serial-console/stream", query, nil)
 }
 
 // SerialConsoleStream streams instance serial console.
 //
 // Provide a dial callback using any WebSocket library (such as coder/websocket
 // or gorilla/websocket).
-func (s *InstancesService) SerialConsoleStream[Conn any](ctx context.Context, instance types.NameOrID, params InstanceSerialConsoleStreamParams, dial func(ctx context.Context, req WebSocketRequest) (Conn, error)) (Conn, error) {
-	req, err := s.SerialConsoleStreamRequest(instance, params)
+func (s *InstancesService) SerialConsoleStream[Conn any](ctx context.Context, params InstanceSerialConsoleStreamParams, dial func(ctx context.Context, req WebSocketRequest) (Conn, error)) (Conn, error) {
+	req, err := s.SerialConsoleStreamRequest(params)
 	if err != nil {
 		var zero Conn
 		return zero, err
@@ -763,14 +1169,29 @@ func (s *InstancesService) SerialConsoleStream[Conn any](ctx context.Context, in
 
 // InstanceStartParams holds the parameters for [InstancesService.Start].
 type InstanceStartParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceStartParams].
+func (v InstanceStartParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // Start boots instance.
-func (s *InstancesService) Start(ctx context.Context, instance types.NameOrID, params InstanceStartParams) (*types.Instance, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) Start(ctx context.Context, params InstanceStartParams) (*types.Instance, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -778,9 +1199,10 @@ func (s *InstancesService) Start(ctx context.Context, instance types.NameOrID, p
 	}
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/start",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/start",
+		statusCodes: []int{202},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -789,6 +1211,8 @@ func (s *InstancesService) Start(ctx context.Context, instance types.NameOrID, p
 
 // InstanceStopParams holds the parameters for [InstancesService.Stop].
 type InstanceStopParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Whether to override the instance's configured shutdown timeout, if any, and
 	// instead hard-stop the instance as part of a stop or reboot request.
 	Force *bool
@@ -796,10 +1220,23 @@ type InstanceStopParams struct {
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceStopParams].
+func (v InstanceStopParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // Stop stops instance.
-func (s *InstancesService) Stop(ctx context.Context, instance types.NameOrID, params InstanceStopParams) (*types.Instance, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) Stop(ctx context.Context, params InstanceStopParams) (*types.Instance, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Force != nil {
@@ -810,9 +1247,10 @@ func (s *InstancesService) Stop(ctx context.Context, instance types.NameOrID, pa
 	}
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodPost,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)) + "/stop",
-		query:  query,
+		method:      http.MethodPost,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/stop",
+		statusCodes: []int{202},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -821,15 +1259,33 @@ func (s *InstancesService) Stop(ctx context.Context, instance types.NameOrID, pa
 
 // InstanceUpdateParams holds the parameters for [InstancesService.Update].
 type InstanceUpdateParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 	Body    types.InstanceUpdate
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceUpdateParams].
+func (v InstanceUpdateParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	if err := v.Body.Validate(); err != nil {
+		return fmt.Errorf("Body: %w", err)
+	}
+	return nil
+}
+
 // Update updates instance.
-func (s *InstancesService) Update(ctx context.Context, instance types.NameOrID, params InstanceUpdateParams) (*types.Instance, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) Update(ctx context.Context, params InstanceUpdateParams) (*types.Instance, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -837,10 +1293,11 @@ func (s *InstancesService) Update(ctx context.Context, instance types.NameOrID, 
 	}
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/instances/" + url.PathEscape(string(instance)),
-		query:    query,
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{200},
+		query:       query,
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -849,14 +1306,29 @@ func (s *InstancesService) Update(ctx context.Context, instance types.NameOrID, 
 
 // InstanceViewParams holds the parameters for [InstancesService.View].
 type InstanceViewParams struct {
+	// Required. Name or ID of the instance
+	Instance types.NameOrID
 	// Name or ID of the project
 	Project *types.NameOrID
 }
 
+// Validate checks the OpenAPI request constraints for [InstanceViewParams].
+func (v InstanceViewParams) Validate() error {
+	if err := v.Instance.Validate(); err != nil {
+		return fmt.Errorf("Instance: %w", err)
+	}
+	if v.Project != nil {
+		if err := v.Project.Validate(); err != nil {
+			return fmt.Errorf("Project: %w", err)
+		}
+	}
+	return nil
+}
+
 // View fetches instance.
-func (s *InstancesService) View(ctx context.Context, instance types.NameOrID, params InstanceViewParams) (*types.Instance, error) {
-	if instance == "" {
-		return nil, errors.New("oxide: instance is required")
+func (s *InstancesService) View(ctx context.Context, params InstanceViewParams) (*types.Instance, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	query := make(url.Values)
 	if params.Project != nil {
@@ -864,9 +1336,10 @@ func (s *InstancesService) View(ctx context.Context, instance types.NameOrID, pa
 	}
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/instances/" + url.PathEscape(string(instance)),
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)),
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}

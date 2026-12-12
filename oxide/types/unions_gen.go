@@ -79,6 +79,7 @@ type AddressAllocatorAuto struct {
 	// If omitted, the silo's default pool is used. If the silo has default pools
 	// for both IPv4 and IPv6, the request will fail unless `ip_version` is
 	// specified.
+	// If omitted, the server defaults to {"ip_version":null,"type":"auto"}.
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 }
 
@@ -3812,6 +3813,7 @@ func (DiskSourceBlank) isDiskSourceVariant() {}
 // Create a disk from a disk snapshot
 type DiskSourceSnapshot struct {
 	// If `true`, the disk created from this snapshot will be read-only.
+	// If omitted, the server defaults to false.
 	ReadOnly   *bool     `json:"read_only,omitzero"`
 	SnapshotID uuid.UUID `json:"snapshot_id"`
 }
@@ -3823,6 +3825,7 @@ func (DiskSourceSnapshot) isDiskSourceVariant() {}
 type DiskSourceImage struct {
 	ImageID uuid.UUID `json:"image_id"`
 	// If `true`, the disk created from this image will be read-only.
+	// If omitted, the server defaults to false.
 	ReadOnly *bool `json:"read_only,omitzero"`
 }
 
@@ -4491,6 +4494,7 @@ func (u ExternalIPCreate) IsZero() bool {
 // automatically assigned from a pool.
 type ExternalIPCreateEphemeral struct {
 	// Pool to allocate from.
+	// If omitted, the server defaults to {"ip_version":null,"type":"auto"}.
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 }
 
@@ -4644,6 +4648,7 @@ type ExternalSubnetAllocatorAuto struct {
 	// If omitted, this field uses the silo's default pool. If the silo has default
 	// pools for both IPv4 and IPv6, the request will fail unless `ip_version` is
 	// specified in the pool selector.
+	// If omitted, the server defaults to {"ip_version":null,"type":"auto"}.
 	PoolSelector *PoolSelector `json:"pool_selector,omitzero"`
 	// The prefix length for the allocated subnet (e.g., 24 for a /24).
 	PrefixLength uint8 `json:"prefix_length"`
@@ -7165,6 +7170,7 @@ func (PoolSelectorExplicit) isPoolSelectorVariant() {}
 type PoolSelectorAuto struct {
 	// IP version to use when multiple default pools exist. Required if both IPv4
 	// and IPv6 default pools are configured.
+	// If omitted, the server defaults to null.
 	IPVersion *IPVersion `json:"ip_version,omitzero"`
 }
 
@@ -8241,6 +8247,7 @@ func (RouterPeerTypeUnnumbered) isRouterPeerTypeVariant() {}
 type RouterPeerTypeNumbered struct {
 	// Optional local IP address to bind when establishing outbound TCP connections
 	// to this peer. If `None`, the OS selects the source address.
+	// If omitted, the server defaults to null.
 	SrcAddr *netip.Addr `json:"src_addr,omitzero"`
 	// Target IP address for numbered BGP peers.
 	TargetAddr netip.Addr `json:"target_addr"`

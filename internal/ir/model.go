@@ -27,10 +27,11 @@ const (
 
 // TypeDef represents a named top-level schema.
 type TypeDef struct {
-	RawName     string
-	GoName      string
-	Description string
-	Kind        TypeDefKind
+	UUIDAlternative string // Raw name of the other branch of a UUID-or-string override.
+	RawName         string
+	GoName          string
+	Description     string
+	Kind            TypeDefKind
 
 	// Populated when Kind == TypeDefStruct.
 	Fields []*Field
@@ -90,16 +91,28 @@ const (
 	PrimRawJSON  PrimitiveKind = "raw_json" // untyped schema -> jsontext.Value
 )
 
+// Constraints describes checks beyond those enforced by the Go type.
+type Constraints struct {
+	Minimum, Maximum        *float64
+	MinLength, MaxLength    *int
+	MinItems, MaxItems      *int
+	UniqueItems             bool
+	Pattern, ExcludePattern string
+	URI                     bool
+	Enum                    []string
+}
+
 // TypeRef describes the type of a field, parameter, return value, or container element.
 type TypeRef struct {
+	Constraints  Constraints
 	Kind         TypeRefKind
-	Primitive    PrimitiveKind
-	Named        string   // RawName of TypeDef when Kind == TypeRefNamed.
-	GoName       string   // Resolved Go type name (set by transform).
-	Elem         *TypeRef // Element type for TypeRefArray, TypeRefMap value, or TypeRefPage.
-	ElemNullable bool     // True when array elements are nullable (e.g. []*int64).
-	ExternalType string   // Go type expression when Kind == TypeRefExternal.
-	Import       string   // Optional import path for TypeRefExternal.
+	Primitive    PrimitiveKind // Also populated for named scalars and enums by transform.
+	Named        string        // RawName of TypeDef when Kind == TypeRefNamed.
+	GoName       string        // Resolved Go type name (set by transform).
+	Elem         *TypeRef      // Element type for TypeRefArray, TypeRefMap value, or TypeRefPage.
+	ElemNullable bool          // True when array elements are nullable (e.g. []*int64).
+	ExternalType string        // Go type expression when Kind == TypeRefExternal.
+	Import       string        // Optional import path for TypeRefExternal.
 }
 
 // IsSliceOfUint8 reports whether this TypeRef is an array of uint8 values,
@@ -126,6 +139,7 @@ func (t TypeRef) IsReferenceType() bool {
 // Field describes a struct property.
 type Field struct {
 	JSONName    string
+	DefaultJSON string // Compact JSON, empty when the schema declares no default.
 	GoName      string
 	Description string
 	Type        TypeRef
@@ -185,8 +199,9 @@ type UnionVariant struct {
 	ValueKey      string   // JSON key for adjacent value (usually "value").
 	ValueRequired bool
 	ValueNullable bool
-	ValuePointer  bool // Emit the adjacent payload as *T.
-	ValueOmitZero bool // Omit an absent adjacent payload from JSON.
+	ValuePointer  bool     // Emit the adjacent payload as *T.
+	ValueOmitZero bool     // Omit an absent adjacent payload from JSON.
+	FamilyFields  []*Field // Required IP fields distinguishing untagged variants.
 }
 
 // Service represents a node in the hierarchical client service tree (e.g. System -> Networking).
@@ -214,7 +229,6 @@ const (
 type Param struct {
 	RawName     string
 	GoName      string
-	ArgName     string // Unexported parameter name for positional path arguments.
 	Location    ParamLocation
 	Description string
 	Type        TypeRef
@@ -238,7 +252,8 @@ type RequestBody struct {
 	Kind        BodyKind
 	Description string
 	Required    bool
-	Type        TypeRef // Used for BodyJSON and BodyForm.
+	Type        TypeRef  // Used for BodyJSON and BodyForm.
+	FormFields  []*Field // Resolved after overrides.
 }
 
 // ResponseKind identifies how an operation's successful HTTP response is decoded.
@@ -259,6 +274,7 @@ type ResponseDef struct {
 	StatusCodes []int
 	Type        TypeRef
 	PageItem    TypeRef // Set when Kind == ResponsePage.
+	Pointer     bool    // Return a pointer for non-reference JSON values and pages.
 }
 
 // PathPart is a literal URL fragment or a reference to a path parameter.
@@ -276,13 +292,12 @@ type Operation struct {
 	Summary        string
 	Description    string
 	Deprecated     bool
-	GoMethodName   string   // Set by transform (e.g. "List", "Create", "BGPConfigList").
-	ParamsTypeName string   // Set by transform (e.g. "InstanceListParams").
-	HasParams      bool     // True if params struct should be emitted/accepted (for query, header, or body).
-	PathParams     []*Param // Positional path parameters ordered by appearance in Path.
+	GoMethodName   string // Set by transform (e.g. "List", "Create", "BGPConfigList").
+	ParamsTypeName string // Set by transform (e.g. "InstanceListParams").
+	HasParams      bool   // True for operations with parameters or a body.
 	PathParts      []PathPart
 	Params         []*Param
 	Body           RequestBody
 	Response       ResponseDef
-	Paginated      bool // True when Response.Kind == ResponsePage and page_token query param exists.
+	PageToken      *Param // The actual query parameter for paginated responses.
 }

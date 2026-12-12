@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -27,10 +28,28 @@ type SubnetPoolListParams struct {
 	SortBy    *types.NameOrIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SubnetPoolListParams].
+func (v SubnetPoolListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists subnet pools.
 //
 // To iterate over all items, use [SubnetPoolsService.ListAll].
 func (s *SubnetPoolsService) List(ctx context.Context, params SubnetPoolListParams) (*Page[types.SiloSubnetPool], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -43,9 +62,10 @@ func (s *SubnetPoolsService) List(ctx context.Context, params SubnetPoolListPara
 	}
 	var out Page[types.SiloSubnetPool]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/subnet-pools",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/subnet-pools",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -62,15 +82,30 @@ func (s *SubnetPoolsService) ListAll(ctx context.Context, params SubnetPoolListP
 	})
 }
 
+// SubnetPoolViewParams holds the parameters for [SubnetPoolsService.View].
+type SubnetPoolViewParams struct {
+	// Required. Name or ID of the subnet pool
+	Pool types.NameOrID
+}
+
+// Validate checks the OpenAPI request constraints for [SubnetPoolViewParams].
+func (v SubnetPoolViewParams) Validate() error {
+	if err := v.Pool.Validate(); err != nil {
+		return fmt.Errorf("Pool: %w", err)
+	}
+	return nil
+}
+
 // View fetches subnet pool.
-func (s *SubnetPoolsService) View(ctx context.Context, pool types.NameOrID) (*types.SiloSubnetPool, error) {
-	if pool == "" {
-		return nil, errors.New("oxide: pool is required")
+func (s *SubnetPoolsService) View(ctx context.Context, params SubnetPoolViewParams) (*types.SiloSubnetPool, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	var out types.SiloSubnetPool
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/subnet-pools/" + url.PathEscape(string(pool)),
+		method:      http.MethodGet,
+		path:        "/v1/subnet-pools/" + url.PathEscape(string(params.Pool)),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

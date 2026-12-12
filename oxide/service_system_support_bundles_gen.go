@@ -5,6 +5,7 @@ package oxide
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -26,33 +27,60 @@ type SupportBundleCreateParams struct {
 	Body types.SupportBundleCreate
 }
 
+// Validate checks the OpenAPI request constraints for [SupportBundleCreateParams].
+func (v SupportBundleCreateParams) Validate() error {
+	return nil
+}
+
 // Create creates support bundle.
 func (s *SystemSupportBundlesService) Create(ctx context.Context, params SupportBundleCreateParams) (*types.SupportBundleInfo, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SupportBundleInfo
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPost,
-		path:     "/v1/system/support-bundles",
-		jsonBody: params.Body,
+		method:      http.MethodPost,
+		path:        "/v1/system/support-bundles",
+		statusCodes: []int{201},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SupportBundleDeleteParams holds the parameters for
+// [SystemSupportBundlesService.Delete].
+type SupportBundleDeleteParams struct {
+	// Required. ID of the support bundle
+	BundleID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [SupportBundleDeleteParams].
+func (v SupportBundleDeleteParams) Validate() error {
+	return nil
+}
+
 // Delete deletes support bundle.
 //
 // May also be used to cancel a support bundle which is currently being
 // collected, or to remove metadata for a support bundle that has failed.
-func (s *SystemSupportBundlesService) Delete(ctx context.Context, bundleID uuid.UUID) error {
+func (s *SystemSupportBundlesService) Delete(ctx context.Context, params SupportBundleDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()),
+		method:      http.MethodDelete,
+		path:        "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()),
+		statusCodes: []int{204},
 	})
 }
 
 // SupportBundleDownloadParams holds the parameters for
 // [SystemSupportBundlesService.Download].
 type SupportBundleDownloadParams struct {
+	// Required. ID of the support bundle
+	BundleID uuid.UUID
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
 	// See:
@@ -60,17 +88,25 @@ type SupportBundleDownloadParams struct {
 	Range *string
 }
 
+// Validate checks the OpenAPI request constraints for [SupportBundleDownloadParams].
+func (v SupportBundleDownloadParams) Validate() error {
+	return nil
+}
+
 // Download downloads support bundle contents.
 //
 // The caller must close the response body.
-func (s *SystemSupportBundlesService) Download(ctx context.Context, bundleID uuid.UUID, params SupportBundleDownloadParams) (*RawResponse, error) {
+func (s *SystemSupportBundlesService) Download(ctx context.Context, params SupportBundleDownloadParams) (*RawResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	headers := make(http.Header)
 	if params.Range != nil {
 		headers.Set("range", *params.Range)
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/download",
+		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/download",
 		headers: headers,
 	})
 }
@@ -78,6 +114,10 @@ func (s *SystemSupportBundlesService) Download(ctx context.Context, bundleID uui
 // SupportBundleDownloadFileParams holds the parameters for
 // [SystemSupportBundlesService.DownloadFile].
 type SupportBundleDownloadFileParams struct {
+	// Required. ID of the support bundle
+	BundleID uuid.UUID
+	// Required. The file within the bundle to download
+	File string
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
 	// See:
@@ -85,12 +125,20 @@ type SupportBundleDownloadFileParams struct {
 	Range *string
 }
 
+// Validate checks the OpenAPI request constraints for [SupportBundleDownloadFileParams].
+func (v SupportBundleDownloadFileParams) Validate() error {
+	if v.File == "" {
+		return errors.New("File is required")
+	}
+	return nil
+}
+
 // DownloadFile downloads file from support bundle.
 //
 // The caller must close the response body.
-func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, bundleID uuid.UUID, file string, params SupportBundleDownloadFileParams) (*RawResponse, error) {
-	if file == "" {
-		return nil, errors.New("oxide: file is required")
+func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, params SupportBundleDownloadFileParams) (*RawResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	headers := make(http.Header)
 	if params.Range != nil {
@@ -98,7 +146,7 @@ func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, bundleID
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/download/" + url.PathEscape(file),
+		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/download/" + url.PathEscape(params.File),
 		headers: headers,
 	})
 }
@@ -106,6 +154,8 @@ func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, bundleID
 // SupportBundleHeadParams holds the parameters for
 // [SystemSupportBundlesService.Head].
 type SupportBundleHeadParams struct {
+	// Required. ID of the support bundle
+	BundleID uuid.UUID
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
 	// See:
@@ -113,17 +163,25 @@ type SupportBundleHeadParams struct {
 	Range *string
 }
 
+// Validate checks the OpenAPI request constraints for [SupportBundleHeadParams].
+func (v SupportBundleHeadParams) Validate() error {
+	return nil
+}
+
 // Head downloads support bundle metadata.
 //
 // The caller must close the response body.
-func (s *SystemSupportBundlesService) Head(ctx context.Context, bundleID uuid.UUID, params SupportBundleHeadParams) (*RawResponse, error) {
+func (s *SystemSupportBundlesService) Head(ctx context.Context, params SupportBundleHeadParams) (*RawResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	headers := make(http.Header)
 	if params.Range != nil {
 		headers.Set("range", *params.Range)
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodHead,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/download",
+		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/download",
 		headers: headers,
 	})
 }
@@ -131,6 +189,10 @@ func (s *SystemSupportBundlesService) Head(ctx context.Context, bundleID uuid.UU
 // SupportBundleHeadFileParams holds the parameters for
 // [SystemSupportBundlesService.HeadFile].
 type SupportBundleHeadFileParams struct {
+	// Required. ID of the support bundle
+	BundleID uuid.UUID
+	// Required. The file within the bundle to download
+	File string
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
 	// See:
@@ -138,12 +200,20 @@ type SupportBundleHeadFileParams struct {
 	Range *string
 }
 
+// Validate checks the OpenAPI request constraints for [SupportBundleHeadFileParams].
+func (v SupportBundleHeadFileParams) Validate() error {
+	if v.File == "" {
+		return errors.New("File is required")
+	}
+	return nil
+}
+
 // HeadFile downloads metadata of file in support bundle.
 //
 // The caller must close the response body.
-func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, bundleID uuid.UUID, file string, params SupportBundleHeadFileParams) (*RawResponse, error) {
-	if file == "" {
-		return nil, errors.New("oxide: file is required")
+func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, params SupportBundleHeadFileParams) (*RawResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
 	}
 	headers := make(http.Header)
 	if params.Range != nil {
@@ -151,7 +221,7 @@ func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, bundleID uui
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodHead,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/download/" + url.PathEscape(file),
+		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/download/" + url.PathEscape(params.File),
 		headers: headers,
 	})
 }
@@ -159,6 +229,8 @@ func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, bundleID uui
 // SupportBundleIndexParams holds the parameters for
 // [SystemSupportBundlesService.Index].
 type SupportBundleIndexParams struct {
+	// Required. ID of the support bundle
+	BundleID uuid.UUID
 	// A request to access a portion of the resource, such as `bytes=0-499`
 	//
 	// See:
@@ -166,17 +238,25 @@ type SupportBundleIndexParams struct {
 	Range *string
 }
 
+// Validate checks the OpenAPI request constraints for [SupportBundleIndexParams].
+func (v SupportBundleIndexParams) Validate() error {
+	return nil
+}
+
 // Index downloads support bundle index.
 //
 // The caller must close the response body.
-func (s *SystemSupportBundlesService) Index(ctx context.Context, bundleID uuid.UUID, params SupportBundleIndexParams) (*RawResponse, error) {
+func (s *SystemSupportBundlesService) Index(ctx context.Context, params SupportBundleIndexParams) (*RawResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	headers := make(http.Header)
 	if params.Range != nil {
 		headers.Set("range", *params.Range)
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()) + "/index",
+		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/index",
 		headers: headers,
 	})
 }
@@ -191,10 +271,28 @@ type SupportBundleListParams struct {
 	SortBy    *types.TimeAndIDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [SupportBundleListParams].
+func (v SupportBundleListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists all support bundles.
 //
 // To iterate over all items, use [SystemSupportBundlesService.ListAll].
 func (s *SystemSupportBundlesService) List(ctx context.Context, params SupportBundleListParams) (*Page[types.SupportBundleInfo], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -207,9 +305,10 @@ func (s *SystemSupportBundlesService) List(ctx context.Context, params SupportBu
 	}
 	var out Page[types.SupportBundleInfo]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/support-bundles",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/system/support-bundles",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
@@ -230,28 +329,55 @@ func (s *SystemSupportBundlesService) ListAll(ctx context.Context, params Suppor
 // SupportBundleUpdateParams holds the parameters for
 // [SystemSupportBundlesService.Update].
 type SupportBundleUpdateParams struct {
-	Body types.SupportBundleUpdate
+	// Required. ID of the support bundle
+	BundleID uuid.UUID
+	Body     types.SupportBundleUpdate
+}
+
+// Validate checks the OpenAPI request constraints for [SupportBundleUpdateParams].
+func (v SupportBundleUpdateParams) Validate() error {
+	return nil
 }
 
 // Update updates support bundle.
-func (s *SystemSupportBundlesService) Update(ctx context.Context, bundleID uuid.UUID, params SupportBundleUpdateParams) (*types.SupportBundleInfo, error) {
+func (s *SystemSupportBundlesService) Update(ctx context.Context, params SupportBundleUpdateParams) (*types.SupportBundleInfo, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SupportBundleInfo
 	if err := s.client.doJSON(ctx, requestSpec{
-		method:   http.MethodPut,
-		path:     "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()),
-		jsonBody: params.Body,
+		method:      http.MethodPut,
+		path:        "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()),
+		statusCodes: []int{200},
+		jsonBody:    params.Body,
 	}, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
 }
 
+// SupportBundleViewParams holds the parameters for
+// [SystemSupportBundlesService.View].
+type SupportBundleViewParams struct {
+	// Required. ID of the support bundle
+	BundleID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [SupportBundleViewParams].
+func (v SupportBundleViewParams) Validate() error {
+	return nil
+}
+
 // View views support bundle.
-func (s *SystemSupportBundlesService) View(ctx context.Context, bundleID uuid.UUID) (*types.SupportBundleInfo, error) {
+func (s *SystemSupportBundlesService) View(ctx context.Context, params SupportBundleViewParams) (*types.SupportBundleInfo, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	var out types.SupportBundleInfo
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/system/support-bundles/" + url.PathEscape(bundleID.String()),
+		method:      http.MethodGet,
+		path:        "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()),
+		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
 	}

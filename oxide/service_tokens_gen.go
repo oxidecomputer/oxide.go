@@ -4,6 +4,8 @@ package oxide
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/url"
@@ -18,13 +20,29 @@ type TokensService struct {
 	client *Client
 }
 
+// CurrentUserAccessTokenDeleteParams holds the parameters for
+// [TokensService.Delete].
+type CurrentUserAccessTokenDeleteParams struct {
+	// Required. ID of the token
+	TokenID uuid.UUID
+}
+
+// Validate checks the OpenAPI request constraints for [CurrentUserAccessTokenDeleteParams].
+func (v CurrentUserAccessTokenDeleteParams) Validate() error {
+	return nil
+}
+
 // Delete deletes access token.
 //
 // Delete a device access token for the currently authenticated user.
-func (s *TokensService) Delete(ctx context.Context, tokenID uuid.UUID) error {
+func (s *TokensService) Delete(ctx context.Context, params CurrentUserAccessTokenDeleteParams) error {
+	if err := params.Validate(); err != nil {
+		return err
+	}
 	return s.client.doEmpty(ctx, requestSpec{
-		method: http.MethodDelete,
-		path:   "/v1/me/access-tokens/" + url.PathEscape(tokenID.String()),
+		method:      http.MethodDelete,
+		path:        "/v1/me/access-tokens/" + url.PathEscape(params.TokenID.String()),
+		statusCodes: []int{204},
 	})
 }
 
@@ -38,12 +56,30 @@ type CurrentUserAccessTokenListParams struct {
 	SortBy    *types.IDSortMode
 }
 
+// Validate checks the OpenAPI request constraints for [CurrentUserAccessTokenListParams].
+func (v CurrentUserAccessTokenListParams) Validate() error {
+	if v.Limit != nil {
+		if (*v.Limit) < 1 {
+			return errors.New("Limit must be at least 1")
+		}
+	}
+	if v.SortBy != nil {
+		if err := v.SortBy.Validate(); err != nil {
+			return fmt.Errorf("SortBy: %w", err)
+		}
+	}
+	return nil
+}
+
 // List lists access tokens.
 //
 // List device access tokens for the currently authenticated user.
 //
 // To iterate over all items, use [TokensService.ListAll].
 func (s *TokensService) List(ctx context.Context, params CurrentUserAccessTokenListParams) (*Page[types.DeviceAccessToken], error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 	query := make(url.Values)
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
@@ -56,9 +92,10 @@ func (s *TokensService) List(ctx context.Context, params CurrentUserAccessTokenL
 	}
 	var out Page[types.DeviceAccessToken]
 	if err := s.client.doJSON(ctx, requestSpec{
-		method: http.MethodGet,
-		path:   "/v1/me/access-tokens",
-		query:  query,
+		method:      http.MethodGet,
+		path:        "/v1/me/access-tokens",
+		statusCodes: []int{200},
+		query:       query,
 	}, &out); err != nil {
 		return nil, err
 	}
