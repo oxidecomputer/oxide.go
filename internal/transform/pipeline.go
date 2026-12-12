@@ -60,6 +60,9 @@ func assignNames(spec *ir.Spec, namer *Namer) {
 }
 
 func enumValueSuffix(ev *ir.EnumValue, namer *Namer) string {
+	if ev.RawValue == "" {
+		return "Empty"
+	}
 	if ev.IsInt {
 		// Negative numbers get "Neg" prefix if ever encountered.
 		if strings.HasPrefix(ev.RawValue, "-") {

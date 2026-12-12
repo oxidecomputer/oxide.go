@@ -27,7 +27,8 @@ type SystemProblemsService struct {
 type ProblemAlertListParams struct {
 	// Required. ID of the problem
 	ProblemID uuid.UUID
-	// Optional alert class or glob pattern used to filter alerts.
+	// Omitted when empty. Optional alert class or glob pattern used to filter
+	// alerts.
 	//
 	// If this is included, only alerts with the specified class or matching the
 	// glob pattern (as appropriate) will be returned. Otherwise, alerts of all
@@ -35,7 +36,7 @@ type ProblemAlertListParams struct {
 	//
 	// See the guide-level documentation on alerts for details on alert classes and
 	// alert class glob patterns.
-	AlertClass *types.AlertSubscription
+	AlertClass types.AlertSubscription
 	// Inclusive upper bound on the alert creation time
 	//
 	// If this is included, only alerts created at or before this time will be
@@ -43,9 +44,11 @@ type ProblemAlertListParams struct {
 	EndTime *time.Time
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.TimeAndIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.TimeAndIDSortMode
 	// Inclusive lower bound on the alert creation time.
 	//
 	// If this is included, only alerts created at or after this time will be
@@ -55,7 +58,7 @@ type ProblemAlertListParams struct {
 
 // Validate checks the OpenAPI request constraints for [ProblemAlertListParams].
 func (v ProblemAlertListParams) Validate() error {
-	if v.AlertClass != nil {
+	if v.AlertClass != "" {
 		if err := v.AlertClass.Validate(); err != nil {
 			return fmt.Errorf("AlertClass: %w", err)
 		}
@@ -65,7 +68,7 @@ func (v ProblemAlertListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -84,8 +87,8 @@ func (s *SystemProblemsService) AlertList(ctx context.Context, params ProblemAle
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.AlertClass != nil {
-		query.Set("alert_class", string(*params.AlertClass))
+	if params.AlertClass != "" {
+		query.Set("alert_class", string(params.AlertClass))
 	}
 	if params.EndTime != nil {
 		query.Set("end_time", params.EndTime.Format(time.RFC3339Nano))
@@ -93,11 +96,11 @@ func (s *SystemProblemsService) AlertList(ctx context.Context, params ProblemAle
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	if params.StartTime != nil {
 		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
@@ -118,7 +121,7 @@ func (s *SystemProblemsService) AlertList(ctx context.Context, params ProblemAle
 // [SystemProblemsService.AlertList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemProblemsService) AlertListAll(ctx context.Context, params ProblemAlertListParams) iter.Seq2[types.Alert, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Alert], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Alert], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.AlertList(ctx, p)
@@ -132,12 +135,14 @@ type ProblemCausesListParams struct {
 	ProblemID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
-	// If this is included, only problems in the specified state will be returned.
-	// Otherwise, problems in all states will be returned.
-	State *types.ProblemState
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
+	// Omitted when empty. If this is included, only problems in the specified
+	// state will be returned. Otherwise, problems in all states will be returned.
+	State types.ProblemState
 }
 
 // Validate checks the OpenAPI request constraints for [ProblemCausesListParams].
@@ -147,12 +152,12 @@ func (v ProblemCausesListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.State != nil {
+	if v.State != "" {
 		if err := v.State.Validate(); err != nil {
 			return fmt.Errorf("State: %w", err)
 		}
@@ -174,14 +179,14 @@ func (s *SystemProblemsService) CausesList(ctx context.Context, params ProblemCa
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.State != nil {
-		query.Set("state", string(*params.State))
+	if params.State != "" {
+		query.Set("state", string(params.State))
 	}
 	var out Page[types.RelatedProblem]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -199,7 +204,7 @@ func (s *SystemProblemsService) CausesList(ctx context.Context, params ProblemCa
 // [SystemProblemsService.CausesList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemProblemsService) CausesListAll(ctx context.Context, params ProblemCausesListParams) iter.Seq2[types.RelatedProblem, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.RelatedProblem], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.RelatedProblem], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.CausesList(ctx, p)
@@ -213,12 +218,14 @@ type ProblemConsequencesListParams struct {
 	ProblemID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
-	// If this is included, only problems in the specified state will be returned.
-	// Otherwise, problems in all states will be returned.
-	State *types.ProblemState
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
+	// Omitted when empty. If this is included, only problems in the specified
+	// state will be returned. Otherwise, problems in all states will be returned.
+	State types.ProblemState
 }
 
 // Validate checks the OpenAPI request constraints for [ProblemConsequencesListParams].
@@ -228,12 +235,12 @@ func (v ProblemConsequencesListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.State != nil {
+	if v.State != "" {
 		if err := v.State.Validate(); err != nil {
 			return fmt.Errorf("State: %w", err)
 		}
@@ -256,14 +263,14 @@ func (s *SystemProblemsService) ConsequencesList(ctx context.Context, params Pro
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.State != nil {
-		query.Set("state", string(*params.State))
+	if params.State != "" {
+		query.Set("state", string(params.State))
 	}
 	var out Page[types.RelatedProblem]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -281,7 +288,7 @@ func (s *SystemProblemsService) ConsequencesList(ctx context.Context, params Pro
 // [SystemProblemsService.ConsequencesList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemProblemsService) ConsequencesListAll(ctx context.Context, params ProblemConsequencesListParams) iter.Seq2[types.RelatedProblem, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.RelatedProblem], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.RelatedProblem], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.ConsequencesList(ctx, p)
@@ -295,12 +302,14 @@ type ProblemImpactListParams struct {
 	ProblemID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
-	// If this is included, only impacts in the specified state will be returned.
-	// Otherwise, all impacts will be returned.
-	State *types.ImpactState
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
+	// Omitted when empty. If this is included, only impacts in the specified state
+	// will be returned. Otherwise, all impacts will be returned.
+	State types.ImpactState
 }
 
 // Validate checks the OpenAPI request constraints for [ProblemImpactListParams].
@@ -310,12 +319,12 @@ func (v ProblemImpactListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.State != nil {
+	if v.State != "" {
 		if err := v.State.Validate(); err != nil {
 			return fmt.Errorf("State: %w", err)
 		}
@@ -334,14 +343,14 @@ func (s *SystemProblemsService) ImpactList(ctx context.Context, params ProblemIm
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.State != nil {
-		query.Set("state", string(*params.State))
+	if params.State != "" {
+		query.Set("state", string(params.State))
 	}
 	var out Page[types.ProblemImpact]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -359,7 +368,7 @@ func (s *SystemProblemsService) ImpactList(ctx context.Context, params ProblemIm
 // [SystemProblemsService.ImpactList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemProblemsService) ImpactListAll(ctx context.Context, params ProblemImpactListParams) iter.Seq2[types.ProblemImpact, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.ProblemImpact], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.ProblemImpact], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.ImpactList(ctx, p)
@@ -370,12 +379,14 @@ func (s *SystemProblemsService) ImpactListAll(ctx context.Context, params Proble
 type ProblemListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.TimeAndIDSortMode
-	// If this is included, only problems in the specified state will be returned.
-	// Otherwise, problems in all states will be returned.
-	State *types.ProblemState
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.TimeAndIDSortMode
+	// Omitted when empty. If this is included, only problems in the specified
+	// state will be returned. Otherwise, problems in all states will be returned.
+	State types.ProblemState
 }
 
 // Validate checks the OpenAPI request constraints for [ProblemListParams].
@@ -385,12 +396,12 @@ func (v ProblemListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.State != nil {
+	if v.State != "" {
 		if err := v.State.Validate(); err != nil {
 			return fmt.Errorf("State: %w", err)
 		}
@@ -412,14 +423,14 @@ func (s *SystemProblemsService) List(ctx context.Context, params ProblemListPara
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.State != nil {
-		query.Set("state", string(*params.State))
+	if params.State != "" {
+		query.Set("state", string(params.State))
 	}
 	var out Page[types.Problem]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -436,7 +447,7 @@ func (s *SystemProblemsService) List(ctx context.Context, params ProblemListPara
 // ListAll iterates over the items returned by [SystemProblemsService.List],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemProblemsService) ListAll(ctx context.Context, params ProblemListParams) iter.Seq2[types.Problem, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Problem], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Problem], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -450,9 +461,11 @@ type ProblemSupportBundlesListParams struct {
 	ProblemID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.TimeAndIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.TimeAndIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [ProblemSupportBundlesListParams].
@@ -462,7 +475,7 @@ func (v ProblemSupportBundlesListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -481,11 +494,11 @@ func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, params P
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SupportBundleInfo]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -503,7 +516,7 @@ func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, params P
 // [SystemProblemsService.SupportBundlesList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemProblemsService) SupportBundlesListAll(ctx context.Context, params ProblemSupportBundlesListParams) iter.Seq2[types.SupportBundleInfo, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SupportBundleInfo], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SupportBundleInfo], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SupportBundlesList(ctx, p)

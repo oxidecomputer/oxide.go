@@ -21,11 +21,14 @@ type ProjectsService struct {
 
 // ProjectCreateParams holds the parameters for [ProjectsService.Create].
 type ProjectCreateParams struct {
-	Body types.ProjectCreate
+	Body *types.ProjectCreate
 }
 
 // Validate checks the OpenAPI request constraints for [ProjectCreateParams].
 func (v ProjectCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -79,9 +82,11 @@ func (s *ProjectsService) Delete(ctx context.Context, params ProjectDeleteParams
 type ProjectListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [ProjectListParams].
@@ -91,7 +96,7 @@ func (v ProjectListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -110,11 +115,11 @@ func (s *ProjectsService) List(ctx context.Context, params ProjectListParams) (*
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Project]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -131,7 +136,7 @@ func (s *ProjectsService) List(ctx context.Context, params ProjectListParams) (*
 // ListAll iterates over the items returned by [ProjectsService.List], starting
 // at params.PageToken. It stops after yielding the first error.
 func (s *ProjectsService) ListAll(ctx context.Context, params ProjectListParams) iter.Seq2[types.Project, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Project], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Project], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -143,13 +148,16 @@ func (s *ProjectsService) ListAll(ctx context.Context, params ProjectListParams)
 type ProjectPolicyUpdateParams struct {
 	// Required. Name or ID of the project
 	Project types.NameOrID
-	Body    types.ProjectRolePolicy
+	Body    *types.ProjectRolePolicy
 }
 
 // Validate checks the OpenAPI request constraints for [ProjectPolicyUpdateParams].
 func (v ProjectPolicyUpdateParams) Validate() error {
 	if err := v.Project.Validate(); err != nil {
 		return fmt.Errorf("Project: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -209,13 +217,16 @@ func (s *ProjectsService) PolicyView(ctx context.Context, params ProjectPolicyVi
 type ProjectUpdateParams struct {
 	// Required. Name or ID of the project
 	Project types.NameOrID
-	Body    types.ProjectUpdate
+	Body    *types.ProjectUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [ProjectUpdateParams].
 func (v ProjectUpdateParams) Validate() error {
 	if err := v.Project.Validate(); err != nil {
 		return fmt.Errorf("Project: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)

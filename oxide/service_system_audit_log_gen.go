@@ -28,9 +28,11 @@ type AuditLogListParams struct {
 	EndTime *time.Time
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.TimeAndIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.TimeAndIDSortMode
 	// Start of time range (inclusive). Filters on `time_completed`.
 	StartTime *time.Time
 }
@@ -42,7 +44,7 @@ func (v AuditLogListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -78,11 +80,11 @@ func (s *SystemAuditLogService) List(ctx context.Context, params AuditLogListPar
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	if params.StartTime != nil {
 		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
@@ -102,7 +104,7 @@ func (s *SystemAuditLogService) List(ctx context.Context, params AuditLogListPar
 // ListAll iterates over the items returned by [SystemAuditLogService.List],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemAuditLogService) ListAll(ctx context.Context, params AuditLogListParams) iter.Seq2[types.AuditLogEntry, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AuditLogEntry], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.AuditLogEntry], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)

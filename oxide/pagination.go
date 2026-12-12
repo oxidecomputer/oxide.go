@@ -12,18 +12,18 @@ type Page[T any] struct {
 	NextPage *string `json:"next_page,omitzero"`
 }
 
-func paginate[T any](ctx context.Context, initial *string, fetch func(ctx context.Context, pageToken *string) (*Page[T], error)) iter.Seq2[T, error] {
+func paginate[T any](ctx context.Context, initial string, fetch func(ctx context.Context, pageToken string) (*Page[T], error)) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
 		var zero T
 		seen := make(map[string]bool)
 		token := initial
 		for {
-			if token != nil {
-				if seen[*token] {
+			if token != "" {
+				if seen[token] {
 					yield(zero, errors.New("oxide: pagination returned a repeated page token"))
 					return
 				}
-				seen[*token] = true
+				seen[token] = true
 			}
 			page, err := fetch(ctx, token)
 			if err != nil {
@@ -38,7 +38,7 @@ func paginate[T any](ctx context.Context, initial *string, fetch func(ctx contex
 			if page.NextPage == nil || *page.NextPage == "" {
 				return
 			}
-			token = page.NextPage
+			token = *page.NextPage
 		}
 	}
 }

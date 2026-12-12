@@ -23,9 +23,11 @@ type CurrentUserService struct {
 type CurrentUserGroupsParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [CurrentUserGroupsParams].
@@ -35,7 +37,7 @@ func (v CurrentUserGroupsParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -54,11 +56,11 @@ func (s *CurrentUserService) Groups(ctx context.Context, params CurrentUserGroup
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Group]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -75,7 +77,7 @@ func (s *CurrentUserService) Groups(ctx context.Context, params CurrentUserGroup
 // GroupsAll iterates over the items returned by [CurrentUserService.Groups],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *CurrentUserService) GroupsAll(ctx context.Context, params CurrentUserGroupsParams) iter.Seq2[types.Group, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Group], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Group], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.Groups(ctx, p)
@@ -85,11 +87,14 @@ func (s *CurrentUserService) GroupsAll(ctx context.Context, params CurrentUserGr
 // CurrentUserSSHKeyCreateParams holds the parameters for
 // [CurrentUserService.SSHKeyCreate].
 type CurrentUserSSHKeyCreateParams struct {
-	Body types.SSHKeyCreate
+	Body *types.SSHKeyCreate
 }
 
 // Validate checks the OpenAPI request constraints for [CurrentUserSSHKeyCreateParams].
 func (v CurrentUserSSHKeyCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -149,9 +154,11 @@ func (s *CurrentUserService) SSHKeyDelete(ctx context.Context, params CurrentUse
 type CurrentUserSSHKeyListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [CurrentUserSSHKeyListParams].
@@ -161,7 +168,7 @@ func (v CurrentUserSSHKeyListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -182,11 +189,11 @@ func (s *CurrentUserService) SSHKeyList(ctx context.Context, params CurrentUserS
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SSHKey]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -204,7 +211,7 @@ func (s *CurrentUserService) SSHKeyList(ctx context.Context, params CurrentUserS
 // [CurrentUserService.SSHKeyList], starting at params.PageToken. It stops after
 // yielding the first error.
 func (s *CurrentUserService) SSHKeyListAll(ctx context.Context, params CurrentUserSSHKeyListParams) iter.Seq2[types.SSHKey, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SSHKey], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SSHKey], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SSHKeyList(ctx, p)

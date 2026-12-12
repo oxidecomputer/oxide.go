@@ -24,9 +24,9 @@ type DisksService struct {
 type DiskBulkWriteImportParams struct {
 	// Required. Name or ID of the disk
 	Disk types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
-	Body    types.ImportBlocksBulkWrite
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	Body    *types.ImportBlocksBulkWrite
 }
 
 // Validate checks the OpenAPI request constraints for [DiskBulkWriteImportParams].
@@ -34,10 +34,13 @@ func (v DiskBulkWriteImportParams) Validate() error {
 	if err := v.Disk.Validate(); err != nil {
 		return fmt.Errorf("Disk: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	return nil
 }
@@ -48,8 +51,8 @@ func (s *DisksService) BulkWriteImport(ctx context.Context, params DiskBulkWrite
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
@@ -65,8 +68,8 @@ func (s *DisksService) BulkWriteImport(ctx context.Context, params DiskBulkWrite
 type DiskBulkWriteImportStartParams struct {
 	// Required. Name or ID of the disk
 	Disk types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [DiskBulkWriteImportStartParams].
@@ -74,7 +77,7 @@ func (v DiskBulkWriteImportStartParams) Validate() error {
 	if err := v.Disk.Validate(); err != nil {
 		return fmt.Errorf("Disk: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -90,8 +93,8 @@ func (s *DisksService) BulkWriteImportStart(ctx context.Context, params DiskBulk
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
@@ -106,8 +109,8 @@ func (s *DisksService) BulkWriteImportStart(ctx context.Context, params DiskBulk
 type DiskBulkWriteImportStopParams struct {
 	// Required. Name or ID of the disk
 	Disk types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [DiskBulkWriteImportStopParams].
@@ -115,7 +118,7 @@ func (v DiskBulkWriteImportStopParams) Validate() error {
 	if err := v.Disk.Validate(); err != nil {
 		return fmt.Errorf("Disk: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -131,8 +134,8 @@ func (s *DisksService) BulkWriteImportStop(ctx context.Context, params DiskBulkW
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
@@ -146,13 +149,16 @@ func (s *DisksService) BulkWriteImportStop(ctx context.Context, params DiskBulkW
 type DiskCreateParams struct {
 	// Required. Name or ID of the project
 	Project types.NameOrID
-	Body    types.DiskCreate
+	Body    *types.DiskCreate
 }
 
 // Validate checks the OpenAPI request constraints for [DiskCreateParams].
 func (v DiskCreateParams) Validate() error {
 	if err := v.Project.Validate(); err != nil {
 		return fmt.Errorf("Project: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -184,8 +190,8 @@ func (s *DisksService) Create(ctx context.Context, params DiskCreateParams) (*ty
 type DiskDeleteParams struct {
 	// Required. Name or ID of the disk
 	Disk types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [DiskDeleteParams].
@@ -193,7 +199,7 @@ func (v DiskDeleteParams) Validate() error {
 	if err := v.Disk.Validate(); err != nil {
 		return fmt.Errorf("Disk: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -207,8 +213,8 @@ func (s *DisksService) Delete(ctx context.Context, params DiskDeleteParams) erro
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -223,9 +229,9 @@ func (s *DisksService) Delete(ctx context.Context, params DiskDeleteParams) erro
 type DiskFinalizeImportParams struct {
 	// Required. Name or ID of the disk
 	Disk types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
-	Body    types.FinalizeDisk
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	Body    *types.FinalizeDisk
 }
 
 // Validate checks the OpenAPI request constraints for [DiskFinalizeImportParams].
@@ -233,10 +239,13 @@ func (v DiskFinalizeImportParams) Validate() error {
 	if err := v.Disk.Validate(); err != nil {
 		return fmt.Errorf("Disk: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -250,8 +259,8 @@ func (s *DisksService) FinalizeImport(ctx context.Context, params DiskFinalizeIm
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
@@ -266,11 +275,13 @@ func (s *DisksService) FinalizeImport(ctx context.Context, params DiskFinalizeIm
 type DiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [DiskListParams].
@@ -280,12 +291,12 @@ func (v DiskListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -304,14 +315,14 @@ func (s *DisksService) List(ctx context.Context, params DiskListParams) (*Page[t
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Disk]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -328,7 +339,7 @@ func (s *DisksService) List(ctx context.Context, params DiskListParams) (*Page[t
 // ListAll iterates over the items returned by [DisksService.List], starting at
 // params.PageToken. It stops after yielding the first error.
 func (s *DisksService) ListAll(ctx context.Context, params DiskListParams) iter.Seq2[types.Disk, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Disk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Disk], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -339,8 +350,8 @@ func (s *DisksService) ListAll(ctx context.Context, params DiskListParams) iter.
 type DiskViewParams struct {
 	// Required. Name or ID of the disk
 	Disk types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [DiskViewParams].
@@ -348,7 +359,7 @@ func (v DiskViewParams) Validate() error {
 	if err := v.Disk.Validate(); err != nil {
 		return fmt.Errorf("Disk: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -362,8 +373,8 @@ func (s *DisksService) View(ctx context.Context, params DiskViewParams) (*types.
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{

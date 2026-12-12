@@ -27,11 +27,14 @@ type SystemUpdateService struct {
 // SystemUpdateRecoveryFinishParams holds the parameters for
 // [SystemUpdateService.RecoveryFinish].
 type SystemUpdateRecoveryFinishParams struct {
-	Body types.SetTargetReleaseParams
+	Body *types.SetTargetReleaseParams
 }
 
 // Validate checks the OpenAPI request constraints for [SystemUpdateRecoveryFinishParams].
 func (v SystemUpdateRecoveryFinishParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -78,9 +81,11 @@ func (s *SystemUpdateService) RecoveryFinish(ctx context.Context, params SystemU
 type SystemUpdateRepositoryListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.VersionSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.VersionSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SystemUpdateRepositoryListParams].
@@ -90,7 +95,7 @@ func (v SystemUpdateRepositoryListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -112,11 +117,11 @@ func (s *SystemUpdateService) RepositoryList(ctx context.Context, params SystemU
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.TUFRepo]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -134,7 +139,7 @@ func (s *SystemUpdateService) RepositoryList(ctx context.Context, params SystemU
 // [SystemUpdateService.RepositoryList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemUpdateService) RepositoryListAll(ctx context.Context, params SystemUpdateRepositoryListParams) iter.Seq2[types.TUFRepo, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.TUFRepo], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.TUFRepo], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.RepositoryList(ctx, p)
@@ -237,11 +242,14 @@ func (s *SystemUpdateService) Status(ctx context.Context) (*types.UpdateStatus, 
 // TargetReleaseUpdateParams holds the parameters for
 // [SystemUpdateService.TargetReleaseUpdate].
 type TargetReleaseUpdateParams struct {
-	Body types.SetTargetReleaseParams
+	Body *types.SetTargetReleaseParams
 }
 
 // Validate checks the OpenAPI request constraints for [TargetReleaseUpdateParams].
 func (v TargetReleaseUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -274,6 +282,9 @@ type SystemUpdateTrustRootCreateParams struct {
 
 // Validate checks the OpenAPI request constraints for [SystemUpdateTrustRootCreateParams].
 func (v SystemUpdateTrustRootCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -327,9 +338,11 @@ func (s *SystemUpdateService) TrustRootDelete(ctx context.Context, params System
 type SystemUpdateTrustRootListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SystemUpdateTrustRootListParams].
@@ -339,7 +352,7 @@ func (v SystemUpdateTrustRootListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -363,11 +376,11 @@ func (s *SystemUpdateService) TrustRootList(ctx context.Context, params SystemUp
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.UpdatesTrustRoot]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -385,7 +398,7 @@ func (s *SystemUpdateService) TrustRootList(ctx context.Context, params SystemUp
 // [SystemUpdateService.TrustRootList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemUpdateService) TrustRootListAll(ctx context.Context, params SystemUpdateTrustRootListParams) iter.Seq2[types.UpdatesTrustRoot, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.UpdatesTrustRoot], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.UpdatesTrustRoot], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.TrustRootList(ctx, p)

@@ -49,11 +49,14 @@ func (s *SystemHardwareService) PhysicalDiskDisableAdoption(ctx context.Context,
 // PhysicalDiskEnableAdoptionParams holds the parameters for
 // [SystemHardwareService.PhysicalDiskEnableAdoption].
 type PhysicalDiskEnableAdoptionParams struct {
-	Body types.PhysicalDiskManufacturerIdentity
+	Body *types.PhysicalDiskManufacturerIdentity
 }
 
 // Validate checks the OpenAPI request constraints for [PhysicalDiskEnableAdoptionParams].
 func (v PhysicalDiskEnableAdoptionParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -80,9 +83,11 @@ func (s *SystemHardwareService) PhysicalDiskEnableAdoption(ctx context.Context, 
 type PhysicalDiskListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [PhysicalDiskListParams].
@@ -92,7 +97,7 @@ func (v PhysicalDiskListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -111,11 +116,11 @@ func (s *SystemHardwareService) PhysicalDiskList(ctx context.Context, params Phy
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.PhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -133,7 +138,7 @@ func (s *SystemHardwareService) PhysicalDiskList(ctx context.Context, params Phy
 // [SystemHardwareService.PhysicalDiskList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemHardwareService) PhysicalDiskListAll(ctx context.Context, params PhysicalDiskListParams) iter.Seq2[types.PhysicalDisk, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDisk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.PhysicalDisk], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.PhysicalDiskList(ctx, p)
@@ -145,9 +150,11 @@ func (s *SystemHardwareService) PhysicalDiskListAll(ctx context.Context, params 
 type PhysicalDiskListAdoptionRequestsParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [PhysicalDiskListAdoptionRequestsParams].
@@ -157,7 +164,7 @@ func (v PhysicalDiskListAdoptionRequestsParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -177,11 +184,11 @@ func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Con
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.PhysicalDiskAdoptionRequest]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -199,7 +206,7 @@ func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Con
 // [SystemHardwareService.PhysicalDiskListAdoptionRequests], starting at
 // params.PageToken. It stops after yielding the first error.
 func (s *SystemHardwareService) PhysicalDiskListAdoptionRequestsAll(ctx context.Context, params PhysicalDiskListAdoptionRequestsParams) iter.Seq2[types.PhysicalDiskAdoptionRequest, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDiskAdoptionRequest], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.PhysicalDiskAdoptionRequest], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.PhysicalDiskListAdoptionRequests(ctx, p)
@@ -211,8 +218,9 @@ func (s *SystemHardwareService) PhysicalDiskListAdoptionRequestsAll(ctx context.
 type PhysicalDiskListUnadoptedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
 }
 
 // Validate checks the OpenAPI request constraints for [PhysicalDiskListUnadoptedParams].
@@ -238,8 +246,8 @@ func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, p
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
 	var out Page[types.UnadoptedPhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -257,7 +265,7 @@ func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, p
 // [SystemHardwareService.PhysicalDiskListUnadopted], starting at
 // params.PageToken. It stops after yielding the first error.
 func (s *SystemHardwareService) PhysicalDiskListUnadoptedAll(ctx context.Context, params PhysicalDiskListUnadoptedParams) iter.Seq2[types.UnadoptedPhysicalDisk, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.UnadoptedPhysicalDisk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.UnadoptedPhysicalDisk], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.PhysicalDiskListUnadopted(ctx, p)
@@ -294,11 +302,14 @@ func (s *SystemHardwareService) PhysicalDiskView(ctx context.Context, params Phy
 
 // RackAdoptParams holds the parameters for [SystemHardwareService.RackAdopt].
 type RackAdoptParams struct {
-	Body types.RackToAdopt
+	Body *types.RackToAdopt
 }
 
 // Validate checks the OpenAPI request constraints for [RackAdoptParams].
 func (v RackAdoptParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -323,9 +334,11 @@ func (s *SystemHardwareService) RackAdopt(ctx context.Context, params RackAdoptP
 type RackListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [RackListParams].
@@ -335,7 +348,7 @@ func (v RackListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -354,11 +367,11 @@ func (s *SystemHardwareService) RackList(ctx context.Context, params RackListPar
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Rack]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -376,7 +389,7 @@ func (s *SystemHardwareService) RackList(ctx context.Context, params RackListPar
 // [SystemHardwareService.RackList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemHardwareService) RackListAll(ctx context.Context, params RackListParams) iter.Seq2[types.Rack, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Rack], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Rack], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.RackList(ctx, p)
@@ -388,9 +401,11 @@ func (s *SystemHardwareService) RackListAll(ctx context.Context, params RackList
 type RackListUnadoptedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [RackListUnadoptedParams].
@@ -400,7 +415,7 @@ func (v RackListUnadoptedParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -422,11 +437,11 @@ func (s *SystemHardwareService) RackListUnadopted(ctx context.Context, params Ra
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.UnadoptedRack]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -444,7 +459,7 @@ func (s *SystemHardwareService) RackListUnadopted(ctx context.Context, params Ra
 // [SystemHardwareService.RackListUnadopted], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemHardwareService) RackListUnadoptedAll(ctx context.Context, params RackListUnadoptedParams) iter.Seq2[types.UnadoptedRack, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.UnadoptedRack], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.UnadoptedRack], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.RackListUnadopted(ctx, p)
@@ -483,11 +498,14 @@ func (s *SystemHardwareService) RackView(ctx context.Context, params RackViewPar
 type SledExpungeParams struct {
 	// Required. ID of the sled
 	SledID uuid.UUID
-	Body   types.SledExpungeParams
+	Body   *types.SledExpungeParams
 }
 
 // Validate checks the OpenAPI request constraints for [SledExpungeParams].
 func (v SledExpungeParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -538,9 +556,11 @@ func (s *SystemHardwareService) SledExpunge(ctx context.Context, params SledExpu
 type SledExpungeRequestListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.TimeAndIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.TimeAndIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SledExpungeRequestListParams].
@@ -550,7 +570,7 @@ func (v SledExpungeRequestListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -572,11 +592,11 @@ func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, para
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SledExpungeRequest]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -594,7 +614,7 @@ func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, para
 // [SystemHardwareService.SledExpungeRequestList], starting at params.PageToken.
 // It stops after yielding the first error.
 func (s *SystemHardwareService) SledExpungeRequestListAll(ctx context.Context, params SledExpungeRequestListParams) iter.Seq2[types.SledExpungeRequest, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SledExpungeRequest], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SledExpungeRequest], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SledExpungeRequestList(ctx, p)
@@ -636,9 +656,11 @@ type SledInstanceListParams struct {
 	SledID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SledInstanceListParams].
@@ -648,7 +670,7 @@ func (v SledInstanceListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -667,11 +689,11 @@ func (s *SystemHardwareService) SledInstanceList(ctx context.Context, params Sle
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SledInstance]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -689,7 +711,7 @@ func (s *SystemHardwareService) SledInstanceList(ctx context.Context, params Sle
 // [SystemHardwareService.SledInstanceList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemHardwareService) SledInstanceListAll(ctx context.Context, params SledInstanceListParams) iter.Seq2[types.SledInstance, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SledInstance], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SledInstance], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SledInstanceList(ctx, p)
@@ -700,9 +722,11 @@ func (s *SystemHardwareService) SledInstanceListAll(ctx context.Context, params 
 type SledListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SledListParams].
@@ -712,7 +736,7 @@ func (v SledListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -731,11 +755,11 @@ func (s *SystemHardwareService) SledList(ctx context.Context, params SledListPar
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Sled]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -753,7 +777,7 @@ func (s *SystemHardwareService) SledList(ctx context.Context, params SledListPar
 // [SystemHardwareService.SledList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemHardwareService) SledListAll(ctx context.Context, params SledListParams) iter.Seq2[types.Sled, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Sled], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Sled], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SledList(ctx, p)
@@ -765,8 +789,9 @@ func (s *SystemHardwareService) SledListAll(ctx context.Context, params SledList
 type SledListUninitializedParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
 }
 
 // Validate checks the OpenAPI request constraints for [SledListUninitializedParams].
@@ -791,8 +816,8 @@ func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, param
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
 	var out Page[types.UninitializedSled]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -810,7 +835,7 @@ func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, param
 // [SystemHardwareService.SledListUninitialized], starting at params.PageToken.
 // It stops after yielding the first error.
 func (s *SystemHardwareService) SledListUninitializedAll(ctx context.Context, params SledListUninitializedParams) iter.Seq2[types.UninitializedSled, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.UninitializedSled], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.UninitializedSled], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SledListUninitialized(ctx, p)
@@ -824,9 +849,11 @@ type SledPhysicalDiskListParams struct {
 	SledID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SledPhysicalDiskListParams].
@@ -836,7 +863,7 @@ func (v SledPhysicalDiskListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -856,11 +883,11 @@ func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, params
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.PhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -878,7 +905,7 @@ func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, params
 // [SystemHardwareService.SledPhysicalDiskList], starting at params.PageToken.
 // It stops after yielding the first error.
 func (s *SystemHardwareService) SledPhysicalDiskListAll(ctx context.Context, params SledPhysicalDiskListParams) iter.Seq2[types.PhysicalDisk, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.PhysicalDisk], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.PhysicalDisk], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SledPhysicalDiskList(ctx, p)
@@ -890,11 +917,14 @@ func (s *SystemHardwareService) SledPhysicalDiskListAll(ctx context.Context, par
 type SledSetProvisionPolicyParams struct {
 	// Required. ID of the sled
 	SledID uuid.UUID
-	Body   types.SledProvisionPolicyParams
+	Body   *types.SledProvisionPolicyParams
 }
 
 // Validate checks the OpenAPI request constraints for [SledSetProvisionPolicyParams].
 func (v SledSetProvisionPolicyParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -949,9 +979,11 @@ func (s *SystemHardwareService) SledView(ctx context.Context, params SledViewPar
 type SwitchListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SwitchListParams].
@@ -961,7 +993,7 @@ func (v SwitchListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -980,11 +1012,11 @@ func (s *SystemHardwareService) SwitchList(ctx context.Context, params SwitchLis
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Switch]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1002,7 +1034,7 @@ func (s *SystemHardwareService) SwitchList(ctx context.Context, params SwitchLis
 // [SystemHardwareService.SwitchList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemHardwareService) SwitchListAll(ctx context.Context, params SwitchListParams) iter.Seq2[types.Switch, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Switch], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Switch], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SwitchList(ctx, p)
@@ -1019,7 +1051,7 @@ type NetworkingSwitchPortApplySettingsParams struct {
 	// Required. The slot of the switch within the rack to use when selecting
 	// switch ports.
 	SwitchSlot types.SwitchSlot
-	Body       types.SwitchPortApplySettings
+	Body       *types.SwitchPortApplySettings
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingSwitchPortApplySettingsParams].
@@ -1029,6 +1061,9 @@ func (v NetworkingSwitchPortApplySettingsParams) Validate() error {
 	}
 	if err := v.SwitchSlot.Validate(); err != nil {
 		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -1097,9 +1132,11 @@ func (s *SystemHardwareService) SwitchPortClearSettings(ctx context.Context, par
 type NetworkingSwitchPortListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 	// An optional switch port id to use when listing switch ports.
 	SwitchPortID *uuid.UUID
 }
@@ -1111,7 +1148,7 @@ func (v NetworkingSwitchPortListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -1130,11 +1167,11 @@ func (s *SystemHardwareService) SwitchPortList(ctx context.Context, params Netwo
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	if params.SwitchPortID != nil {
 		query.Set("switch_port_id", params.SwitchPortID.String())
@@ -1155,7 +1192,7 @@ func (s *SystemHardwareService) SwitchPortList(ctx context.Context, params Netwo
 // [SystemHardwareService.SwitchPortList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemHardwareService) SwitchPortListAll(ctx context.Context, params NetworkingSwitchPortListParams) iter.Seq2[types.SwitchPort, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SwitchPort], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SwitchPort], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SwitchPortList(ctx, p)

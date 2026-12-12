@@ -66,6 +66,8 @@ func (g *generator) emitParams(buf *bytes.Buffer, svc *ir.Service, op *ir.Operat
 		doc := p.Description
 		if p.Required {
 			doc = "Required. " + doc
+		} else if p.OmitEmpty {
+			doc = "Omitted when empty. " + doc
 		}
 		writeDoc(buf, "\t", doc)
 		t := g.clientType(p.Type, imps)
@@ -77,7 +79,11 @@ func (g *generator) emitParams(buf *bytes.Buffer, svc *ir.Service, op *ir.Operat
 	switch op.Body.Kind {
 	case ir.BodyJSON, ir.BodyForm:
 		writeDoc(buf, "\t", op.Body.Description)
-		fmt.Fprintf(buf, "\tBody %s\n", g.clientType(op.Body.Type, imps))
+		t := g.clientType(op.Body.Type, imps)
+		if op.Body.Pointer {
+			t = "*" + t
+		}
+		fmt.Fprintf(buf, "\tBody %s\n", t)
 	case ir.BodyBinary:
 		writeDoc(buf, "\t", op.Body.Description)
 		imps.add("io")

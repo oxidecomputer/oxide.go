@@ -20,6 +20,9 @@ func TestPaginationIteratorAndEarlyBreak(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Query().Get("page_token") {
 		case "":
+			if r.URL.Query().Has("page_token") {
+				t.Error("sent an empty page token")
+			}
 			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"p1","description":"d1","time_created":"2026-01-01T00:00:00Z","time_modified":"2026-01-01T00:00:00Z"},{"id":"00000000-0000-0000-0000-000000000002","name":"p2","description":"d2","time_created":"2026-01-01T00:00:00Z","time_modified":"2026-01-01T00:00:00Z"}],"next_page":"tok-2"}`))
 		case "tok-2":
 			_, _ = w.Write([]byte(`{"items":[{"id":"00000000-0000-0000-0000-000000000003","name":"p3","description":"d3","time_created":"2026-01-01T00:00:00Z","time_modified":"2026-01-01T00:00:00Z"}],"next_page":null}`))
@@ -83,7 +86,7 @@ func TestPaginationRepeatedTokens(t *testing.T) {
 				t.Fatal(err)
 			}
 			errors := 0
-			for _, err := range c.Projects.ListAll(t.Context(), oxide.ProjectListParams{PageToken: new("start")}) {
+			for _, err := range c.Projects.ListAll(t.Context(), oxide.ProjectListParams{PageToken: "start"}) {
 				if err == nil || !strings.Contains(err.Error(), "repeated page token") {
 					t.Fatalf("expected pagination error, got %v", err)
 				}

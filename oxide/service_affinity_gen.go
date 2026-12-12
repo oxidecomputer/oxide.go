@@ -24,13 +24,16 @@ type AffinityService struct {
 type AntiAffinityGroupCreateParams struct {
 	// Required. Name or ID of the project
 	Project types.NameOrID
-	Body    types.AntiAffinityGroupCreate
+	Body    *types.AntiAffinityGroupCreate
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupCreateParams].
 func (v AntiAffinityGroupCreateParams) Validate() error {
 	if err := v.Project.Validate(); err != nil {
 		return fmt.Errorf("Project: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -63,8 +66,8 @@ func (s *AffinityService) AntiAffinityGroupCreate(ctx context.Context, params An
 type AntiAffinityGroupDeleteParams struct {
 	// Required. Name or ID of the anti affinity group
 	AntiAffinityGroup types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupDeleteParams].
@@ -72,7 +75,7 @@ func (v AntiAffinityGroupDeleteParams) Validate() error {
 	if err := v.AntiAffinityGroup.Validate(); err != nil {
 		return fmt.Errorf("AntiAffinityGroup: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -86,8 +89,8 @@ func (s *AffinityService) AntiAffinityGroupDelete(ctx context.Context, params An
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -102,11 +105,13 @@ func (s *AffinityService) AntiAffinityGroupDelete(ctx context.Context, params An
 type AntiAffinityGroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupListParams].
@@ -116,12 +121,12 @@ func (v AntiAffinityGroupListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -140,14 +145,14 @@ func (s *AffinityService) AntiAffinityGroupList(ctx context.Context, params Anti
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.AntiAffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -165,7 +170,7 @@ func (s *AffinityService) AntiAffinityGroupList(ctx context.Context, params Anti
 // [AffinityService.AntiAffinityGroupList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *AffinityService) AntiAffinityGroupListAll(ctx context.Context, params AntiAffinityGroupListParams) iter.Seq2[types.AntiAffinityGroup, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroup], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.AntiAffinityGroup], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.AntiAffinityGroupList(ctx, p)
@@ -179,8 +184,8 @@ type AntiAffinityGroupMemberInstanceAddParams struct {
 	AntiAffinityGroup types.NameOrID
 	// Required.
 	Instance types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupMemberInstanceAddParams].
@@ -191,7 +196,7 @@ func (v AntiAffinityGroupMemberInstanceAddParams) Validate() error {
 	if err := v.Instance.Validate(); err != nil {
 		return fmt.Errorf("Instance: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -205,8 +210,8 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceAdd(ctx context.Context
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.AntiAffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -227,8 +232,8 @@ type AntiAffinityGroupMemberInstanceDeleteParams struct {
 	AntiAffinityGroup types.NameOrID
 	// Required.
 	Instance types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupMemberInstanceDeleteParams].
@@ -239,7 +244,7 @@ func (v AntiAffinityGroupMemberInstanceDeleteParams) Validate() error {
 	if err := v.Instance.Validate(); err != nil {
 		return fmt.Errorf("Instance: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -254,8 +259,8 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceDelete(ctx context.Cont
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -272,8 +277,8 @@ type AntiAffinityGroupMemberInstanceViewParams struct {
 	AntiAffinityGroup types.NameOrID
 	// Required.
 	Instance types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupMemberInstanceViewParams].
@@ -284,7 +289,7 @@ func (v AntiAffinityGroupMemberInstanceViewParams) Validate() error {
 	if err := v.Instance.Validate(); err != nil {
 		return fmt.Errorf("Instance: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -298,8 +303,8 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceView(ctx context.Contex
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.AntiAffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -320,11 +325,13 @@ type AntiAffinityGroupMemberListParams struct {
 	AntiAffinityGroup types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupMemberListParams].
@@ -337,12 +344,12 @@ func (v AntiAffinityGroupMemberListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -362,14 +369,14 @@ func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, param
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.AntiAffinityGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -387,7 +394,7 @@ func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, param
 // [AffinityService.AntiAffinityGroupMemberList], starting at params.PageToken.
 // It stops after yielding the first error.
 func (s *AffinityService) AntiAffinityGroupMemberListAll(ctx context.Context, params AntiAffinityGroupMemberListParams) iter.Seq2[types.AntiAffinityGroupMember, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AntiAffinityGroupMember], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.AntiAffinityGroupMember], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.AntiAffinityGroupMemberList(ctx, p)
@@ -399,9 +406,9 @@ func (s *AffinityService) AntiAffinityGroupMemberListAll(ctx context.Context, pa
 type AntiAffinityGroupUpdateParams struct {
 	// Required. Name or ID of the anti affinity group
 	AntiAffinityGroup types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
-	Body    types.AntiAffinityGroupUpdate
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	Body    *types.AntiAffinityGroupUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupUpdateParams].
@@ -409,10 +416,13 @@ func (v AntiAffinityGroupUpdateParams) Validate() error {
 	if err := v.AntiAffinityGroup.Validate(); err != nil {
 		return fmt.Errorf("AntiAffinityGroup: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -426,8 +436,8 @@ func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, params An
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.AntiAffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -447,8 +457,8 @@ func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, params An
 type AntiAffinityGroupViewParams struct {
 	// Required. Name or ID of the anti affinity group
 	AntiAffinityGroup types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [AntiAffinityGroupViewParams].
@@ -456,7 +466,7 @@ func (v AntiAffinityGroupViewParams) Validate() error {
 	if err := v.AntiAffinityGroup.Validate(); err != nil {
 		return fmt.Errorf("AntiAffinityGroup: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -470,8 +480,8 @@ func (s *AffinityService) AntiAffinityGroupView(ctx context.Context, params Anti
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.AntiAffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{

@@ -41,7 +41,13 @@ func emitRequest(buf *bytes.Buffer, op *ir.Operation, imps *importSet) string {
 		default:
 			continue
 		}
+		if p.OmitEmpty {
+			fmt.Fprintf(buf, "if params.%s != \"\" {\n", p.GoName)
+		}
 		emitSet(buf, imps, target, p.RawName, "params."+p.GoName, p.Type, p.Pointer)
+		if p.OmitEmpty {
+			buf.WriteString("}\n")
+		}
 	}
 	var path []string
 	for _, part := range op.PathParts {
@@ -68,14 +74,27 @@ func emitRequest(buf *bytes.Buffer, op *ir.Operation, imps *importSet) string {
 	}
 	switch op.Body.Kind {
 	case ir.BodyJSON:
-		fields = append(fields, "jsonBody: params.Body")
+		if op.Body.Required {
+			fields = append(fields, "jsonBody: params.Body")
+		} else {
+			// A typed nil in requestSpec.jsonBody would send JSON null.
+			buf.WriteString("var body any\nif params.Body != nil {body = params.Body}\n")
+			fields = append(fields, "jsonBody: body")
+		}
 	case ir.BodyBinary:
 		fields = append(fields, "rawBody: params.Body")
 	case ir.BodyForm:
 		imps.add("net/url")
-		buf.WriteString("formValues := make(url.Values)\n")
+		if op.Body.Required {
+			buf.WriteString("formValues := make(url.Values)\n")
+		} else {
+			buf.WriteString("var formValues url.Values\nif params.Body != nil {\nformValues = make(url.Values)\n")
+		}
 		for _, f := range op.Body.FormFields {
 			emitSet(buf, imps, "formValues", f.JSONName, "params.Body."+f.GoName, f.Type, f.Pointer)
+		}
+		if !op.Body.Required {
+			buf.WriteString("}\n")
 		}
 		fields = append(fields, "formBody: formValues")
 	}

@@ -2,6 +2,8 @@ package transform
 
 import (
 	"fmt"
+	"regexp"
+	"slices"
 
 	"github.com/oxidecomputer/oxide.go/internal/config"
 	"github.com/oxidecomputer/oxide.go/internal/ir"
@@ -71,6 +73,31 @@ func scalarFromOverride(goType, imp string) ir.TypeRef {
 	default:
 		return ir.TypeRef{Kind: ir.TypeRefExternal, ExternalType: goType}
 	}
+}
+
+// Empty page tokens and Range headers mean omission in the SDK. For other
+// strings only use that convention when the schema rules out an empty value.
+func omitEmptyString(p *ir.Param, def *ir.TypeDef) bool {
+	if p.Required || p.Type.Primitive != ir.PrimString {
+		return false
+	}
+	c := p.Type.Constraints
+	if def != nil {
+		if def.Kind == ir.TypeDefEnum {
+			return !slices.ContainsFunc(def.EnumValues, func(v *ir.EnumValue) bool { return v.RawValue == "" })
+		}
+		if def.UUIDAlternative != "" {
+			return true
+		}
+		c = def.BaseType.Constraints
+	}
+	if len(c.Enum) > 0 {
+		return !slices.Contains(c.Enum, "")
+	}
+	if p.Location == ir.ParamQuery && p.RawName == "page_token" || p.Location == ir.ParamHeader && p.RawName == "range" {
+		return true
+	}
+	return c.MinLength != nil && *c.MinLength > 0 || c.Pattern != "" && !regexp.MustCompile(c.Pattern).MatchString("")
 }
 
 // resolveRefs updates every TypeRef in the Spec to carry its resolved GoName,
@@ -195,12 +222,14 @@ func resolveRefs(spec *ir.Spec, byRaw map[string]*ir.TypeDef) error {
 				return fmt.Errorf("op %q param %q: union %q needs a scalar type override", op.OperationID, p.RawName, p.Type.Named)
 			}
 			// URL and header parameters have no JSON null representation.
-			p.Pointer = needsPointer(p.Type, p.Required, false)
+			p.OmitEmpty = omitEmptyString(p, byRaw[p.Type.Named])
+			p.Pointer = !p.OmitEmpty && needsPointer(p.Type, p.Required, false)
 		}
 		if op.Body.Kind == ir.BodyJSON || op.Body.Kind == ir.BodyForm {
 			if err := resolve(&op.Body.Type); err != nil {
 				return fmt.Errorf("op %q body: %w", op.OperationID, err)
 			}
+			op.Body.Pointer = needsPointer(op.Body.Type, false, false)
 		}
 		if op.Body.Kind == ir.BodyForm {
 			td := byRaw[op.Body.Type.Named]

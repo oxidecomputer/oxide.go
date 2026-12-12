@@ -23,9 +23,11 @@ type SubnetPoolsService struct {
 type SubnetPoolListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SubnetPoolListParams].
@@ -35,7 +37,7 @@ func (v SubnetPoolListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -54,11 +56,11 @@ func (s *SubnetPoolsService) List(ctx context.Context, params SubnetPoolListPara
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SiloSubnetPool]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -75,7 +77,7 @@ func (s *SubnetPoolsService) List(ctx context.Context, params SubnetPoolListPara
 // ListAll iterates over the items returned by [SubnetPoolsService.List],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SubnetPoolsService) ListAll(ctx context.Context, params SubnetPoolListParams) iter.Seq2[types.SiloSubnetPool, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SiloSubnetPool], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SiloSubnetPool], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)

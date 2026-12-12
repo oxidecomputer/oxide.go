@@ -190,6 +190,8 @@ func TestResolvedOptionality(t *testing.T) {
 		pointer, omit, paramPointer bool
 	}{
 		{name: "optional scalar", typ: str, pointer: true, omit: true, paramPointer: true},
+		{name: "nonempty query string", typ: ir.TypeRef{Kind: ir.TypeRefPrimitive, Primitive: ir.PrimString, Constraints: ir.Constraints{MinLength: new(1)}}, pointer: true, omit: true},
+		{name: "enum with empty member", typ: ir.TypeRef{Kind: ir.TypeRefNamed, Named: "Mode"}, pointer: true, omit: true, paramPointer: true},
 		{name: "required nullable", typ: str, required: true, nullable: true, pointer: true},
 		{name: "required scalar", typ: str, required: true},
 		{name: "named slice", typ: ir.TypeRef{Kind: ir.TypeRefNamed, Named: "List"}, omit: true},
@@ -205,6 +207,7 @@ func TestResolvedOptionality(t *testing.T) {
 					{RawName: "Choice", Kind: ir.TypeDefUnion, Union: &ir.UnionDef{Variants: []*ir.UnionVariant{v}}},
 					{RawName: "List", Kind: ir.TypeDefScalar, BaseType: ir.TypeRef{Kind: ir.TypeRefArray, Elem: &str}},
 					{RawName: "Raw", Kind: ir.TypeDefRawJSON},
+					{RawName: "Mode", Kind: ir.TypeDefEnum, BaseType: str, EnumValues: []*ir.EnumValue{{RawValue: ""}, {RawValue: "active"}}},
 				},
 				Operations: []*ir.Operation{{OperationID: "list", Tag: "records", Params: []*ir.Param{param}}},
 			}

@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -20,11 +21,14 @@ type ConsoleAuthService struct {
 // DeviceAccessTokenParams holds the parameters for
 // [ConsoleAuthService.DeviceAccessToken].
 type DeviceAccessTokenParams struct {
-	Body types.DeviceAccessTokenRequest
+	Body *types.DeviceAccessTokenRequest
 }
 
 // Validate checks the OpenAPI request constraints for [DeviceAccessTokenParams].
 func (v DeviceAccessTokenParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -52,11 +56,14 @@ func (s *ConsoleAuthService) DeviceAccessToken(ctx context.Context, params Devic
 // DeviceAuthConfirmParams holds the parameters for
 // [ConsoleAuthService.DeviceAuthConfirm].
 type DeviceAuthConfirmParams struct {
-	Body types.DeviceAuthVerify
+	Body *types.DeviceAuthVerify
 }
 
 // Validate checks the OpenAPI request constraints for [DeviceAuthConfirmParams].
 func (v DeviceAuthConfirmParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -88,11 +95,14 @@ func (s *ConsoleAuthService) DeviceAuthConfirm(ctx context.Context, params Devic
 // DeviceAuthRequestParams holds the parameters for
 // [ConsoleAuthService.DeviceAuthRequest].
 type DeviceAuthRequestParams struct {
-	Body types.DeviceAuthRequest
+	Body *types.DeviceAuthRequest
 }
 
 // Validate checks the OpenAPI request constraints for [DeviceAuthRequestParams].
 func (v DeviceAuthRequestParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}

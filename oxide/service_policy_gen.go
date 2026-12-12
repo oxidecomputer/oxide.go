@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -17,11 +18,14 @@ type PolicyService struct {
 
 // SystemPolicyUpdateParams holds the parameters for [PolicyService.Update].
 type SystemPolicyUpdateParams struct {
-	Body types.FleetRolePolicy
+	Body *types.FleetRolePolicy
 }
 
 // Validate checks the OpenAPI request constraints for [SystemPolicyUpdateParams].
 func (v SystemPolicyUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}

@@ -23,11 +23,14 @@ type SilosService struct {
 // AuthSettingsUpdateParams holds the parameters for
 // [SilosService.AuthSettingsUpdate].
 type AuthSettingsUpdateParams struct {
-	Body types.SiloAuthSettingsUpdate
+	Body *types.SiloAuthSettingsUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [AuthSettingsUpdateParams].
 func (v AuthSettingsUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -67,11 +70,14 @@ func (s *SilosService) AuthSettingsView(ctx context.Context) (*types.SiloAuthSet
 // CertificateCreateParams holds the parameters for
 // [SilosService.CertificateCreate].
 type CertificateCreateParams struct {
-	Body types.CertificateCreate
+	Body *types.CertificateCreate
 }
 
 // Validate checks the OpenAPI request constraints for [CertificateCreateParams].
 func (v CertificateCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -133,9 +139,11 @@ func (s *SilosService) CertificateDelete(ctx context.Context, params Certificate
 type CertificateListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [CertificateListParams].
@@ -145,7 +153,7 @@ func (v CertificateListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -164,11 +172,11 @@ func (s *SilosService) CertificateList(ctx context.Context, params CertificateLi
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Certificate]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -186,7 +194,7 @@ func (s *SilosService) CertificateList(ctx context.Context, params CertificateLi
 // [SilosService.CertificateList], starting at params.PageToken. It stops after
 // yielding the first error.
 func (s *SilosService) CertificateListAll(ctx context.Context, params CertificateListParams) iter.Seq2[types.Certificate, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Certificate], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Certificate], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.CertificateList(ctx, p)
@@ -228,9 +236,11 @@ func (s *SilosService) CertificateView(ctx context.Context, params CertificateVi
 type GroupListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [GroupListParams].
@@ -240,7 +250,7 @@ func (v GroupListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -259,11 +269,11 @@ func (s *SilosService) GroupList(ctx context.Context, params GroupListParams) (*
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Group]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -280,7 +290,7 @@ func (s *SilosService) GroupList(ctx context.Context, params GroupListParams) (*
 // GroupListAll iterates over the items returned by [SilosService.GroupList],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SilosService) GroupListAll(ctx context.Context, params GroupListParams) iter.Seq2[types.Group, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Group], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Group], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.GroupList(ctx, p)
@@ -316,11 +326,14 @@ func (s *SilosService) GroupView(ctx context.Context, params GroupViewParams) (*
 
 // PolicyUpdateParams holds the parameters for [SilosService.PolicyUpdate].
 type PolicyUpdateParams struct {
-	Body types.SiloRolePolicy
+	Body *types.SiloRolePolicy
 }
 
 // Validate checks the OpenAPI request constraints for [PolicyUpdateParams].
 func (v PolicyUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -362,9 +375,11 @@ type UserListParams struct {
 	Group *uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [UserListParams].
@@ -374,7 +389,7 @@ func (v UserListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -396,11 +411,11 @@ func (s *SilosService) UserList(ctx context.Context, params UserListParams) (*Pa
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.User]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -417,7 +432,7 @@ func (s *SilosService) UserList(ctx context.Context, params UserListParams) (*Pa
 // UserListAll iterates over the items returned by [SilosService.UserList],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SilosService) UserListAll(ctx context.Context, params UserListParams) iter.Seq2[types.User, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.User], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.User], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.UserList(ctx, p)
@@ -457,9 +472,11 @@ type UserSessionListParams struct {
 	UserID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [UserSessionListParams].
@@ -469,7 +486,7 @@ func (v UserSessionListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -488,11 +505,11 @@ func (s *SilosService) UserSessionList(ctx context.Context, params UserSessionLi
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.ConsoleSession]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -510,7 +527,7 @@ func (s *SilosService) UserSessionList(ctx context.Context, params UserSessionLi
 // [SilosService.UserSessionList], starting at params.PageToken. It stops after
 // yielding the first error.
 func (s *SilosService) UserSessionListAll(ctx context.Context, params UserSessionListParams) iter.Seq2[types.ConsoleSession, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.ConsoleSession], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.ConsoleSession], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.UserSessionList(ctx, p)
@@ -523,9 +540,11 @@ type UserTokenListParams struct {
 	UserID uuid.UUID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [UserTokenListParams].
@@ -535,7 +554,7 @@ func (v UserTokenListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -554,11 +573,11 @@ func (s *SilosService) UserTokenList(ctx context.Context, params UserTokenListPa
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.DeviceAccessToken]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -576,7 +595,7 @@ func (s *SilosService) UserTokenList(ctx context.Context, params UserTokenListPa
 // [SilosService.UserTokenList], starting at params.PageToken. It stops after
 // yielding the first error.
 func (s *SilosService) UserTokenListAll(ctx context.Context, params UserTokenListParams) iter.Seq2[types.DeviceAccessToken, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.DeviceAccessToken], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.DeviceAccessToken], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.UserTokenList(ctx, p)

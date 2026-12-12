@@ -51,9 +51,11 @@ func (s *TokensService) Delete(ctx context.Context, params CurrentUserAccessToke
 type CurrentUserAccessTokenListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [CurrentUserAccessTokenListParams].
@@ -63,7 +65,7 @@ func (v CurrentUserAccessTokenListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -84,11 +86,11 @@ func (s *TokensService) List(ctx context.Context, params CurrentUserAccessTokenL
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.DeviceAccessToken]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -105,7 +107,7 @@ func (s *TokensService) List(ctx context.Context, params CurrentUserAccessTokenL
 // ListAll iterates over the items returned by [TokensService.List], starting at
 // params.PageToken. It stops after yielding the first error.
 func (s *TokensService) ListAll(ctx context.Context, params CurrentUserAccessTokenListParams) iter.Seq2[types.DeviceAccessToken, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.DeviceAccessToken], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.DeviceAccessToken], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)

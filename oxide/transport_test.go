@@ -88,7 +88,7 @@ func TestUnexpectedStatuses(t *testing.T) {
 	_, err = c.System.Status.Ping(t.Context())
 	check(err, http.StatusSeeOther)
 	check(c.Projects.Delete(t.Context(), oxide.ProjectDeleteParams{Project: "project"}), http.StatusSeeOther)
-	raw, err := c.ConsoleAuth.DeviceAuthRequest(t.Context(), oxide.DeviceAuthRequestParams{})
+	raw, err := c.ConsoleAuth.DeviceAuthRequest(t.Context(), oxide.DeviceAuthRequestParams{Body: &types.DeviceAuthRequest{}})
 	defer raw.Close()
 	check(err, http.StatusSeeOther)
 	for idp, status := range map[types.Name]int{"ok": http.StatusOK, "found": http.StatusFound} {
@@ -152,19 +152,53 @@ func TestInvalidRequestInputs(t *testing.T) {
 	if _, err := c.System.Update.RepositoryUpload(t.Context(), oxide.SystemUpdateRepositoryUploadParams{FileName: "repo.zip"}); err == nil {
 		t.Error("accepted missing upload body")
 	}
-	if _, err := c.FloatingIPs.Update(t.Context(), oxide.FloatingIPUpdateParams{FloatingIP: "a/b"}); err == nil {
+	if _, err := c.FloatingIPs.Update(t.Context(), oxide.FloatingIPUpdateParams{FloatingIP: "a/b", Body: &types.FloatingIPUpdate{}}); err == nil {
 		t.Error("accepted malformed path name")
+	}
+	if _, err := c.FloatingIPs.Update(t.Context(), oxide.FloatingIPUpdateParams{FloatingIP: "edge"}); err == nil || !strings.Contains(err.Error(), "Body is required") {
+		t.Errorf("missing JSON body: %v", err)
+	}
+	if _, err := c.ConsoleAuth.DeviceAccessToken(t.Context(), oxide.DeviceAccessTokenParams{}); err == nil || !strings.Contains(err.Error(), "Body is required") {
+		t.Errorf("missing form body: %v", err)
 	}
 	if _, err := c.FloatingIPs.List(t.Context(), oxide.FloatingIPListParams{Limit: new(uint32(0))}); err == nil {
 		t.Error("accepted zero limit")
 	}
-	p := oxide.FloatingIPCreateParams{Project: "demo", Body: types.FloatingIPCreate{Name: "edge", AddressAllocator: new(types.NewAddressAllocator(types.AddressAllocatorExplicit{}))}}
+	p := oxide.FloatingIPCreateParams{Project: "demo", Body: &types.FloatingIPCreate{Name: "edge", AddressAllocator: new(types.NewAddressAllocator(types.AddressAllocatorExplicit{}))}}
 	want := p.Validate()
 	if want == nil || !strings.Contains(want.Error(), "Body: AddressAllocator: IP") {
 		t.Fatalf("missing nested field path: %v", want)
 	}
 	if _, err := c.FloatingIPs.Create(t.Context(), p); err == nil || err.Error() != want.Error() {
 		t.Errorf("Create returned %v, want %v", err, want)
+	}
+}
+
+func TestFloatingIPUpdatePresence(t *testing.T) {
+	for _, tc := range []struct {
+		project     types.NameOrID
+		description *string
+		query, body string
+	}{
+		{"", nil, "", `{}`},
+		{"demo", new(""), "project=demo", `{"description":""}`},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			b, err := io.ReadAll(r.Body)
+			if err != nil || string(b) != tc.body || r.URL.RawQuery != tc.query {
+				t.Errorf("got query %q body %s (%v), want %q %s", r.URL.RawQuery, b, err, tc.query, tc.body)
+			}
+			io.WriteString(w, `{}`)
+		}))
+		defer srv.Close()
+		c, err := oxide.NewClient(oxide.WithHost(srv.URL), oxide.WithToken("tok"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.FloatingIPs.Update(t.Context(), oxide.FloatingIPUpdateParams{FloatingIP: "edge", Project: tc.project, Body: &types.FloatingIPUpdate{Description: tc.description}})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 
@@ -180,13 +214,13 @@ func TestRequestConstraints(t *testing.T) {
 		err   error
 		valid bool
 	}{
-		{"optional fields omitted", oxide.FloatingIPUpdateParams{FloatingIP: id}.Validate(), true},
-		{"invalid optional project", oxide.FloatingIPUpdateParams{FloatingIP: "edge", Project: new(types.NameOrID(""))}.Validate(), false},
+		{"optional fields omitted", oxide.FloatingIPUpdateParams{FloatingIP: id, Body: &types.FloatingIPUpdate{}}.Validate(), true},
+		{"invalid optional project", oxide.FloatingIPUpdateParams{FloatingIP: "edge", Project: "bad!", Body: &types.FloatingIPUpdate{}}.Validate(), false},
 		{"UUID forbidden as name", types.Name(id).Validate(), false},
 		{"name at limit", types.Name(strings.Repeat("a", 63)).Validate(), true},
 		{"name too long", types.Name(strings.Repeat("a", 64)).Validate(), false},
 		{"minimum limit", oxide.FloatingIPListParams{Limit: new(uint32(1))}.Validate(), true},
-		{"unknown enum", oxide.FloatingIPListParams{SortBy: new(types.NameOrIDSortMode("future"))}.Validate(), false},
+		{"unknown enum", oxide.FloatingIPListParams{SortBy: "future"}.Validate(), false},
 		{"unknown variant", types.NewAddressAllocator(types.AddressAllocatorUnrecognized{}).Validate(), false},
 		{"empty union", types.AddressAllocator{}.Validate(), false},
 		{"explicit IP", types.NewAddressAllocator(types.AddressAllocatorExplicit{IP: addr}).Validate(), true},
@@ -268,7 +302,7 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 		t.Fatal(err)
 	}
 	rawResp, err := unauthClient.ConsoleAuth.DeviceAuthRequest(context.Background(), oxide.DeviceAuthRequestParams{
-		Body: types.DeviceAuthRequest{
+		Body: &types.DeviceAuthRequest{
 			ClientID:   clientID,
 			TTLSeconds: new(uint32(3600)),
 		},
@@ -304,7 +338,7 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 	// 3. Support bundle file download with Range header AND slash in path param (verifies no double-escaping!).
 	dlResp, err := c.System.SupportBundles.DownloadFile(
 		context.Background(),
-		oxide.SupportBundleDownloadFileParams{BundleID: bundleID, File: "dir/log.txt", Range: new("bytes=0-4")},
+		oxide.SupportBundleDownloadFileParams{BundleID: bundleID, File: "dir/log.txt", Range: "bytes=0-4"},
 	)
 	if err != nil {
 		t.Fatalf("DownloadFile: %v", err)
@@ -353,7 +387,7 @@ func TestNonJSONEndpointsAndPathEscaping(t *testing.T) {
 		context.Background(),
 		oxide.InstanceSerialConsoleStreamParams{
 			Instance:   "web-1",
-			Project:    new(types.NameOrID("prod")),
+			Project:    "prod",
 			MostRecent: new(uint64(1024)),
 		},
 		func(_ context.Context, req oxide.WebSocketRequest) (*fakeConn, error) {

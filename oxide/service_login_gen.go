@@ -39,13 +39,16 @@ func (s *LoginService) Agreement(ctx context.Context) (*types.SiloLoginAgreement
 type LoginLocalParams struct {
 	// Required.
 	SiloName types.Name
-	Body     types.UsernamePasswordCredentials
+	Body     *types.UsernamePasswordCredentials
 }
 
 // Validate checks the OpenAPI request constraints for [LoginLocalParams].
 func (v LoginLocalParams) Validate() error {
 	if err := v.SiloName.Validate(); err != nil {
 		return fmt.Errorf("SiloName: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)

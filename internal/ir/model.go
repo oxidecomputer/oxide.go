@@ -235,6 +235,7 @@ type Param struct {
 	Required    bool
 	Nullable    bool
 	Pointer     bool
+	OmitEmpty   bool // An empty string omits this query parameter or header.
 }
 
 // BodyKind identifies how an operation's request body is encoded.
@@ -252,6 +253,7 @@ type RequestBody struct {
 	Kind        BodyKind
 	Description string
 	Required    bool
+	Pointer     bool     // Preserve absence unless the body type already supports nil.
 	Type        TypeRef  // Used for BodyJSON and BodyForm.
 	FormFields  []*Field // Resolved after overrides.
 }

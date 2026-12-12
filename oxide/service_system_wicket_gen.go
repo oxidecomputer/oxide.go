@@ -4,6 +4,7 @@ package oxide
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -21,11 +22,14 @@ type SystemWicketService struct {
 // WicketSSHAuthCreateParams holds the parameters for
 // [SystemWicketService.SSHAuthCreate].
 type WicketSSHAuthCreateParams struct {
-	Body types.WicketSSHAuthCreate
+	Body *types.WicketSSHAuthCreate
 }
 
 // Validate checks the OpenAPI request constraints for [WicketSSHAuthCreateParams].
 func (v WicketSSHAuthCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}

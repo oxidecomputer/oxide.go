@@ -23,9 +23,9 @@ type FloatingIPsService struct {
 type FloatingIPAttachParams struct {
 	// Required. Name or ID of the floating IP
 	FloatingIP types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
-	Body    types.FloatingIPAttach
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	Body    *types.FloatingIPAttach
 }
 
 // Validate checks the OpenAPI request constraints for [FloatingIPAttachParams].
@@ -33,10 +33,13 @@ func (v FloatingIPAttachParams) Validate() error {
 	if err := v.FloatingIP.Validate(); err != nil {
 		return fmt.Errorf("FloatingIP: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -52,8 +55,8 @@ func (s *FloatingIPsService) Attach(ctx context.Context, params FloatingIPAttach
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -72,13 +75,16 @@ func (s *FloatingIPsService) Attach(ctx context.Context, params FloatingIPAttach
 type FloatingIPCreateParams struct {
 	// Required. Name or ID of the project
 	Project types.NameOrID
-	Body    types.FloatingIPCreate
+	Body    *types.FloatingIPCreate
 }
 
 // Validate checks the OpenAPI request constraints for [FloatingIPCreateParams].
 func (v FloatingIPCreateParams) Validate() error {
 	if err := v.Project.Validate(); err != nil {
 		return fmt.Errorf("Project: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -113,8 +119,8 @@ func (s *FloatingIPsService) Create(ctx context.Context, params FloatingIPCreate
 type FloatingIPDeleteParams struct {
 	// Required. Name or ID of the floating IP
 	FloatingIP types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [FloatingIPDeleteParams].
@@ -122,7 +128,7 @@ func (v FloatingIPDeleteParams) Validate() error {
 	if err := v.FloatingIP.Validate(); err != nil {
 		return fmt.Errorf("FloatingIP: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -136,8 +142,8 @@ func (s *FloatingIPsService) Delete(ctx context.Context, params FloatingIPDelete
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -151,8 +157,8 @@ func (s *FloatingIPsService) Delete(ctx context.Context, params FloatingIPDelete
 type FloatingIPDetachParams struct {
 	// Required. Name or ID of the floating IP
 	FloatingIP types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [FloatingIPDetachParams].
@@ -160,7 +166,7 @@ func (v FloatingIPDetachParams) Validate() error {
 	if err := v.FloatingIP.Validate(); err != nil {
 		return fmt.Errorf("FloatingIP: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -174,8 +180,8 @@ func (s *FloatingIPsService) Detach(ctx context.Context, params FloatingIPDetach
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -193,11 +199,13 @@ func (s *FloatingIPsService) Detach(ctx context.Context, params FloatingIPDetach
 type FloatingIPListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [FloatingIPListParams].
@@ -207,12 +215,12 @@ func (v FloatingIPListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -231,14 +239,14 @@ func (s *FloatingIPsService) List(ctx context.Context, params FloatingIPListPara
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.FloatingIP]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -255,7 +263,7 @@ func (s *FloatingIPsService) List(ctx context.Context, params FloatingIPListPara
 // ListAll iterates over the items returned by [FloatingIPsService.List],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *FloatingIPsService) ListAll(ctx context.Context, params FloatingIPListParams) iter.Seq2[types.FloatingIP, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.FloatingIP], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.FloatingIP], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -266,9 +274,9 @@ func (s *FloatingIPsService) ListAll(ctx context.Context, params FloatingIPListP
 type FloatingIPUpdateParams struct {
 	// Required. Name or ID of the floating IP
 	FloatingIP types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
-	Body    types.FloatingIPUpdate
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	Body    *types.FloatingIPUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [FloatingIPUpdateParams].
@@ -276,10 +284,13 @@ func (v FloatingIPUpdateParams) Validate() error {
 	if err := v.FloatingIP.Validate(); err != nil {
 		return fmt.Errorf("FloatingIP: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -293,8 +304,8 @@ func (s *FloatingIPsService) Update(ctx context.Context, params FloatingIPUpdate
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -313,8 +324,8 @@ func (s *FloatingIPsService) Update(ctx context.Context, params FloatingIPUpdate
 type FloatingIPViewParams struct {
 	// Required. Name or ID of the floating IP
 	FloatingIP types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [FloatingIPViewParams].
@@ -322,7 +333,7 @@ func (v FloatingIPViewParams) Validate() error {
 	if err := v.FloatingIP.Validate(); err != nil {
 		return fmt.Errorf("FloatingIP: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -336,8 +347,8 @@ func (s *FloatingIPsService) View(ctx context.Context, params FloatingIPViewPara
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{

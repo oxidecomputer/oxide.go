@@ -25,13 +25,16 @@ type SystemIPPoolsService struct {
 type SystemIPPoolAssignParams struct {
 	// Required. Name or ID of the IP pool
 	Pool types.NameOrID
-	Body types.IPPoolAssignParam
+	Body *types.IPPoolAssignParam
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolAssignParams].
 func (v SystemIPPoolAssignParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -59,11 +62,14 @@ func (s *SystemIPPoolsService) Assign(ctx context.Context, params SystemIPPoolAs
 // SystemIPPoolCreateParams holds the parameters for
 // [SystemIPPoolsService.Create].
 type SystemIPPoolCreateParams struct {
-	Body types.IPPoolCreate
+	Body *types.IPPoolCreate
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolCreateParams].
 func (v SystemIPPoolCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -116,24 +122,29 @@ func (s *SystemIPPoolsService) Delete(ctx context.Context, params SystemIPPoolDe
 
 // SystemIPPoolListParams holds the parameters for [SystemIPPoolsService.List].
 type SystemIPPoolListParams struct {
-	Assignment *types.IPPoolAssignment
-	IPVersion  *types.IPVersion
+	// Omitted when empty.
+	Assignment types.IPPoolAssignment
+	// Omitted when empty.
+	IPVersion types.IPVersion
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	PoolType  *types.IPPoolType
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	PoolType types.IPPoolType
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolListParams].
 func (v SystemIPPoolListParams) Validate() error {
-	if v.Assignment != nil {
+	if v.Assignment != "" {
 		if err := v.Assignment.Validate(); err != nil {
 			return fmt.Errorf("Assignment: %w", err)
 		}
 	}
-	if v.IPVersion != nil {
+	if v.IPVersion != "" {
 		if err := v.IPVersion.Validate(); err != nil {
 			return fmt.Errorf("IPVersion: %w", err)
 		}
@@ -143,12 +154,12 @@ func (v SystemIPPoolListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.PoolType != nil {
+	if v.PoolType != "" {
 		if err := v.PoolType.Validate(); err != nil {
 			return fmt.Errorf("PoolType: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -164,23 +175,23 @@ func (s *SystemIPPoolsService) List(ctx context.Context, params SystemIPPoolList
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Assignment != nil {
-		query.Set("assignment", string(*params.Assignment))
+	if params.Assignment != "" {
+		query.Set("assignment", string(params.Assignment))
 	}
-	if params.IPVersion != nil {
-		query.Set("ip_version", string(*params.IPVersion))
+	if params.IPVersion != "" {
+		query.Set("ip_version", string(params.IPVersion))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.PoolType != nil {
-		query.Set("pool_type", string(*params.PoolType))
+	if params.PoolType != "" {
+		query.Set("pool_type", string(params.PoolType))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.IPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -197,7 +208,7 @@ func (s *SystemIPPoolsService) List(ctx context.Context, params SystemIPPoolList
 // ListAll iterates over the items returned by [SystemIPPoolsService.List],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemIPPoolsService) ListAll(ctx context.Context, params SystemIPPoolListParams) iter.Seq2[types.IPPool, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.IPPool], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.IPPool], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -209,13 +220,16 @@ func (s *SystemIPPoolsService) ListAll(ctx context.Context, params SystemIPPoolL
 type SystemIPPoolRangeAddParams struct {
 	// Required. Name or ID of the IP pool
 	Pool types.NameOrID
-	Body types.IPRange
+	Body *types.IPRange
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolRangeAddParams].
 func (v SystemIPPoolRangeAddParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -254,8 +268,9 @@ type SystemIPPoolRangeListParams struct {
 	Pool types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolRangeListParams].
@@ -284,8 +299,8 @@ func (s *SystemIPPoolsService) RangeList(ctx context.Context, params SystemIPPoo
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
 	var out Page[types.IPPoolRange]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -303,7 +318,7 @@ func (s *SystemIPPoolsService) RangeList(ctx context.Context, params SystemIPPoo
 // [SystemIPPoolsService.RangeList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemIPPoolsService) RangeListAll(ctx context.Context, params SystemIPPoolRangeListParams) iter.Seq2[types.IPPoolRange, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.IPPoolRange], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.IPPoolRange], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.RangeList(ctx, p)
@@ -315,13 +330,16 @@ func (s *SystemIPPoolsService) RangeListAll(ctx context.Context, params SystemIP
 type SystemIPPoolRangeRemoveParams struct {
 	// Required. Name or ID of the IP pool
 	Pool types.NameOrID
-	Body types.IPRange
+	Body *types.IPRange
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolRangeRemoveParams].
 func (v SystemIPPoolRangeRemoveParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -347,13 +365,16 @@ func (s *SystemIPPoolsService) RangeRemove(ctx context.Context, params SystemIPP
 type SystemIPPoolSiloLinkParams struct {
 	// Required. Name or ID of the IP pool
 	Pool types.NameOrID
-	Body types.IPPoolLinkSilo
+	Body *types.IPPoolLinkSilo
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolSiloLinkParams].
 func (v SystemIPPoolSiloLinkParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -389,9 +410,11 @@ type SystemIPPoolSiloListParams struct {
 	Pool types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolSiloListParams].
@@ -404,7 +427,7 @@ func (v SystemIPPoolSiloListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -423,11 +446,11 @@ func (s *SystemIPPoolsService) SiloList(ctx context.Context, params SystemIPPool
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.IPPoolSiloLink]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -445,7 +468,7 @@ func (s *SystemIPPoolsService) SiloList(ctx context.Context, params SystemIPPool
 // [SystemIPPoolsService.SiloList], starting at params.PageToken. It stops after
 // yielding the first error.
 func (s *SystemIPPoolsService) SiloListAll(ctx context.Context, params SystemIPPoolSiloListParams) iter.Seq2[types.IPPoolSiloLink, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.IPPoolSiloLink], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.IPPoolSiloLink], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SiloList(ctx, p)
@@ -493,7 +516,7 @@ type SystemIPPoolSiloUpdateParams struct {
 	Pool types.NameOrID
 	// Required.
 	Silo types.NameOrID
-	Body types.IPPoolSiloUpdate
+	Body *types.IPPoolSiloUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolSiloUpdateParams].
@@ -503,6 +526,9 @@ func (v SystemIPPoolSiloUpdateParams) Validate() error {
 	}
 	if err := v.Silo.Validate(); err != nil {
 		return fmt.Errorf("Silo: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	return nil
 }
@@ -534,13 +560,16 @@ func (s *SystemIPPoolsService) SiloUpdate(ctx context.Context, params SystemIPPo
 type SystemIPPoolUpdateParams struct {
 	// Required. Name or ID of the IP pool
 	Pool types.NameOrID
-	Body types.IPPoolUpdate
+	Body *types.IPPoolUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [SystemIPPoolUpdateParams].
 func (v SystemIPPoolUpdateParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)

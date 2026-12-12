@@ -29,12 +29,13 @@ type SystemMetricParams struct {
 	EndTime *time.Time
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Query result order
-	Order *types.PaginationOrder
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the silo
-	Silo *types.NameOrID
+	// Omitted when empty. Query result order
+	Order types.PaginationOrder
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the silo
+	Silo types.NameOrID
 	// An inclusive start time of metrics.
 	StartTime *time.Time
 }
@@ -49,12 +50,12 @@ func (v SystemMetricParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Order != nil {
+	if v.Order != "" {
 		if err := v.Order.Validate(); err != nil {
 			return fmt.Errorf("Order: %w", err)
 		}
 	}
-	if v.Silo != nil {
+	if v.Silo != "" {
 		if err := v.Silo.Validate(); err != nil {
 			return fmt.Errorf("Silo: %w", err)
 		}
@@ -78,14 +79,14 @@ func (s *SystemMetricsService) Metric(ctx context.Context, params SystemMetricPa
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.Order != nil {
-		query.Set("order", string(*params.Order))
+	if params.Order != "" {
+		query.Set("order", string(params.Order))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Silo != nil {
-		query.Set("silo", string(*params.Silo))
+	if params.Silo != "" {
+		query.Set("silo", string(params.Silo))
 	}
 	if params.StartTime != nil {
 		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
@@ -105,7 +106,7 @@ func (s *SystemMetricsService) Metric(ctx context.Context, params SystemMetricPa
 // MetricAll iterates over the items returned by [SystemMetricsService.Metric],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemMetricsService) MetricAll(ctx context.Context, params SystemMetricParams) iter.Seq2[types.Measurement, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Measurement], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Measurement], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.Metric(ctx, p)
@@ -115,11 +116,14 @@ func (s *SystemMetricsService) MetricAll(ctx context.Context, params SystemMetri
 // SystemTimeseriesQueryParams holds the parameters for
 // [SystemMetricsService.TimeseriesQuery].
 type SystemTimeseriesQueryParams struct {
-	Body types.TimeseriesQuery
+	Body *types.TimeseriesQuery
 }
 
 // Validate checks the OpenAPI request constraints for [SystemTimeseriesQueryParams].
 func (v SystemTimeseriesQueryParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -147,8 +151,9 @@ func (s *SystemMetricsService) TimeseriesQuery(ctx context.Context, params Syste
 type SystemTimeseriesSchemaListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
 }
 
 // Validate checks the OpenAPI request constraints for [SystemTimeseriesSchemaListParams].
@@ -173,8 +178,8 @@ func (s *SystemMetricsService) TimeseriesSchemaList(ctx context.Context, params 
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
 	var out Page[types.TimeseriesSchema]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -192,7 +197,7 @@ func (s *SystemMetricsService) TimeseriesSchemaList(ctx context.Context, params 
 // [SystemMetricsService.TimeseriesSchemaList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemMetricsService) TimeseriesSchemaListAll(ctx context.Context, params SystemTimeseriesSchemaListParams) iter.Seq2[types.TimeseriesSchema, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.TimeseriesSchema], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.TimeseriesSchema], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.TimeseriesSchemaList(ctx, p)

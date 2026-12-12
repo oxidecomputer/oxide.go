@@ -25,20 +25,22 @@ type SystemAlertsService struct {
 // AlertClassListParams holds the parameters for
 // [SystemAlertsService.ClassList].
 type AlertClassListParams struct {
-	// An optional glob pattern for filtering alert class names.
+	// Omitted when empty. An optional glob pattern for filtering alert class
+	// names.
 	//
 	// If provided, only alert classes which match this glob pattern will be
 	// included in the response.
-	Filter *types.AlertSubscription
+	Filter types.AlertSubscription
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
 }
 
 // Validate checks the OpenAPI request constraints for [AlertClassListParams].
 func (v AlertClassListParams) Validate() error {
-	if v.Filter != nil {
+	if v.Filter != "" {
 		if err := v.Filter.Validate(); err != nil {
 			return fmt.Errorf("Filter: %w", err)
 		}
@@ -59,14 +61,14 @@ func (s *SystemAlertsService) ClassList(ctx context.Context, params AlertClassLi
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Filter != nil {
-		query.Set("filter", string(*params.Filter))
+	if params.Filter != "" {
+		query.Set("filter", string(params.Filter))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
 	var out Page[types.AlertClass]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -84,7 +86,7 @@ func (s *SystemAlertsService) ClassList(ctx context.Context, params AlertClassLi
 // [SystemAlertsService.ClassList], starting at params.PageToken. It stops after
 // yielding the first error.
 func (s *SystemAlertsService) ClassListAll(ctx context.Context, params AlertClassListParams) iter.Seq2[types.AlertClass, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AlertClass], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.AlertClass], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.ClassList(ctx, p)
@@ -115,8 +117,9 @@ type AlertDeliveryListParams struct {
 	Failed *bool
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
 	// If true, include deliveries which are currently in progress.
 	//
 	// If any of the "pending", "failed", or "delivered" query parameters are set
@@ -127,7 +130,8 @@ type AlertDeliveryListParams struct {
 	// A delivery is considered "pending" if it has not yet been sent at all, or if
 	// a delivery attempt has failed but the delivery has retries remaining.
 	Pending *bool
-	SortBy  *types.TimeAndIDSortMode
+	// Omitted when empty.
+	SortBy types.TimeAndIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [AlertDeliveryListParams].
@@ -140,7 +144,7 @@ func (v AlertDeliveryListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -171,14 +175,14 @@ func (s *SystemAlertsService) DeliveryList(ctx context.Context, params AlertDeli
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
 	if params.Pending != nil {
 		query.Set("pending", strconv.FormatBool(*params.Pending))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.AlertDelivery]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -196,7 +200,7 @@ func (s *SystemAlertsService) DeliveryList(ctx context.Context, params AlertDeli
 // [SystemAlertsService.DeliveryList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemAlertsService) DeliveryListAll(ctx context.Context, params AlertDeliveryListParams) iter.Seq2[types.AlertDelivery, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AlertDelivery], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.AlertDelivery], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.DeliveryList(ctx, p)
@@ -241,7 +245,8 @@ func (s *SystemAlertsService) DeliveryResend(ctx context.Context, params AlertDe
 
 // AlertListParams holds the parameters for [SystemAlertsService.List].
 type AlertListParams struct {
-	// Optional alert class or glob pattern used to filter alerts.
+	// Omitted when empty. Optional alert class or glob pattern used to filter
+	// alerts.
 	//
 	// If this is included, only alerts with the specified class or matching the
 	// glob pattern (as appropriate) will be returned. Otherwise, alerts of all
@@ -249,7 +254,7 @@ type AlertListParams struct {
 	//
 	// See the guide-level documentation on alerts for details on alert classes and
 	// alert class glob patterns.
-	AlertClass *types.AlertSubscription
+	AlertClass types.AlertSubscription
 	// Inclusive upper bound on the alert creation time
 	//
 	// If this is included, only alerts created at or before this time will be
@@ -257,9 +262,11 @@ type AlertListParams struct {
 	EndTime *time.Time
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.TimeAndIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.TimeAndIDSortMode
 	// Inclusive lower bound on the alert creation time.
 	//
 	// If this is included, only alerts created at or after this time will be
@@ -269,7 +276,7 @@ type AlertListParams struct {
 
 // Validate checks the OpenAPI request constraints for [AlertListParams].
 func (v AlertListParams) Validate() error {
-	if v.AlertClass != nil {
+	if v.AlertClass != "" {
 		if err := v.AlertClass.Validate(); err != nil {
 			return fmt.Errorf("AlertClass: %w", err)
 		}
@@ -279,7 +286,7 @@ func (v AlertListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -298,8 +305,8 @@ func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) 
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.AlertClass != nil {
-		query.Set("alert_class", string(*params.AlertClass))
+	if params.AlertClass != "" {
+		query.Set("alert_class", string(params.AlertClass))
 	}
 	if params.EndTime != nil {
 		query.Set("end_time", params.EndTime.Format(time.RFC3339Nano))
@@ -307,11 +314,11 @@ func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) 
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	if params.StartTime != nil {
 		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
@@ -331,7 +338,7 @@ func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) 
 // ListAll iterates over the items returned by [SystemAlertsService.List],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemAlertsService) ListAll(ctx context.Context, params AlertListParams) iter.Seq2[types.Alert, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Alert], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Alert], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -370,9 +377,11 @@ func (s *SystemAlertsService) ReceiverDelete(ctx context.Context, params AlertRe
 type AlertReceiverListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [AlertReceiverListParams].
@@ -382,7 +391,7 @@ func (v AlertReceiverListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -401,11 +410,11 @@ func (s *SystemAlertsService) ReceiverList(ctx context.Context, params AlertRece
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.AlertReceiver]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -423,7 +432,7 @@ func (s *SystemAlertsService) ReceiverList(ctx context.Context, params AlertRece
 // [SystemAlertsService.ReceiverList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemAlertsService) ReceiverListAll(ctx context.Context, params AlertReceiverListParams) iter.Seq2[types.AlertReceiver, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AlertReceiver], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.AlertReceiver], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.ReceiverList(ctx, p)
@@ -494,13 +503,16 @@ func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, params AlertRec
 type AlertReceiverSubscriptionAddParams struct {
 	// Required. The name or ID of the webhook receiver.
 	Receiver types.NameOrID
-	Body     types.AlertSubscriptionCreate
+	Body     *types.AlertSubscriptionCreate
 }
 
 // Validate checks the OpenAPI request constraints for [AlertReceiverSubscriptionAddParams].
 func (v AlertReceiverSubscriptionAddParams) Validate() error {
 	if err := v.Receiver.Validate(); err != nil {
 		return fmt.Errorf("Receiver: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -618,11 +630,14 @@ func (s *SystemAlertsService) View(ctx context.Context, params AlertViewParams) 
 // WebhookReceiverCreateParams holds the parameters for
 // [SystemAlertsService.WebhookReceiverCreate].
 type WebhookReceiverCreateParams struct {
-	Body types.WebhookCreate
+	Body *types.WebhookCreate
 }
 
 // Validate checks the OpenAPI request constraints for [WebhookReceiverCreateParams].
 func (v WebhookReceiverCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -651,13 +666,16 @@ func (s *SystemAlertsService) WebhookReceiverCreate(ctx context.Context, params 
 type WebhookReceiverUpdateParams struct {
 	// Required. The name or ID of the webhook receiver.
 	Receiver types.NameOrID
-	Body     types.WebhookReceiverUpdate
+	Body     *types.WebhookReceiverUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [WebhookReceiverUpdateParams].
 func (v WebhookReceiverUpdateParams) Validate() error {
 	if err := v.Receiver.Validate(); err != nil {
 		return fmt.Errorf("Receiver: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -687,13 +705,16 @@ func (s *SystemAlertsService) WebhookReceiverUpdate(ctx context.Context, params 
 type WebhookSecretsAddParams struct {
 	// Required. The name or ID of the webhook receiver.
 	Receiver types.NameOrID
-	Body     types.WebhookSecretCreate
+	Body     *types.WebhookSecretCreate
 }
 
 // Validate checks the OpenAPI request constraints for [WebhookSecretsAddParams].
 func (v WebhookSecretsAddParams) Validate() error {
 	if err := v.Receiver.Validate(); err != nil {
 		return fmt.Errorf("Receiver: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	return nil
 }

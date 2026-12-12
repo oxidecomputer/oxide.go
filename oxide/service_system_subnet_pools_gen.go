@@ -23,11 +23,14 @@ type SystemSubnetPoolsService struct {
 // SystemSubnetPoolCreateParams holds the parameters for
 // [SystemSubnetPoolsService.Create].
 type SystemSubnetPoolCreateParams struct {
-	Body types.SubnetPoolCreate
+	Body *types.SubnetPoolCreate
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolCreateParams].
 func (v SystemSubnetPoolCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -83,9 +86,11 @@ func (s *SystemSubnetPoolsService) Delete(ctx context.Context, params SystemSubn
 type SystemSubnetPoolListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolListParams].
@@ -95,7 +100,7 @@ func (v SystemSubnetPoolListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -114,11 +119,11 @@ func (s *SystemSubnetPoolsService) List(ctx context.Context, params SystemSubnet
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SubnetPool]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -135,7 +140,7 @@ func (s *SystemSubnetPoolsService) List(ctx context.Context, params SystemSubnet
 // ListAll iterates over the items returned by [SystemSubnetPoolsService.List],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *SystemSubnetPoolsService) ListAll(ctx context.Context, params SystemSubnetPoolListParams) iter.Seq2[types.SubnetPool, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SubnetPool], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SubnetPool], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -147,13 +152,16 @@ func (s *SystemSubnetPoolsService) ListAll(ctx context.Context, params SystemSub
 type SystemSubnetPoolMemberAddParams struct {
 	// Required. Name or ID of the subnet pool
 	Pool types.NameOrID
-	Body types.SubnetPoolMemberAdd
+	Body *types.SubnetPoolMemberAdd
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolMemberAddParams].
 func (v SystemSubnetPoolMemberAddParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -185,8 +193,9 @@ type SystemSubnetPoolMemberListParams struct {
 	Pool types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolMemberListParams].
@@ -213,8 +222,8 @@ func (s *SystemSubnetPoolsService) MemberList(ctx context.Context, params System
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
 	var out Page[types.SubnetPoolMember]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -232,7 +241,7 @@ func (s *SystemSubnetPoolsService) MemberList(ctx context.Context, params System
 // [SystemSubnetPoolsService.MemberList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemSubnetPoolsService) MemberListAll(ctx context.Context, params SystemSubnetPoolMemberListParams) iter.Seq2[types.SubnetPoolMember, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SubnetPoolMember], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SubnetPoolMember], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.MemberList(ctx, p)
@@ -244,13 +253,16 @@ func (s *SystemSubnetPoolsService) MemberListAll(ctx context.Context, params Sys
 type SystemSubnetPoolMemberRemoveParams struct {
 	// Required. Name or ID of the subnet pool
 	Pool types.NameOrID
-	Body types.SubnetPoolMemberRemove
+	Body *types.SubnetPoolMemberRemove
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolMemberRemoveParams].
 func (v SystemSubnetPoolMemberRemoveParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -276,13 +288,16 @@ func (s *SystemSubnetPoolsService) MemberRemove(ctx context.Context, params Syst
 type SystemSubnetPoolSiloLinkParams struct {
 	// Required. Name or ID of the subnet pool
 	Pool types.NameOrID
-	Body types.SubnetPoolLinkSilo
+	Body *types.SubnetPoolLinkSilo
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolSiloLinkParams].
 func (v SystemSubnetPoolSiloLinkParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -314,9 +329,11 @@ type SystemSubnetPoolSiloListParams struct {
 	Pool types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolSiloListParams].
@@ -329,7 +346,7 @@ func (v SystemSubnetPoolSiloListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -348,11 +365,11 @@ func (s *SystemSubnetPoolsService) SiloList(ctx context.Context, params SystemSu
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SubnetPoolSiloLink]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -370,7 +387,7 @@ func (s *SystemSubnetPoolsService) SiloList(ctx context.Context, params SystemSu
 // [SystemSubnetPoolsService.SiloList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemSubnetPoolsService) SiloListAll(ctx context.Context, params SystemSubnetPoolSiloListParams) iter.Seq2[types.SubnetPoolSiloLink, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SubnetPoolSiloLink], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SubnetPoolSiloLink], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SiloList(ctx, p)
@@ -416,7 +433,7 @@ type SystemSubnetPoolSiloUpdateParams struct {
 	Pool types.NameOrID
 	// Required. Name or ID of the silo
 	Silo types.NameOrID
-	Body types.SubnetPoolSiloUpdate
+	Body *types.SubnetPoolSiloUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolSiloUpdateParams].
@@ -426,6 +443,9 @@ func (v SystemSubnetPoolSiloUpdateParams) Validate() error {
 	}
 	if err := v.Silo.Validate(); err != nil {
 		return fmt.Errorf("Silo: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	return nil
 }
@@ -452,13 +472,16 @@ func (s *SystemSubnetPoolsService) SiloUpdate(ctx context.Context, params System
 type SystemSubnetPoolUpdateParams struct {
 	// Required. Name or ID of the subnet pool
 	Pool types.NameOrID
-	Body types.SubnetPoolUpdate
+	Body *types.SubnetPoolUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [SystemSubnetPoolUpdateParams].
 func (v SystemSubnetPoolUpdateParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)

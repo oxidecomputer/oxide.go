@@ -23,13 +23,16 @@ type VPCsService struct {
 type VPCCreateParams struct {
 	// Required. Name or ID of the project
 	Project types.NameOrID
-	Body    types.VPCCreate
+	Body    *types.VPCCreate
 }
 
 // Validate checks the OpenAPI request constraints for [VPCCreateParams].
 func (v VPCCreateParams) Validate() error {
 	if err := v.Project.Validate(); err != nil {
 		return fmt.Errorf("Project: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -61,8 +64,8 @@ func (s *VPCsService) Create(ctx context.Context, params VPCCreateParams) (*type
 type VPCDeleteParams struct {
 	// Required. Name or ID of the VPC
 	VPC types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCDeleteParams].
@@ -70,7 +73,7 @@ func (v VPCDeleteParams) Validate() error {
 	if err := v.VPC.Validate(); err != nil {
 		return fmt.Errorf("VPC: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -84,8 +87,8 @@ func (s *VPCsService) Delete(ctx context.Context, params VPCDeleteParams) error 
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -100,9 +103,10 @@ func (s *VPCsService) Delete(ctx context.Context, params VPCDeleteParams) error 
 type VPCFirewallRulesUpdateParams struct {
 	// Required. Name or ID of the VPC
 	VPC types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	Body    types.VPCFirewallRuleUpdateParams
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	Body    *types.VPCFirewallRuleUpdateParams
 }
 
 // Validate checks the OpenAPI request constraints for [VPCFirewallRulesUpdateParams].
@@ -110,10 +114,13 @@ func (v VPCFirewallRulesUpdateParams) Validate() error {
 	if err := v.VPC.Validate(); err != nil {
 		return fmt.Errorf("VPC: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -141,8 +148,8 @@ func (s *VPCsService) FirewallRulesUpdate(ctx context.Context, params VPCFirewal
 	}
 	query := make(url.Values)
 	query.Set("vpc", string(params.VPC))
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.VPCFirewallRules
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -162,8 +169,9 @@ func (s *VPCsService) FirewallRulesUpdate(ctx context.Context, params VPCFirewal
 type VPCFirewallRulesViewParams struct {
 	// Required. Name or ID of the VPC
 	VPC types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCFirewallRulesViewParams].
@@ -171,7 +179,7 @@ func (v VPCFirewallRulesViewParams) Validate() error {
 	if err := v.VPC.Validate(); err != nil {
 		return fmt.Errorf("VPC: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -186,8 +194,8 @@ func (s *VPCsService) FirewallRulesView(ctx context.Context, params VPCFirewallR
 	}
 	query := make(url.Values)
 	query.Set("vpc", string(params.VPC))
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.VPCFirewallRules
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -206,9 +214,10 @@ func (s *VPCsService) FirewallRulesView(ctx context.Context, params VPCFirewallR
 type InternetGatewayCreateParams struct {
 	// Required. Name or ID of the VPC
 	VPC types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	Body    types.InternetGatewayCreate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	Body    *types.InternetGatewayCreate
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayCreateParams].
@@ -216,10 +225,13 @@ func (v InternetGatewayCreateParams) Validate() error {
 	if err := v.VPC.Validate(); err != nil {
 		return fmt.Errorf("VPC: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -234,8 +246,8 @@ func (s *VPCsService) InternetGatewayCreate(ctx context.Context, params Internet
 	}
 	query := make(url.Values)
 	query.Set("vpc", string(params.VPC))
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.InternetGateway
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -259,10 +271,11 @@ type InternetGatewayDeleteParams struct {
 	// gateway. Without `cascade`, delete fails if the gateway has any IP pools or
 	// IP addresses attached.
 	Cascade *bool
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayDeleteParams].
@@ -270,12 +283,12 @@ func (v InternetGatewayDeleteParams) Validate() error {
 	if err := v.Gateway.Validate(); err != nil {
 		return fmt.Errorf("Gateway: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -292,11 +305,11 @@ func (s *VPCsService) InternetGatewayDelete(ctx context.Context, params Internet
 	if params.Cascade != nil {
 		query.Set("cascade", strconv.FormatBool(*params.Cascade))
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -311,11 +324,13 @@ func (s *VPCsService) InternetGatewayDelete(ctx context.Context, params Internet
 type InternetGatewayIPAddressCreateParams struct {
 	// Required. Name or ID of the internet gateway
 	Gateway types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC, only required if `gateway` is provided as a `Name`
-	VPC  *types.NameOrID
-	Body types.InternetGatewayIPAddressCreate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC, only required if `gateway` is
+	// provided as a `Name`
+	VPC  types.NameOrID
+	Body *types.InternetGatewayIPAddressCreate
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayIPAddressCreateParams].
@@ -323,15 +338,18 @@ func (v InternetGatewayIPAddressCreateParams) Validate() error {
 	if err := v.Gateway.Validate(); err != nil {
 		return fmt.Errorf("Gateway: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -346,11 +364,11 @@ func (s *VPCsService) InternetGatewayIPAddressCreate(ctx context.Context, params
 	}
 	query := make(url.Values)
 	query.Set("gateway", string(params.Gateway))
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.InternetGatewayIPAddress
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -374,12 +392,14 @@ type InternetGatewayIPAddressDeleteParams struct {
 	// gateway. Without `cascade`, delete fails if the gateway has any IP pools or
 	// IP addresses attached.
 	Cascade *bool
-	// Name or ID of the internet gateway
-	Gateway *types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC, only required if `gateway` is provided as a `Name`
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the internet gateway
+	Gateway types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC, only required if `gateway` is
+	// provided as a `Name`
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayIPAddressDeleteParams].
@@ -387,17 +407,17 @@ func (v InternetGatewayIPAddressDeleteParams) Validate() error {
 	if err := v.Address.Validate(); err != nil {
 		return fmt.Errorf("Address: %w", err)
 	}
-	if v.Gateway != nil {
+	if v.Gateway != "" {
 		if err := v.Gateway.Validate(); err != nil {
 			return fmt.Errorf("Gateway: %w", err)
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -414,14 +434,14 @@ func (s *VPCsService) InternetGatewayIPAddressDelete(ctx context.Context, params
 	if params.Cascade != nil {
 		query.Set("cascade", strconv.FormatBool(*params.Cascade))
 	}
-	if params.Gateway != nil {
-		query.Set("gateway", string(*params.Gateway))
+	if params.Gateway != "" {
+		query.Set("gateway", string(params.Gateway))
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -434,22 +454,26 @@ func (s *VPCsService) InternetGatewayIPAddressDelete(ctx context.Context, params
 // InternetGatewayIPAddressListParams holds the parameters for
 // [VPCsService.InternetGatewayIPAddressList].
 type InternetGatewayIPAddressListParams struct {
-	// Name or ID of the internet gateway
-	Gateway *types.NameOrID
+	// Omitted when empty. Name or ID of the internet gateway
+	Gateway types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
-	// Name or ID of the VPC, only required if `gateway` is provided as a `Name`
-	VPC *types.NameOrID
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
+	// Omitted when empty. Name or ID of the VPC, only required if `gateway` is
+	// provided as a `Name`
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayIPAddressListParams].
 func (v InternetGatewayIPAddressListParams) Validate() error {
-	if v.Gateway != nil {
+	if v.Gateway != "" {
 		if err := v.Gateway.Validate(); err != nil {
 			return fmt.Errorf("Gateway: %w", err)
 		}
@@ -459,17 +483,17 @@ func (v InternetGatewayIPAddressListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -485,23 +509,23 @@ func (s *VPCsService) InternetGatewayIPAddressList(ctx context.Context, params I
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Gateway != nil {
-		query.Set("gateway", string(*params.Gateway))
+	if params.Gateway != "" {
+		query.Set("gateway", string(params.Gateway))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out Page[types.InternetGatewayIPAddress]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -519,7 +543,7 @@ func (s *VPCsService) InternetGatewayIPAddressList(ctx context.Context, params I
 // [VPCsService.InternetGatewayIPAddressList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *VPCsService) InternetGatewayIPAddressListAll(ctx context.Context, params InternetGatewayIPAddressListParams) iter.Seq2[types.InternetGatewayIPAddress, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InternetGatewayIPAddress], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.InternetGatewayIPAddress], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.InternetGatewayIPAddressList(ctx, p)
@@ -531,11 +555,13 @@ func (s *VPCsService) InternetGatewayIPAddressListAll(ctx context.Context, param
 type InternetGatewayIPPoolCreateParams struct {
 	// Required. Name or ID of the internet gateway
 	Gateway types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC, only required if `gateway` is provided as a `Name`
-	VPC  *types.NameOrID
-	Body types.InternetGatewayIPPoolCreate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC, only required if `gateway` is
+	// provided as a `Name`
+	VPC  types.NameOrID
+	Body *types.InternetGatewayIPPoolCreate
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayIPPoolCreateParams].
@@ -543,15 +569,18 @@ func (v InternetGatewayIPPoolCreateParams) Validate() error {
 	if err := v.Gateway.Validate(); err != nil {
 		return fmt.Errorf("Gateway: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -566,11 +595,11 @@ func (s *VPCsService) InternetGatewayIPPoolCreate(ctx context.Context, params In
 	}
 	query := make(url.Values)
 	query.Set("gateway", string(params.Gateway))
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.InternetGatewayIPPool
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -594,12 +623,14 @@ type InternetGatewayIPPoolDeleteParams struct {
 	// gateway. Without `cascade`, delete fails if the gateway has any IP pools or
 	// IP addresses attached.
 	Cascade *bool
-	// Name or ID of the internet gateway
-	Gateway *types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC, only required if `gateway` is provided as a `Name`
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the internet gateway
+	Gateway types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC, only required if `gateway` is
+	// provided as a `Name`
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayIPPoolDeleteParams].
@@ -607,17 +638,17 @@ func (v InternetGatewayIPPoolDeleteParams) Validate() error {
 	if err := v.Pool.Validate(); err != nil {
 		return fmt.Errorf("Pool: %w", err)
 	}
-	if v.Gateway != nil {
+	if v.Gateway != "" {
 		if err := v.Gateway.Validate(); err != nil {
 			return fmt.Errorf("Gateway: %w", err)
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -634,14 +665,14 @@ func (s *VPCsService) InternetGatewayIPPoolDelete(ctx context.Context, params In
 	if params.Cascade != nil {
 		query.Set("cascade", strconv.FormatBool(*params.Cascade))
 	}
-	if params.Gateway != nil {
-		query.Set("gateway", string(*params.Gateway))
+	if params.Gateway != "" {
+		query.Set("gateway", string(params.Gateway))
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -654,22 +685,26 @@ func (s *VPCsService) InternetGatewayIPPoolDelete(ctx context.Context, params In
 // InternetGatewayIPPoolListParams holds the parameters for
 // [VPCsService.InternetGatewayIPPoolList].
 type InternetGatewayIPPoolListParams struct {
-	// Name or ID of the internet gateway
-	Gateway *types.NameOrID
+	// Omitted when empty. Name or ID of the internet gateway
+	Gateway types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
-	// Name or ID of the VPC, only required if `gateway` is provided as a `Name`
-	VPC *types.NameOrID
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
+	// Omitted when empty. Name or ID of the VPC, only required if `gateway` is
+	// provided as a `Name`
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayIPPoolListParams].
 func (v InternetGatewayIPPoolListParams) Validate() error {
-	if v.Gateway != nil {
+	if v.Gateway != "" {
 		if err := v.Gateway.Validate(); err != nil {
 			return fmt.Errorf("Gateway: %w", err)
 		}
@@ -679,17 +714,17 @@ func (v InternetGatewayIPPoolListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -705,23 +740,23 @@ func (s *VPCsService) InternetGatewayIPPoolList(ctx context.Context, params Inte
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Gateway != nil {
-		query.Set("gateway", string(*params.Gateway))
+	if params.Gateway != "" {
+		query.Set("gateway", string(params.Gateway))
 	}
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out Page[types.InternetGatewayIPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -739,7 +774,7 @@ func (s *VPCsService) InternetGatewayIPPoolList(ctx context.Context, params Inte
 // [VPCsService.InternetGatewayIPPoolList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *VPCsService) InternetGatewayIPPoolListAll(ctx context.Context, params InternetGatewayIPPoolListParams) iter.Seq2[types.InternetGatewayIPPool, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InternetGatewayIPPool], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.InternetGatewayIPPool], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.InternetGatewayIPPoolList(ctx, p)
@@ -751,13 +786,16 @@ func (s *VPCsService) InternetGatewayIPPoolListAll(ctx context.Context, params I
 type InternetGatewayListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayListParams].
@@ -767,17 +805,17 @@ func (v InternetGatewayListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -796,17 +834,17 @@ func (s *VPCsService) InternetGatewayList(ctx context.Context, params InternetGa
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out Page[types.InternetGateway]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -824,7 +862,7 @@ func (s *VPCsService) InternetGatewayList(ctx context.Context, params InternetGa
 // [VPCsService.InternetGatewayList], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *VPCsService) InternetGatewayListAll(ctx context.Context, params InternetGatewayListParams) iter.Seq2[types.InternetGateway, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InternetGateway], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.InternetGateway], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.InternetGatewayList(ctx, p)
@@ -836,10 +874,11 @@ func (s *VPCsService) InternetGatewayListAll(ctx context.Context, params Interne
 type InternetGatewayViewParams struct {
 	// Required. Name or ID of the gateway
 	Gateway types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [InternetGatewayViewParams].
@@ -847,12 +886,12 @@ func (v InternetGatewayViewParams) Validate() error {
 	if err := v.Gateway.Validate(); err != nil {
 		return fmt.Errorf("Gateway: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -866,11 +905,11 @@ func (s *VPCsService) InternetGatewayView(ctx context.Context, params InternetGa
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.InternetGateway
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -888,11 +927,13 @@ func (s *VPCsService) InternetGatewayView(ctx context.Context, params InternetGa
 type VPCListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [VPCListParams].
@@ -902,12 +943,12 @@ func (v VPCListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -926,14 +967,14 @@ func (s *VPCsService) List(ctx context.Context, params VPCListParams) (*Page[typ
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.VPC]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -950,7 +991,7 @@ func (s *VPCsService) List(ctx context.Context, params VPCListParams) (*Page[typ
 // ListAll iterates over the items returned by [VPCsService.List], starting at
 // params.PageToken. It stops after yielding the first error.
 func (s *VPCsService) ListAll(ctx context.Context, params VPCListParams) iter.Seq2[types.VPC, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.VPC], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.VPC], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -961,9 +1002,10 @@ func (s *VPCsService) ListAll(ctx context.Context, params VPCListParams) iter.Se
 type VPCRouterCreateParams struct {
 	// Required. Name or ID of the VPC
 	VPC types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	Body    types.VPCRouterCreate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	Body    *types.VPCRouterCreate
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterCreateParams].
@@ -971,10 +1013,13 @@ func (v VPCRouterCreateParams) Validate() error {
 	if err := v.VPC.Validate(); err != nil {
 		return fmt.Errorf("VPC: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -989,8 +1034,8 @@ func (s *VPCsService) RouterCreate(ctx context.Context, params VPCRouterCreatePa
 	}
 	query := make(url.Values)
 	query.Set("vpc", string(params.VPC))
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.VPCRouter
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1009,10 +1054,11 @@ func (s *VPCsService) RouterCreate(ctx context.Context, params VPCRouterCreatePa
 type VPCRouterDeleteParams struct {
 	// Required. Name or ID of the router
 	Router types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterDeleteParams].
@@ -1020,12 +1066,12 @@ func (v VPCRouterDeleteParams) Validate() error {
 	if err := v.Router.Validate(); err != nil {
 		return fmt.Errorf("Router: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1039,11 +1085,11 @@ func (s *VPCsService) RouterDelete(ctx context.Context, params VPCRouterDeletePa
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -1057,13 +1103,16 @@ func (s *VPCsService) RouterDelete(ctx context.Context, params VPCRouterDeletePa
 type VPCRouterListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterListParams].
@@ -1073,17 +1122,17 @@ func (v VPCRouterListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1102,17 +1151,17 @@ func (s *VPCsService) RouterList(ctx context.Context, params VPCRouterListParams
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out Page[types.VPCRouter]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1129,7 +1178,7 @@ func (s *VPCsService) RouterList(ctx context.Context, params VPCRouterListParams
 // RouterListAll iterates over the items returned by [VPCsService.RouterList],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *VPCsService) RouterListAll(ctx context.Context, params VPCRouterListParams) iter.Seq2[types.VPCRouter, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.VPCRouter], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.VPCRouter], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.RouterList(ctx, p)
@@ -1141,11 +1190,13 @@ func (s *VPCsService) RouterListAll(ctx context.Context, params VPCRouterListPar
 type VPCRouterRouteCreateParams struct {
 	// Required. Name or ID of the router
 	Router types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC, only required if `router` is provided as a `Name`
-	VPC  *types.NameOrID
-	Body types.RouterRouteCreate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC, only required if `router` is
+	// provided as a `Name`
+	VPC  types.NameOrID
+	Body *types.RouterRouteCreate
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterRouteCreateParams].
@@ -1153,15 +1204,18 @@ func (v VPCRouterRouteCreateParams) Validate() error {
 	if err := v.Router.Validate(); err != nil {
 		return fmt.Errorf("Router: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -1176,11 +1230,11 @@ func (s *VPCsService) RouterRouteCreate(ctx context.Context, params VPCRouterRou
 	}
 	query := make(url.Values)
 	query.Set("router", string(params.Router))
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.RouterRoute
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1200,12 +1254,14 @@ func (s *VPCsService) RouterRouteCreate(ctx context.Context, params VPCRouterRou
 type VPCRouterRouteDeleteParams struct {
 	// Required. Name or ID of the route
 	Route types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the router
-	Router *types.NameOrID
-	// Name or ID of the VPC, only required if `router` is provided as a `Name`
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the router
+	Router types.NameOrID
+	// Omitted when empty. Name or ID of the VPC, only required if `router` is
+	// provided as a `Name`
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterRouteDeleteParams].
@@ -1213,17 +1269,17 @@ func (v VPCRouterRouteDeleteParams) Validate() error {
 	if err := v.Route.Validate(); err != nil {
 		return fmt.Errorf("Route: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.Router != nil {
+	if v.Router != "" {
 		if err := v.Router.Validate(); err != nil {
 			return fmt.Errorf("Router: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1237,14 +1293,14 @@ func (s *VPCsService) RouterRouteDelete(ctx context.Context, params VPCRouterRou
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.Router != nil {
-		query.Set("router", string(*params.Router))
+	if params.Router != "" {
+		query.Set("router", string(params.Router))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -1259,15 +1315,19 @@ func (s *VPCsService) RouterRouteDelete(ctx context.Context, params VPCRouterRou
 type VPCRouterRouteListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the router
-	Router *types.NameOrID
-	SortBy *types.NameOrIDSortMode
-	// Name or ID of the VPC, only required if `router` is provided as a `Name`
-	VPC *types.NameOrID
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the router
+	Router types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
+	// Omitted when empty. Name or ID of the VPC, only required if `router` is
+	// provided as a `Name`
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterRouteListParams].
@@ -1277,22 +1337,22 @@ func (v VPCRouterRouteListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.Router != nil {
+	if v.Router != "" {
 		if err := v.Router.Validate(); err != nil {
 			return fmt.Errorf("Router: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1313,20 +1373,20 @@ func (s *VPCsService) RouterRouteList(ctx context.Context, params VPCRouterRoute
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.Router != nil {
-		query.Set("router", string(*params.Router))
+	if params.Router != "" {
+		query.Set("router", string(params.Router))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out Page[types.RouterRoute]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1344,7 +1404,7 @@ func (s *VPCsService) RouterRouteList(ctx context.Context, params VPCRouterRoute
 // [VPCsService.RouterRouteList], starting at params.PageToken. It stops after
 // yielding the first error.
 func (s *VPCsService) RouterRouteListAll(ctx context.Context, params VPCRouterRouteListParams) iter.Seq2[types.RouterRoute, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.RouterRoute], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.RouterRoute], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.RouterRouteList(ctx, p)
@@ -1356,13 +1416,15 @@ func (s *VPCsService) RouterRouteListAll(ctx context.Context, params VPCRouterRo
 type VPCRouterRouteUpdateParams struct {
 	// Required. Name or ID of the route
 	Route types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the router
-	Router *types.NameOrID
-	// Name or ID of the VPC, only required if `router` is provided as a `Name`
-	VPC  *types.NameOrID
-	Body types.RouterRouteUpdate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the router
+	Router types.NameOrID
+	// Omitted when empty. Name or ID of the VPC, only required if `router` is
+	// provided as a `Name`
+	VPC  types.NameOrID
+	Body *types.RouterRouteUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterRouteUpdateParams].
@@ -1370,20 +1432,23 @@ func (v VPCRouterRouteUpdateParams) Validate() error {
 	if err := v.Route.Validate(); err != nil {
 		return fmt.Errorf("Route: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.Router != nil {
+	if v.Router != "" {
 		if err := v.Router.Validate(); err != nil {
 			return fmt.Errorf("Router: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -1397,14 +1462,14 @@ func (s *VPCsService) RouterRouteUpdate(ctx context.Context, params VPCRouterRou
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.Router != nil {
-		query.Set("router", string(*params.Router))
+	if params.Router != "" {
+		query.Set("router", string(params.Router))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.RouterRoute
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1424,12 +1489,14 @@ func (s *VPCsService) RouterRouteUpdate(ctx context.Context, params VPCRouterRou
 type VPCRouterRouteViewParams struct {
 	// Required. Name or ID of the route
 	Route types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the router
-	Router *types.NameOrID
-	// Name or ID of the VPC, only required if `router` is provided as a `Name`
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the router
+	Router types.NameOrID
+	// Omitted when empty. Name or ID of the VPC, only required if `router` is
+	// provided as a `Name`
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterRouteViewParams].
@@ -1437,17 +1504,17 @@ func (v VPCRouterRouteViewParams) Validate() error {
 	if err := v.Route.Validate(); err != nil {
 		return fmt.Errorf("Route: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.Router != nil {
+	if v.Router != "" {
 		if err := v.Router.Validate(); err != nil {
 			return fmt.Errorf("Router: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1461,14 +1528,14 @@ func (s *VPCsService) RouterRouteView(ctx context.Context, params VPCRouterRoute
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.Router != nil {
-		query.Set("router", string(*params.Router))
+	if params.Router != "" {
+		query.Set("router", string(params.Router))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.RouterRoute
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1486,11 +1553,12 @@ func (s *VPCsService) RouterRouteView(ctx context.Context, params VPCRouterRoute
 type VPCRouterUpdateParams struct {
 	// Required. Name or ID of the router
 	Router types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC
-	VPC  *types.NameOrID
-	Body types.VPCRouterUpdate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC
+	VPC  types.NameOrID
+	Body *types.VPCRouterUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterUpdateParams].
@@ -1498,15 +1566,18 @@ func (v VPCRouterUpdateParams) Validate() error {
 	if err := v.Router.Validate(); err != nil {
 		return fmt.Errorf("Router: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -1520,11 +1591,11 @@ func (s *VPCsService) RouterUpdate(ctx context.Context, params VPCRouterUpdatePa
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.VPCRouter
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1543,10 +1614,11 @@ func (s *VPCsService) RouterUpdate(ctx context.Context, params VPCRouterUpdatePa
 type VPCRouterViewParams struct {
 	// Required. Name or ID of the router
 	Router types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCRouterViewParams].
@@ -1554,12 +1626,12 @@ func (v VPCRouterViewParams) Validate() error {
 	if err := v.Router.Validate(); err != nil {
 		return fmt.Errorf("Router: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1573,11 +1645,11 @@ func (s *VPCsService) RouterView(ctx context.Context, params VPCRouterViewParams
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.VPCRouter
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1595,9 +1667,10 @@ func (s *VPCsService) RouterView(ctx context.Context, params VPCRouterViewParams
 type VPCSubnetCreateParams struct {
 	// Required. Name or ID of the VPC
 	VPC types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	Body    types.VPCSubnetCreate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	Body    *types.VPCSubnetCreate
 }
 
 // Validate checks the OpenAPI request constraints for [VPCSubnetCreateParams].
@@ -1605,10 +1678,13 @@ func (v VPCSubnetCreateParams) Validate() error {
 	if err := v.VPC.Validate(); err != nil {
 		return fmt.Errorf("VPC: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -1623,8 +1699,8 @@ func (s *VPCsService) SubnetCreate(ctx context.Context, params VPCSubnetCreatePa
 	}
 	query := make(url.Values)
 	query.Set("vpc", string(params.VPC))
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.VPCSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1643,10 +1719,11 @@ func (s *VPCsService) SubnetCreate(ctx context.Context, params VPCSubnetCreatePa
 type VPCSubnetDeleteParams struct {
 	// Required. Name or ID of the subnet
 	Subnet types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCSubnetDeleteParams].
@@ -1654,12 +1731,12 @@ func (v VPCSubnetDeleteParams) Validate() error {
 	if err := v.Subnet.Validate(); err != nil {
 		return fmt.Errorf("Subnet: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1673,11 +1750,11 @@ func (s *VPCsService) SubnetDelete(ctx context.Context, params VPCSubnetDeletePa
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -1691,13 +1768,16 @@ func (s *VPCsService) SubnetDelete(ctx context.Context, params VPCSubnetDeletePa
 type VPCSubnetListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCSubnetListParams].
@@ -1707,17 +1787,17 @@ func (v VPCSubnetListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1736,17 +1816,17 @@ func (s *VPCsService) SubnetList(ctx context.Context, params VPCSubnetListParams
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out Page[types.VPCSubnet]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1763,7 +1843,7 @@ func (s *VPCsService) SubnetList(ctx context.Context, params VPCSubnetListParams
 // SubnetListAll iterates over the items returned by [VPCsService.SubnetList],
 // starting at params.PageToken. It stops after yielding the first error.
 func (s *VPCsService) SubnetListAll(ctx context.Context, params VPCSubnetListParams) iter.Seq2[types.VPCSubnet, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.VPCSubnet], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.VPCSubnet], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SubnetList(ctx, p)
@@ -1777,13 +1857,16 @@ type VPCSubnetListNetworkInterfacesParams struct {
 	Subnet types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCSubnetListNetworkInterfacesParams].
@@ -1796,17 +1879,17 @@ func (v VPCSubnetListNetworkInterfacesParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1825,17 +1908,17 @@ func (s *VPCsService) SubnetListNetworkInterfaces(ctx context.Context, params VP
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out Page[types.InstanceNetworkInterface]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1853,7 +1936,7 @@ func (s *VPCsService) SubnetListNetworkInterfaces(ctx context.Context, params VP
 // [VPCsService.SubnetListNetworkInterfaces], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *VPCsService) SubnetListNetworkInterfacesAll(ctx context.Context, params VPCSubnetListNetworkInterfacesParams) iter.Seq2[types.InstanceNetworkInterface, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.InstanceNetworkInterface], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.InstanceNetworkInterface], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SubnetListNetworkInterfaces(ctx, p)
@@ -1864,11 +1947,12 @@ func (s *VPCsService) SubnetListNetworkInterfacesAll(ctx context.Context, params
 type VPCSubnetUpdateParams struct {
 	// Required. Name or ID of the subnet
 	Subnet types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC
-	VPC  *types.NameOrID
-	Body types.VPCSubnetUpdate
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC
+	VPC  types.NameOrID
+	Body *types.VPCSubnetUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [VPCSubnetUpdateParams].
@@ -1876,15 +1960,18 @@ func (v VPCSubnetUpdateParams) Validate() error {
 	if err := v.Subnet.Validate(); err != nil {
 		return fmt.Errorf("Subnet: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -1898,11 +1985,11 @@ func (s *VPCsService) SubnetUpdate(ctx context.Context, params VPCSubnetUpdatePa
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.VPCSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1921,10 +2008,11 @@ func (s *VPCsService) SubnetUpdate(ctx context.Context, params VPCSubnetUpdatePa
 type VPCSubnetViewParams struct {
 	// Required. Name or ID of the subnet
 	Subnet types.NameOrID
-	// Name or ID of the project, only required if `vpc` is provided as a `Name`
-	Project *types.NameOrID
-	// Name or ID of the VPC
-	VPC *types.NameOrID
+	// Omitted when empty. Name or ID of the project, only required if `vpc` is
+	// provided as a `Name`
+	Project types.NameOrID
+	// Omitted when empty. Name or ID of the VPC
+	VPC types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCSubnetViewParams].
@@ -1932,12 +2020,12 @@ func (v VPCSubnetViewParams) Validate() error {
 	if err := v.Subnet.Validate(); err != nil {
 		return fmt.Errorf("Subnet: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.VPC != nil {
+	if v.VPC != "" {
 		if err := v.VPC.Validate(); err != nil {
 			return fmt.Errorf("VPC: %w", err)
 		}
@@ -1951,11 +2039,11 @@ func (s *VPCsService) SubnetView(ctx context.Context, params VPCSubnetViewParams
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.VPC != nil {
-		query.Set("vpc", string(*params.VPC))
+	if params.VPC != "" {
+		query.Set("vpc", string(params.VPC))
 	}
 	var out types.VPCSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1973,9 +2061,9 @@ func (s *VPCsService) SubnetView(ctx context.Context, params VPCSubnetViewParams
 type VPCUpdateParams struct {
 	// Required. Name or ID of the VPC
 	VPC types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
-	Body    types.VPCUpdate
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	Body    *types.VPCUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [VPCUpdateParams].
@@ -1983,10 +2071,13 @@ func (v VPCUpdateParams) Validate() error {
 	if err := v.VPC.Validate(); err != nil {
 		return fmt.Errorf("VPC: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -2000,8 +2091,8 @@ func (s *VPCsService) Update(ctx context.Context, params VPCUpdateParams) (*type
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.VPC
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -2020,8 +2111,8 @@ func (s *VPCsService) Update(ctx context.Context, params VPCUpdateParams) (*type
 type VPCViewParams struct {
 	// Required. Name or ID of the VPC
 	VPC types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [VPCViewParams].
@@ -2029,7 +2120,7 @@ func (v VPCViewParams) Validate() error {
 	if err := v.VPC.Validate(); err != nil {
 		return fmt.Errorf("VPC: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -2043,8 +2134,8 @@ func (s *VPCsService) View(ctx context.Context, params VPCViewParams) (*types.VP
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.VPC
 	if err := s.client.doJSON(ctx, requestSpec{

@@ -23,13 +23,16 @@ type SnapshotsService struct {
 type SnapshotCreateParams struct {
 	// Required. Name or ID of the project
 	Project types.NameOrID
-	Body    types.SnapshotCreate
+	Body    *types.SnapshotCreate
 }
 
 // Validate checks the OpenAPI request constraints for [SnapshotCreateParams].
 func (v SnapshotCreateParams) Validate() error {
 	if err := v.Project.Validate(); err != nil {
 		return fmt.Errorf("Project: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -63,8 +66,8 @@ func (s *SnapshotsService) Create(ctx context.Context, params SnapshotCreatePara
 type SnapshotDeleteParams struct {
 	// Required. Name or ID of the snapshot
 	Snapshot types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [SnapshotDeleteParams].
@@ -72,7 +75,7 @@ func (v SnapshotDeleteParams) Validate() error {
 	if err := v.Snapshot.Validate(); err != nil {
 		return fmt.Errorf("Snapshot: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -86,8 +89,8 @@ func (s *SnapshotsService) Delete(ctx context.Context, params SnapshotDeletePara
 		return err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -101,11 +104,13 @@ func (s *SnapshotsService) Delete(ctx context.Context, params SnapshotDeletePara
 type SnapshotListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project
-	Project *types.NameOrID
-	SortBy  *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SnapshotListParams].
@@ -115,12 +120,12 @@ func (v SnapshotListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -139,14 +144,14 @@ func (s *SnapshotsService) List(ctx context.Context, params SnapshotListParams) 
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.Snapshot]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -163,7 +168,7 @@ func (s *SnapshotsService) List(ctx context.Context, params SnapshotListParams) 
 // ListAll iterates over the items returned by [SnapshotsService.List], starting
 // at params.PageToken. It stops after yielding the first error.
 func (s *SnapshotsService) ListAll(ctx context.Context, params SnapshotListParams) iter.Seq2[types.Snapshot, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Snapshot], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Snapshot], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -174,8 +179,8 @@ func (s *SnapshotsService) ListAll(ctx context.Context, params SnapshotListParam
 type SnapshotViewParams struct {
 	// Required. Name or ID of the snapshot
 	Snapshot types.NameOrID
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [SnapshotViewParams].
@@ -183,7 +188,7 @@ func (v SnapshotViewParams) Validate() error {
 	if err := v.Snapshot.Validate(); err != nil {
 		return fmt.Errorf("Snapshot: %w", err)
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -197,8 +202,8 @@ func (s *SnapshotsService) View(ctx context.Context, params SnapshotViewParams) 
 		return nil, err
 	}
 	query := make(url.Values)
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	var out types.Snapshot
 	if err := s.client.doJSON(ctx, requestSpec{

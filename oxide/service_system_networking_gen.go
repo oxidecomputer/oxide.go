@@ -29,9 +29,11 @@ type NetworkingAddressLotBlockListParams struct {
 	AddressLot types.NameOrID
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingAddressLotBlockListParams].
@@ -44,7 +46,7 @@ func (v NetworkingAddressLotBlockListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -64,11 +66,11 @@ func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, param
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.AddressLotBlock]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -86,7 +88,7 @@ func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, param
 // [SystemNetworkingService.AddressLotBlockList], starting at params.PageToken.
 // It stops after yielding the first error.
 func (s *SystemNetworkingService) AddressLotBlockListAll(ctx context.Context, params NetworkingAddressLotBlockListParams) iter.Seq2[types.AddressLotBlock, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AddressLotBlock], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.AddressLotBlock], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.AddressLotBlockList(ctx, p)
@@ -96,11 +98,14 @@ func (s *SystemNetworkingService) AddressLotBlockListAll(ctx context.Context, pa
 // NetworkingAddressLotCreateParams holds the parameters for
 // [SystemNetworkingService.AddressLotCreate].
 type NetworkingAddressLotCreateParams struct {
-	Body types.AddressLotCreate
+	Body *types.AddressLotCreate
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingAddressLotCreateParams].
 func (v NetworkingAddressLotCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -156,9 +161,11 @@ func (s *SystemNetworkingService) AddressLotDelete(ctx context.Context, params N
 type NetworkingAddressLotListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingAddressLotListParams].
@@ -168,7 +175,7 @@ func (v NetworkingAddressLotListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -187,11 +194,11 @@ func (s *SystemNetworkingService) AddressLotList(ctx context.Context, params Net
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.AddressLot]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -209,7 +216,7 @@ func (s *SystemNetworkingService) AddressLotList(ctx context.Context, params Net
 // [SystemNetworkingService.AddressLotList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemNetworkingService) AddressLotListAll(ctx context.Context, params NetworkingAddressLotListParams) iter.Seq2[types.AddressLot, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.AddressLot], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.AddressLot], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.AddressLotList(ctx, p)
@@ -250,11 +257,14 @@ func (s *SystemNetworkingService) AddressLotView(ctx context.Context, params Net
 // NetworkingAllowListUpdateParams holds the parameters for
 // [SystemNetworkingService.AllowListUpdate].
 type NetworkingAllowListUpdateParams struct {
-	Body types.AllowListUpdate
+	Body *types.AllowListUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingAllowListUpdateParams].
 func (v NetworkingAllowListUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -294,11 +304,14 @@ func (s *SystemNetworkingService) AllowListView(ctx context.Context) (*types.All
 // NetworkingBFDDisableParams holds the parameters for
 // [SystemNetworkingService.BFDDisable].
 type NetworkingBFDDisableParams struct {
-	Body types.BFDSessionDisable
+	Body *types.BFDSessionDisable
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingBFDDisableParams].
 func (v NetworkingBFDDisableParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -321,11 +334,14 @@ func (s *SystemNetworkingService) BFDDisable(ctx context.Context, params Network
 // NetworkingBFDEnableParams holds the parameters for
 // [SystemNetworkingService.BFDEnable].
 type NetworkingBFDEnableParams struct {
-	Body types.BFDSessionEnable
+	Body *types.BFDSessionEnable
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingBFDEnableParams].
 func (v NetworkingBFDEnableParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -390,9 +406,11 @@ func (s *SystemNetworkingService) BGPAnnounceSetDelete(ctx context.Context, para
 type NetworkingBGPAnnounceSetListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingBGPAnnounceSetListParams].
@@ -402,7 +420,7 @@ func (v NetworkingBGPAnnounceSetListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -419,11 +437,11 @@ func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out []types.BGPAnnounceSet
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -440,11 +458,14 @@ func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params
 // NetworkingBGPAnnounceSetUpdateParams holds the parameters for
 // [SystemNetworkingService.BGPAnnounceSetUpdate].
 type NetworkingBGPAnnounceSetUpdateParams struct {
-	Body types.BGPAnnounceSetCreate
+	Body *types.BGPAnnounceSetCreate
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingBGPAnnounceSetUpdateParams].
 func (v NetworkingBGPAnnounceSetUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -505,11 +526,14 @@ func (s *SystemNetworkingService) BGPAnnouncementList(ctx context.Context, param
 // NetworkingBGPConfigCreateParams holds the parameters for
 // [SystemNetworkingService.BGPConfigCreate].
 type NetworkingBGPConfigCreateParams struct {
-	Body types.BGPConfigCreate
+	Body *types.BGPConfigCreate
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingBGPConfigCreateParams].
 func (v NetworkingBGPConfigCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -568,9 +592,11 @@ func (s *SystemNetworkingService) BGPConfigDelete(ctx context.Context, params Ne
 type NetworkingBGPConfigListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingBGPConfigListParams].
@@ -580,7 +606,7 @@ func (v NetworkingBGPConfigListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -599,11 +625,11 @@ func (s *SystemNetworkingService) BGPConfigList(ctx context.Context, params Netw
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.BGPConfig]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -621,7 +647,7 @@ func (s *SystemNetworkingService) BGPConfigList(ctx context.Context, params Netw
 // [SystemNetworkingService.BGPConfigList], starting at params.PageToken. It
 // stops after yielding the first error.
 func (s *SystemNetworkingService) BGPConfigListAll(ctx context.Context, params NetworkingBGPConfigListParams) iter.Seq2[types.BGPConfig, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.BGPConfig], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.BGPConfig], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.BGPConfigList(ctx, p)
@@ -633,13 +659,16 @@ func (s *SystemNetworkingService) BGPConfigListAll(ctx context.Context, params N
 type NetworkingBGPConfigUpdateParams struct {
 	// Required. A name or id to use when selecting BGP config.
 	NameOrID types.NameOrID
-	Body     types.BGPConfigUpdate
+	Body     *types.BGPConfigUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingBGPConfigUpdateParams].
 func (v NetworkingBGPConfigUpdateParams) Validate() error {
 	if err := v.NameOrID.Validate(); err != nil {
 		return fmt.Errorf("NameOrID: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -761,11 +790,14 @@ func (s *SystemNetworkingService) BGPStatus(ctx context.Context) ([]types.BGPPee
 // NetworkingInboundICMPUpdateParams holds the parameters for
 // [SystemNetworkingService.InboundICMPUpdate].
 type NetworkingInboundICMPUpdateParams struct {
-	Body types.ServiceICMPConfig
+	Body *types.ServiceICMPConfig
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingInboundICMPUpdateParams].
 func (v NetworkingInboundICMPUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -799,11 +831,14 @@ func (s *SystemNetworkingService) InboundICMPView(ctx context.Context) (*types.S
 // NetworkingLoopbackAddressCreateParams holds the parameters for
 // [SystemNetworkingService.LoopbackAddressCreate].
 type NetworkingLoopbackAddressCreateParams struct {
-	Body types.LoopbackAddressCreate
+	Body *types.LoopbackAddressCreate
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingLoopbackAddressCreateParams].
 func (v NetworkingLoopbackAddressCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -871,9 +906,11 @@ func (s *SystemNetworkingService) LoopbackAddressDelete(ctx context.Context, par
 type NetworkingLoopbackAddressListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingLoopbackAddressListParams].
@@ -883,7 +920,7 @@ func (v NetworkingLoopbackAddressListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -903,11 +940,11 @@ func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, param
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.LoopbackAddress]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -925,7 +962,7 @@ func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, param
 // [SystemNetworkingService.LoopbackAddressList], starting at params.PageToken.
 // It stops after yielding the first error.
 func (s *SystemNetworkingService) LoopbackAddressListAll(ctx context.Context, params NetworkingLoopbackAddressListParams) iter.Seq2[types.LoopbackAddress, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.LoopbackAddress], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.LoopbackAddress], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.LoopbackAddressList(ctx, p)
@@ -935,11 +972,14 @@ func (s *SystemNetworkingService) LoopbackAddressListAll(ctx context.Context, pa
 // SystemNetworkingSettingsUpdateParams holds the parameters for
 // [SystemNetworkingService.SettingsUpdate].
 type SystemNetworkingSettingsUpdateParams struct {
-	Body types.SystemNetworkingSettingsUpdate
+	Body *types.SystemNetworkingSettingsUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [SystemNetworkingSettingsUpdateParams].
 func (v SystemNetworkingSettingsUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -983,7 +1023,7 @@ type NetworkingSwitchPortLLDPConfigUpdateParams struct {
 	// Required. The slot of the switch within the rack to use when selecting
 	// switch ports.
 	SwitchSlot types.SwitchSlot
-	Body       types.LLDPLinkConfig
+	Body       *types.LLDPLinkConfig
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingSwitchPortLLDPConfigUpdateParams].
@@ -993,6 +1033,9 @@ func (v NetworkingSwitchPortLLDPConfigUpdateParams) Validate() error {
 	}
 	if err := v.SwitchSlot.Validate(); err != nil {
 		return fmt.Errorf("SwitchSlot: %w", err)
+	}
+	if v.Body == nil {
+		return errors.New("Body is required")
 	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
@@ -1072,9 +1115,11 @@ type NetworkingSwitchPortLLDPNeighborsParams struct {
 	SwitchSlot types.SwitchSlot
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.IDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.IDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingSwitchPortLLDPNeighborsParams].
@@ -1090,7 +1135,7 @@ func (v NetworkingSwitchPortLLDPNeighborsParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -1110,11 +1155,11 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, p
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.LLDPNeighbor]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1132,7 +1177,7 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, p
 // [SystemNetworkingService.SwitchPortLLDPNeighbors], starting at
 // params.PageToken. It stops after yielding the first error.
 func (s *SystemNetworkingService) SwitchPortLLDPNeighborsAll(ctx context.Context, params NetworkingSwitchPortLLDPNeighborsParams) iter.Seq2[types.LLDPNeighbor, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.LLDPNeighbor], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.LLDPNeighbor], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SwitchPortLLDPNeighbors(ctx, p)
@@ -1142,11 +1187,14 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighborsAll(ctx context.Context
 // NetworkingSwitchPortSettingsCreateParams holds the parameters for
 // [SystemNetworkingService.SwitchPortSettingsCreate].
 type NetworkingSwitchPortSettingsCreateParams struct {
-	Body types.SwitchPortSettingsCreate
+	Body *types.SwitchPortSettingsCreate
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingSwitchPortSettingsCreateParams].
 func (v NetworkingSwitchPortSettingsCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	if err := v.Body.Validate(); err != nil {
 		return fmt.Errorf("Body: %w", err)
 	}
@@ -1173,13 +1221,14 @@ func (s *SystemNetworkingService) SwitchPortSettingsCreate(ctx context.Context, 
 // NetworkingSwitchPortSettingsDeleteParams holds the parameters for
 // [SystemNetworkingService.SwitchPortSettingsDelete].
 type NetworkingSwitchPortSettingsDeleteParams struct {
-	// An optional name or id to use when selecting port settings.
-	PortSettings *types.NameOrID
+	// Omitted when empty. An optional name or id to use when selecting port
+	// settings.
+	PortSettings types.NameOrID
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingSwitchPortSettingsDeleteParams].
 func (v NetworkingSwitchPortSettingsDeleteParams) Validate() error {
-	if v.PortSettings != nil {
+	if v.PortSettings != "" {
 		if err := v.PortSettings.Validate(); err != nil {
 			return fmt.Errorf("PortSettings: %w", err)
 		}
@@ -1193,8 +1242,8 @@ func (s *SystemNetworkingService) SwitchPortSettingsDelete(ctx context.Context, 
 		return err
 	}
 	query := make(url.Values)
-	if params.PortSettings != nil {
-		query.Set("port_settings", string(*params.PortSettings))
+	if params.PortSettings != "" {
+		query.Set("port_settings", string(params.PortSettings))
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
@@ -1209,11 +1258,14 @@ func (s *SystemNetworkingService) SwitchPortSettingsDelete(ctx context.Context, 
 type NetworkingSwitchPortSettingsListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// An optional name or id to use when selecting port settings.
-	PortSettings *types.NameOrID
-	SortBy       *types.NameOrIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. An optional name or id to use when selecting port
+	// settings.
+	PortSettings types.NameOrID
+	// Omitted when empty.
+	SortBy types.NameOrIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [NetworkingSwitchPortSettingsListParams].
@@ -1223,12 +1275,12 @@ func (v NetworkingSwitchPortSettingsListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.PortSettings != nil {
+	if v.PortSettings != "" {
 		if err := v.PortSettings.Validate(); err != nil {
 			return fmt.Errorf("PortSettings: %w", err)
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -1248,14 +1300,14 @@ func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, pa
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.PortSettings != nil {
-		query.Set("port_settings", string(*params.PortSettings))
+	if params.PortSettings != "" {
+		query.Set("port_settings", string(params.PortSettings))
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SwitchPortSettingsIdentity]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -1273,7 +1325,7 @@ func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, pa
 // [SystemNetworkingService.SwitchPortSettingsList], starting at
 // params.PageToken. It stops after yielding the first error.
 func (s *SystemNetworkingService) SwitchPortSettingsListAll(ctx context.Context, params NetworkingSwitchPortSettingsListParams) iter.Seq2[types.SwitchPortSettingsIdentity, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SwitchPortSettingsIdentity], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SwitchPortSettingsIdentity], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SwitchPortSettingsList(ctx, p)

@@ -24,11 +24,14 @@ type SystemSupportBundlesService struct {
 // SupportBundleCreateParams holds the parameters for
 // [SystemSupportBundlesService.Create].
 type SupportBundleCreateParams struct {
-	Body types.SupportBundleCreate
+	Body *types.SupportBundleCreate
 }
 
 // Validate checks the OpenAPI request constraints for [SupportBundleCreateParams].
 func (v SupportBundleCreateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 
@@ -81,11 +84,12 @@ func (s *SystemSupportBundlesService) Delete(ctx context.Context, params Support
 type SupportBundleDownloadParams struct {
 	// Required. ID of the support bundle
 	BundleID uuid.UUID
-	// A request to access a portion of the resource, such as `bytes=0-499`
+	// Omitted when empty. A request to access a portion of the resource, such as
+	// `bytes=0-499`
 	//
 	// See:
 	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
-	Range *string
+	Range string
 }
 
 // Validate checks the OpenAPI request constraints for [SupportBundleDownloadParams].
@@ -101,8 +105,8 @@ func (s *SystemSupportBundlesService) Download(ctx context.Context, params Suppo
 		return nil, err
 	}
 	headers := make(http.Header)
-	if params.Range != nil {
-		headers.Set("range", *params.Range)
+	if params.Range != "" {
+		headers.Set("range", params.Range)
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
@@ -118,11 +122,12 @@ type SupportBundleDownloadFileParams struct {
 	BundleID uuid.UUID
 	// Required. The file within the bundle to download
 	File string
-	// A request to access a portion of the resource, such as `bytes=0-499`
+	// Omitted when empty. A request to access a portion of the resource, such as
+	// `bytes=0-499`
 	//
 	// See:
 	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
-	Range *string
+	Range string
 }
 
 // Validate checks the OpenAPI request constraints for [SupportBundleDownloadFileParams].
@@ -141,8 +146,8 @@ func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, params S
 		return nil, err
 	}
 	headers := make(http.Header)
-	if params.Range != nil {
-		headers.Set("range", *params.Range)
+	if params.Range != "" {
+		headers.Set("range", params.Range)
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
@@ -156,11 +161,12 @@ func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, params S
 type SupportBundleHeadParams struct {
 	// Required. ID of the support bundle
 	BundleID uuid.UUID
-	// A request to access a portion of the resource, such as `bytes=0-499`
+	// Omitted when empty. A request to access a portion of the resource, such as
+	// `bytes=0-499`
 	//
 	// See:
 	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
-	Range *string
+	Range string
 }
 
 // Validate checks the OpenAPI request constraints for [SupportBundleHeadParams].
@@ -176,8 +182,8 @@ func (s *SystemSupportBundlesService) Head(ctx context.Context, params SupportBu
 		return nil, err
 	}
 	headers := make(http.Header)
-	if params.Range != nil {
-		headers.Set("range", *params.Range)
+	if params.Range != "" {
+		headers.Set("range", params.Range)
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodHead,
@@ -193,11 +199,12 @@ type SupportBundleHeadFileParams struct {
 	BundleID uuid.UUID
 	// Required. The file within the bundle to download
 	File string
-	// A request to access a portion of the resource, such as `bytes=0-499`
+	// Omitted when empty. A request to access a portion of the resource, such as
+	// `bytes=0-499`
 	//
 	// See:
 	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
-	Range *string
+	Range string
 }
 
 // Validate checks the OpenAPI request constraints for [SupportBundleHeadFileParams].
@@ -216,8 +223,8 @@ func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, params Suppo
 		return nil, err
 	}
 	headers := make(http.Header)
-	if params.Range != nil {
-		headers.Set("range", *params.Range)
+	if params.Range != "" {
+		headers.Set("range", params.Range)
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodHead,
@@ -231,11 +238,12 @@ func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, params Suppo
 type SupportBundleIndexParams struct {
 	// Required. ID of the support bundle
 	BundleID uuid.UUID
-	// A request to access a portion of the resource, such as `bytes=0-499`
+	// Omitted when empty. A request to access a portion of the resource, such as
+	// `bytes=0-499`
 	//
 	// See:
 	// <https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range>
-	Range *string
+	Range string
 }
 
 // Validate checks the OpenAPI request constraints for [SupportBundleIndexParams].
@@ -251,8 +259,8 @@ func (s *SystemSupportBundlesService) Index(ctx context.Context, params SupportB
 		return nil, err
 	}
 	headers := make(http.Header)
-	if params.Range != nil {
-		headers.Set("range", *params.Range)
+	if params.Range != "" {
+		headers.Set("range", params.Range)
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
@@ -266,9 +274,11 @@ func (s *SystemSupportBundlesService) Index(ctx context.Context, params SupportB
 type SupportBundleListParams struct {
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	SortBy    *types.TimeAndIDSortMode
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty.
+	SortBy types.TimeAndIDSortMode
 }
 
 // Validate checks the OpenAPI request constraints for [SupportBundleListParams].
@@ -278,7 +288,7 @@ func (v SupportBundleListParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.SortBy != nil {
+	if v.SortBy != "" {
 		if err := v.SortBy.Validate(); err != nil {
 			return fmt.Errorf("SortBy: %w", err)
 		}
@@ -297,11 +307,11 @@ func (s *SystemSupportBundlesService) List(ctx context.Context, params SupportBu
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.SortBy != nil {
-		query.Set("sort_by", string(*params.SortBy))
+	if params.SortBy != "" {
+		query.Set("sort_by", string(params.SortBy))
 	}
 	var out Page[types.SupportBundleInfo]
 	if err := s.client.doJSON(ctx, requestSpec{
@@ -319,7 +329,7 @@ func (s *SystemSupportBundlesService) List(ctx context.Context, params SupportBu
 // [SystemSupportBundlesService.List], starting at params.PageToken. It stops
 // after yielding the first error.
 func (s *SystemSupportBundlesService) ListAll(ctx context.Context, params SupportBundleListParams) iter.Seq2[types.SupportBundleInfo, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.SupportBundleInfo], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.SupportBundleInfo], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.List(ctx, p)
@@ -331,11 +341,14 @@ func (s *SystemSupportBundlesService) ListAll(ctx context.Context, params Suppor
 type SupportBundleUpdateParams struct {
 	// Required. ID of the support bundle
 	BundleID uuid.UUID
-	Body     types.SupportBundleUpdate
+	Body     *types.SupportBundleUpdate
 }
 
 // Validate checks the OpenAPI request constraints for [SupportBundleUpdateParams].
 func (v SupportBundleUpdateParams) Validate() error {
+	if v.Body == nil {
+		return errors.New("Body is required")
+	}
 	return nil
 }
 

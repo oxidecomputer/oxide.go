@@ -28,12 +28,13 @@ type SiloMetricParams struct {
 	EndTime *time.Time
 	// Maximum number of items returned by a single call
 	Limit *uint32
-	// Query result order
-	Order *types.PaginationOrder
-	// Token returned by previous call to retrieve the subsequent page
-	PageToken *string
-	// Name or ID of the project
-	Project *types.NameOrID
+	// Omitted when empty. Query result order
+	Order types.PaginationOrder
+	// Omitted when empty. Token returned by previous call to retrieve the
+	// subsequent page
+	PageToken string
+	// Omitted when empty. Name or ID of the project
+	Project types.NameOrID
 	// An inclusive start time of metrics.
 	StartTime *time.Time
 }
@@ -48,12 +49,12 @@ func (v SiloMetricParams) Validate() error {
 			return errors.New("Limit must be at least 1")
 		}
 	}
-	if v.Order != nil {
+	if v.Order != "" {
 		if err := v.Order.Validate(); err != nil {
 			return fmt.Errorf("Order: %w", err)
 		}
 	}
-	if v.Project != nil {
+	if v.Project != "" {
 		if err := v.Project.Validate(); err != nil {
 			return fmt.Errorf("Project: %w", err)
 		}
@@ -78,14 +79,14 @@ func (s *MetricsService) SiloMetric(ctx context.Context, params SiloMetricParams
 	if params.Limit != nil {
 		query.Set("limit", strconv.FormatUint(uint64(*params.Limit), 10))
 	}
-	if params.Order != nil {
-		query.Set("order", string(*params.Order))
+	if params.Order != "" {
+		query.Set("order", string(params.Order))
 	}
-	if params.PageToken != nil {
-		query.Set("page_token", *params.PageToken)
+	if params.PageToken != "" {
+		query.Set("page_token", params.PageToken)
 	}
-	if params.Project != nil {
-		query.Set("project", string(*params.Project))
+	if params.Project != "" {
+		query.Set("project", string(params.Project))
 	}
 	if params.StartTime != nil {
 		query.Set("start_time", params.StartTime.Format(time.RFC3339Nano))
@@ -106,7 +107,7 @@ func (s *MetricsService) SiloMetric(ctx context.Context, params SiloMetricParams
 // [MetricsService.SiloMetric], starting at params.PageToken. It stops after
 // yielding the first error.
 func (s *MetricsService) SiloMetricAll(ctx context.Context, params SiloMetricParams) iter.Seq2[types.Measurement, error] {
-	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken *string) (*Page[types.Measurement], error) {
+	return paginate(ctx, params.PageToken, func(ctx context.Context, pageToken string) (*Page[types.Measurement], error) {
 		p := params
 		p.PageToken = pageToken
 		return s.SiloMetric(ctx, p)

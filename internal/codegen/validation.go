@@ -91,12 +91,24 @@ func (g *generator) emitParamsValidation(buf *bytes.Buffer, op *ir.Operation, im
 		if p.Required && p.Type.Primitive == ir.PrimString && !g.validators[p.Type.Named] {
 			checks += e.reject(x+` == ""`, p.GoName+" is required")
 		}
-		checks += e.value(p.Type, x, p.GoName, p.Pointer, 0)
+		code := e.value(p.Type, x, p.GoName, p.Pointer, 0)
+		if p.OmitEmpty && code != "" {
+			code = "if " + x + " != \"\" {\n" + code + "}\n"
+		}
+		checks += code
 	}
-	if op.Body.Kind == ir.BodyBinary && op.Body.Required {
+	if op.Body.Required {
 		checks += e.reject("v.Body == nil", "Body is required")
 	}
-	checks += e.value(op.Body.Type, "v.Body", "Body", false, 0)
+	x := "v.Body"
+	if op.Body.Pointer && op.Body.Type.Kind != ir.TypeRefNamed {
+		x = "(*v.Body)"
+	}
+	body := e.value(op.Body.Type, x, "Body", false, 0)
+	if !op.Body.Required && body != "" {
+		body = "if v.Body != nil {\n" + body + "}\n"
+	}
+	checks += body
 	e.method(buf, checks)
 }
 
