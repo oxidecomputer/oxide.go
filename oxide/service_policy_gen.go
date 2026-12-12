@@ -40,7 +40,7 @@ func (s *PolicyService) Update(ctx context.Context, params SystemPolicyUpdatePar
 	var out types.FleetRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/policy",
+		path:        []string{"v1", "system", "policy"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -54,7 +54,7 @@ func (s *PolicyService) View(ctx context.Context) (*types.FleetRolePolicy, error
 	var out types.FleetRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/policy",
+		path:        []string{"v1", "system", "policy"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

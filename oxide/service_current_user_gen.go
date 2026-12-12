@@ -65,7 +65,7 @@ func (s *CurrentUserService) Groups(ctx context.Context, params CurrentUserGroup
 	var out Page[types.Group]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/me/groups",
+		path:        []string{"v1", "me", "groups"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -111,7 +111,7 @@ func (s *CurrentUserService) SSHKeyCreate(ctx context.Context, params CurrentUse
 	var out types.SSHKey
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/me/ssh-keys",
+		path:        []string{"v1", "me", "ssh-keys"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -144,7 +144,7 @@ func (s *CurrentUserService) SSHKeyDelete(ctx context.Context, params CurrentUse
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/me/ssh-keys/" + url.PathEscape(string(params.SSHKey)),
+		path:        []string{"v1", "me", "ssh-keys", string(params.SSHKey)},
 		statusCodes: []int{204},
 	})
 }
@@ -198,7 +198,7 @@ func (s *CurrentUserService) SSHKeyList(ctx context.Context, params CurrentUserS
 	var out Page[types.SSHKey]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/me/ssh-keys",
+		path:        []string{"v1", "me", "ssh-keys"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -243,7 +243,7 @@ func (s *CurrentUserService) SSHKeyView(ctx context.Context, params CurrentUserS
 	var out types.SSHKey
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/me/ssh-keys/" + url.PathEscape(string(params.SSHKey)),
+		path:        []string{"v1", "me", "ssh-keys", string(params.SSHKey)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -256,7 +256,7 @@ func (s *CurrentUserService) View(ctx context.Context) (*types.CurrentUser, erro
 	var out types.CurrentUser
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/me",
+		path:        []string{"v1", "me"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

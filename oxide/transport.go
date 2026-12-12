@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	jsonv2 "encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -67,7 +68,7 @@ type WebSocketRequest struct {
 type requestSpec struct {
 	statusCodes []int // A default-only response accepts any 2xx status.
 	method      string
-	path        string
+	path        []string // Unescaped segments in route order.
 	query       url.Values
 	headers     http.Header
 	jsonBody    any
@@ -75,25 +76,32 @@ type requestSpec struct {
 	rawBody     io.Reader
 }
 
-func buildURL(baseURL *url.URL, path string, query url.Values) string {
-	// Generated paths already contain escaped path parameters.
-	full := strings.TrimRight(baseURL.String(), "/") + path
-	if len(query) > 0 {
-		full += "?" + query.Encode()
+func (c *Client) buildURL(segments []string, query url.Values) (*url.URL, error) {
+	escaped := make([]string, len(segments))
+	for i, segment := range segments {
+		// JoinPath cleans dot segments. Check embedded ones too, since a
+		// proxy may decode escaped slashes before normalizing the path.
+		for part := range strings.SplitSeq(segment, "/") {
+			if part == "." || part == ".." {
+				return nil, errors.New(`oxide: request path must not contain "." or ".." segments`)
+			}
+		}
+		escaped[i] = url.PathEscape(segment)
 	}
-	return full
+	u := c.baseURL.JoinPath(escaped...)
+	u.RawQuery = query.Encode()
+	return u, nil
 }
 
-func (c *Client) buildWebSocketRequest(path string, query url.Values, extra http.Header) (WebSocketRequest, error) {
-	baseURL := *c.baseURL
-	switch baseURL.Scheme {
-	case "https":
-		baseURL.Scheme = "wss"
-	case "http":
-		baseURL.Scheme = "ws"
-	case "wss", "ws":
-	default:
-		return WebSocketRequest{}, fmt.Errorf("oxide: cannot derive websocket scheme from %q", baseURL.Scheme)
+func (c *Client) buildWebSocketRequest(path []string, query url.Values, extra http.Header) (WebSocketRequest, error) {
+	u, err := c.buildURL(path, query)
+	if err != nil {
+		return WebSocketRequest{}, err
+	}
+	if u.Scheme == "https" {
+		u.Scheme = "wss"
+	} else {
+		u.Scheme = "ws"
 	}
 	h := make(http.Header)
 	if extra != nil {
@@ -112,10 +120,14 @@ func (c *Client) buildWebSocketRequest(path string, query url.Values, extra http
 	if c.userAgent != "" {
 		h.Set("User-Agent", c.userAgent)
 	}
-	return WebSocketRequest{URL: buildURL(&baseURL, path, query), Header: h}, nil
+	return WebSocketRequest{URL: u.String(), Header: h}, nil
 }
 
 func (c *Client) newRequest(ctx context.Context, spec requestSpec) (*http.Request, error) {
+	u, err := c.buildURL(spec.path, spec.query)
+	if err != nil {
+		return nil, err
+	}
 	var body io.Reader
 	var contentType string
 
@@ -135,7 +147,7 @@ func (c *Client) newRequest(ctx context.Context, spec requestSpec) (*http.Reques
 		contentType = "application/octet-stream"
 	}
 
-	req, err := http.NewRequestWithContext(ctx, spec.method, buildURL(c.baseURL, spec.path, spec.query), body)
+	req, err := http.NewRequestWithContext(ctx, spec.method, u.String(), body)
 	if err != nil {
 		return nil, fmt.Errorf("oxide: create request: %w", err)
 	}

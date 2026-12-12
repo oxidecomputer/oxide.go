@@ -279,7 +279,7 @@ type ResponseDef struct {
 	Pointer     bool    // Return a pointer for non-reference JSON values and pages.
 }
 
-// PathPart is a literal URL fragment or a reference to a path parameter.
+// PathPart is a literal or parameter within one URL segment, e.g. {id}.json.
 type PathPart struct {
 	Literal string
 	Param   *Param
@@ -297,7 +297,7 @@ type Operation struct {
 	GoMethodName   string // Set by transform (e.g. "List", "Create", "BGPConfigList").
 	ParamsTypeName string // Set by transform (e.g. "InstanceListParams").
 	HasParams      bool   // True for operations with parameters or a body.
-	PathParts      []PathPart
+	PathSegments   [][]PathPart
 	Params         []*Param
 	Body           RequestBody
 	Response       ResponseDef

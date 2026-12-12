@@ -61,7 +61,7 @@ func (s *FloatingIPsService) Attach(ctx context.Context, params FloatingIPAttach
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/floating-ips/" + url.PathEscape(string(params.FloatingIP)) + "/attach",
+		path:        []string{"v1", "floating-ips", string(params.FloatingIP), "attach"},
 		statusCodes: []int{202},
 		query:       query,
 		jsonBody:    params.Body,
@@ -105,7 +105,7 @@ func (s *FloatingIPsService) Create(ctx context.Context, params FloatingIPCreate
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/floating-ips",
+		path:        []string{"v1", "floating-ips"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -147,7 +147,7 @@ func (s *FloatingIPsService) Delete(ctx context.Context, params FloatingIPDelete
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/floating-ips/" + url.PathEscape(string(params.FloatingIP)),
+		path:        []string{"v1", "floating-ips", string(params.FloatingIP)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -186,7 +186,7 @@ func (s *FloatingIPsService) Detach(ctx context.Context, params FloatingIPDetach
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/floating-ips/" + url.PathEscape(string(params.FloatingIP)) + "/detach",
+		path:        []string{"v1", "floating-ips", string(params.FloatingIP), "detach"},
 		statusCodes: []int{202},
 		query:       query,
 	}, &out); err != nil {
@@ -251,7 +251,7 @@ func (s *FloatingIPsService) List(ctx context.Context, params FloatingIPListPara
 	var out Page[types.FloatingIP]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/floating-ips",
+		path:        []string{"v1", "floating-ips"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -310,7 +310,7 @@ func (s *FloatingIPsService) Update(ctx context.Context, params FloatingIPUpdate
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/floating-ips/" + url.PathEscape(string(params.FloatingIP)),
+		path:        []string{"v1", "floating-ips", string(params.FloatingIP)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -353,7 +353,7 @@ func (s *FloatingIPsService) View(ctx context.Context, params FloatingIPViewPara
 	var out types.FloatingIP
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/floating-ips/" + url.PathEscape(string(params.FloatingIP)),
+		path:        []string{"v1", "floating-ips", string(params.FloatingIP)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

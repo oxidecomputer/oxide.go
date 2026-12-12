@@ -73,7 +73,7 @@ func (s *SystemAlertsService) ClassList(ctx context.Context, params AlertClassLi
 	var out Page[types.AlertClass]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/alert-classes",
+		path:        []string{"v1", "alert-classes"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -187,7 +187,7 @@ func (s *SystemAlertsService) DeliveryList(ctx context.Context, params AlertDeli
 	var out Page[types.AlertDelivery]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)) + "/deliveries",
+		path:        []string{"v1", "alert-receivers", string(params.Receiver), "deliveries"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -234,7 +234,7 @@ func (s *SystemAlertsService) DeliveryResend(ctx context.Context, params AlertDe
 	var out types.AlertDeliveryID
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/alerts/" + url.PathEscape(params.AlertID.String()) + "/resend",
+		path:        []string{"v1", "alerts", params.AlertID.String(), "resend"},
 		statusCodes: []int{201},
 		query:       query,
 	}, &out); err != nil {
@@ -326,7 +326,7 @@ func (s *SystemAlertsService) List(ctx context.Context, params AlertListParams) 
 	var out Page[types.Alert]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/alerts",
+		path:        []string{"v1", "alerts"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -367,7 +367,7 @@ func (s *SystemAlertsService) ReceiverDelete(ctx context.Context, params AlertRe
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)),
+		path:        []string{"v1", "alert-receivers", string(params.Receiver)},
 		statusCodes: []int{204},
 	})
 }
@@ -419,7 +419,7 @@ func (s *SystemAlertsService) ReceiverList(ctx context.Context, params AlertRece
 	var out Page[types.AlertReceiver]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/alert-receivers",
+		path:        []string{"v1", "alert-receivers"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -489,7 +489,7 @@ func (s *SystemAlertsService) ReceiverProbe(ctx context.Context, params AlertRec
 	var out types.AlertProbeResult
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)) + "/probe",
+		path:        []string{"v1", "alert-receivers", string(params.Receiver), "probe"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -528,7 +528,7 @@ func (s *SystemAlertsService) ReceiverSubscriptionAdd(ctx context.Context, param
 	var out types.AlertSubscriptionCreated
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)) + "/subscriptions",
+		path:        []string{"v1", "alert-receivers", string(params.Receiver), "subscriptions"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -564,7 +564,7 @@ func (s *SystemAlertsService) ReceiverSubscriptionRemove(ctx context.Context, pa
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)) + "/subscriptions/" + url.PathEscape(string(params.Subscription)),
+		path:        []string{"v1", "alert-receivers", string(params.Receiver), "subscriptions", string(params.Subscription)},
 		statusCodes: []int{204},
 	})
 }
@@ -592,7 +592,7 @@ func (s *SystemAlertsService) ReceiverView(ctx context.Context, params AlertRece
 	var out types.AlertReceiver
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/alert-receivers/" + url.PathEscape(string(params.Receiver)),
+		path:        []string{"v1", "alert-receivers", string(params.Receiver)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -619,7 +619,7 @@ func (s *SystemAlertsService) View(ctx context.Context, params AlertViewParams) 
 	var out types.Alert
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/alerts/" + url.PathEscape(params.AlertID.String()),
+		path:        []string{"v1", "alerts", params.AlertID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -652,7 +652,7 @@ func (s *SystemAlertsService) WebhookReceiverCreate(ctx context.Context, params 
 	var out types.WebhookReceiver
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/webhook-receivers",
+		path:        []string{"v1", "webhook-receivers"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -694,7 +694,7 @@ func (s *SystemAlertsService) WebhookReceiverUpdate(ctx context.Context, params 
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/webhook-receivers/" + url.PathEscape(string(params.Receiver)),
+		path:        []string{"v1", "webhook-receivers", string(params.Receiver)},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -729,7 +729,7 @@ func (s *SystemAlertsService) WebhookSecretsAdd(ctx context.Context, params Webh
 	var out types.WebhookSecret
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/webhook-secrets",
+		path:        []string{"v1", "webhook-secrets"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -758,7 +758,7 @@ func (s *SystemAlertsService) WebhookSecretsDelete(ctx context.Context, params W
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/webhook-secrets/" + url.PathEscape(params.SecretID.String()),
+		path:        []string{"v1", "webhook-secrets", params.SecretID.String()},
 		statusCodes: []int{204},
 	})
 }
@@ -788,7 +788,7 @@ func (s *SystemAlertsService) WebhookSecretsList(ctx context.Context, params Web
 	var out types.WebhookSecrets
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/webhook-secrets",
+		path:        []string{"v1", "webhook-secrets"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

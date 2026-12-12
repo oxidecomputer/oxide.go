@@ -75,7 +75,7 @@ func (s *SystemNetworkingService) AddressLotBlockList(ctx context.Context, param
 	var out Page[types.AddressLotBlock]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/address-lot/" + url.PathEscape(string(params.AddressLot)) + "/blocks",
+		path:        []string{"v1", "system", "networking", "address-lot", string(params.AddressLot), "blocks"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -120,7 +120,7 @@ func (s *SystemNetworkingService) AddressLotCreate(ctx context.Context, params N
 	var out types.AddressLotCreateResponse
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/networking/address-lot",
+		path:        []string{"v1", "system", "networking", "address-lot"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -151,7 +151,7 @@ func (s *SystemNetworkingService) AddressLotDelete(ctx context.Context, params N
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/networking/address-lot/" + url.PathEscape(string(params.AddressLot)),
+		path:        []string{"v1", "system", "networking", "address-lot", string(params.AddressLot)},
 		statusCodes: []int{204},
 	})
 }
@@ -203,7 +203,7 @@ func (s *SystemNetworkingService) AddressLotList(ctx context.Context, params Net
 	var out Page[types.AddressLot]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/address-lot",
+		path:        []string{"v1", "system", "networking", "address-lot"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -246,7 +246,7 @@ func (s *SystemNetworkingService) AddressLotView(ctx context.Context, params Net
 	var out types.AddressLotViewResponse
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/address-lot/" + url.PathEscape(string(params.AddressLot)),
+		path:        []string{"v1", "system", "networking", "address-lot", string(params.AddressLot)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -279,7 +279,7 @@ func (s *SystemNetworkingService) AllowListUpdate(ctx context.Context, params Ne
 	var out types.AllowList
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/networking/allow-list",
+		path:        []string{"v1", "system", "networking", "allow-list"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -293,7 +293,7 @@ func (s *SystemNetworkingService) AllowListView(ctx context.Context) (*types.All
 	var out types.AllowList
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/allow-list",
+		path:        []string{"v1", "system", "networking", "allow-list"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -325,7 +325,7 @@ func (s *SystemNetworkingService) BFDDisable(ctx context.Context, params Network
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/networking/bfd-disable",
+		path:        []string{"v1", "system", "networking", "bfd-disable"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -355,7 +355,7 @@ func (s *SystemNetworkingService) BFDEnable(ctx context.Context, params Networki
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/networking/bfd-enable",
+		path:        []string{"v1", "system", "networking", "bfd-enable"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -366,7 +366,7 @@ func (s *SystemNetworkingService) BFDStatus(ctx context.Context) ([]types.BFDSta
 	var out []types.BFDStatus
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/bfd-status",
+		path:        []string{"v1", "system", "networking", "bfd-status"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -396,7 +396,7 @@ func (s *SystemNetworkingService) BGPAnnounceSetDelete(ctx context.Context, para
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/networking/bgp-announce-set/" + url.PathEscape(string(params.AnnounceSet)),
+		path:        []string{"v1", "system", "networking", "bgp-announce-set", string(params.AnnounceSet)},
 		statusCodes: []int{204},
 	})
 }
@@ -446,7 +446,7 @@ func (s *SystemNetworkingService) BGPAnnounceSetList(ctx context.Context, params
 	var out []types.BGPAnnounceSet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/bgp-announce-set",
+		path:        []string{"v1", "system", "networking", "bgp-announce-set"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -483,7 +483,7 @@ func (s *SystemNetworkingService) BGPAnnounceSetUpdate(ctx context.Context, para
 	var out types.BGPAnnounceSet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/networking/bgp-announce-set",
+		path:        []string{"v1", "system", "networking", "bgp-announce-set"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -515,7 +515,7 @@ func (s *SystemNetworkingService) BGPAnnouncementList(ctx context.Context, param
 	var out []types.BGPAnnouncement
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/bgp-announce-set/" + url.PathEscape(string(params.AnnounceSet)) + "/announcement",
+		path:        []string{"v1", "system", "networking", "bgp-announce-set", string(params.AnnounceSet), "announcement"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -548,7 +548,7 @@ func (s *SystemNetworkingService) BGPConfigCreate(ctx context.Context, params Ne
 	var out types.BGPConfig
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/networking/bgp",
+		path:        []string{"v1", "system", "networking", "bgp"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -581,7 +581,7 @@ func (s *SystemNetworkingService) BGPConfigDelete(ctx context.Context, params Ne
 	query.Set("name_or_id", string(params.NameOrID))
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/networking/bgp",
+		path:        []string{"v1", "system", "networking", "bgp"},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -634,7 +634,7 @@ func (s *SystemNetworkingService) BGPConfigList(ctx context.Context, params Netw
 	var out Page[types.BGPConfig]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/bgp",
+		path:        []string{"v1", "system", "networking", "bgp"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -689,7 +689,7 @@ func (s *SystemNetworkingService) BGPConfigUpdate(ctx context.Context, params Ne
 	var out types.BGPConfig
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/networking/bgp",
+		path:        []string{"v1", "system", "networking", "bgp"},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -704,7 +704,7 @@ func (s *SystemNetworkingService) BGPExported(ctx context.Context) ([]types.BGPE
 	var out []types.BGPExported
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/bgp-exported",
+		path:        []string{"v1", "system", "networking", "bgp-exported"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -734,7 +734,7 @@ func (s *SystemNetworkingService) BGPImported(ctx context.Context, params Networ
 	var out []types.BGPImported
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/bgp-imported",
+		path:        []string{"v1", "system", "networking", "bgp-imported"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -765,7 +765,7 @@ func (s *SystemNetworkingService) BGPMessageHistory(ctx context.Context, params 
 	var out types.AggregateBGPMessageHistory
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/bgp-message-history",
+		path:        []string{"v1", "system", "networking", "bgp-message-history"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -779,7 +779,7 @@ func (s *SystemNetworkingService) BGPStatus(ctx context.Context) ([]types.BGPPee
 	var out []types.BGPPeerStatus
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/bgp-status",
+		path:        []string{"v1", "system", "networking", "bgp-status"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -808,7 +808,7 @@ func (s *SystemNetworkingService) InboundICMPUpdate(ctx context.Context, params 
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/networking/inbound-icmp",
+		path:        []string{"v1", "system", "networking", "inbound-icmp"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -820,7 +820,7 @@ func (s *SystemNetworkingService) InboundICMPView(ctx context.Context) (*types.S
 	var out types.ServiceICMPConfig
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/inbound-icmp",
+		path:        []string{"v1", "system", "networking", "inbound-icmp"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -853,7 +853,7 @@ func (s *SystemNetworkingService) LoopbackAddressCreate(ctx context.Context, par
 	var out types.LoopbackAddress
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/networking/loopback-address",
+		path:        []string{"v1", "system", "networking", "loopback-address"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -896,7 +896,7 @@ func (s *SystemNetworkingService) LoopbackAddressDelete(ctx context.Context, par
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/networking/loopback-address/" + url.PathEscape(params.RackID.String()) + "/" + url.PathEscape(string(params.SwitchSlot)) + "/" + url.PathEscape(params.Address.String()) + "/" + url.PathEscape(strconv.FormatUint(uint64(params.SubnetMask), 10)),
+		path:        []string{"v1", "system", "networking", "loopback-address", params.RackID.String(), string(params.SwitchSlot), params.Address.String(), strconv.FormatUint(uint64(params.SubnetMask), 10)},
 		statusCodes: []int{204},
 	})
 }
@@ -949,7 +949,7 @@ func (s *SystemNetworkingService) LoopbackAddressList(ctx context.Context, param
 	var out Page[types.LoopbackAddress]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/loopback-address",
+		path:        []string{"v1", "system", "networking", "loopback-address"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -991,7 +991,7 @@ func (s *SystemNetworkingService) SettingsUpdate(ctx context.Context, params Sys
 	var out types.SystemNetworkingSettings
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/networking/settings",
+		path:        []string{"v1", "system", "networking", "settings"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -1005,7 +1005,7 @@ func (s *SystemNetworkingService) SettingsView(ctx context.Context) (*types.Syst
 	var out types.SystemNetworkingSettings
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/settings",
+		path:        []string{"v1", "system", "networking", "settings"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -1053,7 +1053,7 @@ func (s *SystemNetworkingService) SwitchPortLLDPConfigUpdate(ctx context.Context
 	query.Set("switch_slot", string(params.SwitchSlot))
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/lldp/config",
+		path:        []string{"v1", "system", "hardware", "switch-port", string(params.Port), "lldp", "config"},
 		statusCodes: []int{204},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1094,7 +1094,7 @@ func (s *SystemNetworkingService) SwitchPortLLDPConfigView(ctx context.Context, 
 	var out types.LLDPLinkConfig
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/lldp/config",
+		path:        []string{"v1", "system", "hardware", "switch-port", string(params.Port), "lldp", "config"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1164,7 +1164,7 @@ func (s *SystemNetworkingService) SwitchPortLLDPNeighbors(ctx context.Context, p
 	var out Page[types.LLDPNeighbor]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/rack-switch-port/" + url.PathEscape(params.RackID.String()) + "/" + url.PathEscape(string(params.SwitchSlot)) + "/" + url.PathEscape(string(params.Port)) + "/lldp/neighbors",
+		path:        []string{"v1", "system", "hardware", "rack-switch-port", params.RackID.String(), string(params.SwitchSlot), string(params.Port), "lldp", "neighbors"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1209,7 +1209,7 @@ func (s *SystemNetworkingService) SwitchPortSettingsCreate(ctx context.Context, 
 	var out types.SwitchPortSettings
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/networking/switch-port-settings",
+		path:        []string{"v1", "system", "networking", "switch-port-settings"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -1247,7 +1247,7 @@ func (s *SystemNetworkingService) SwitchPortSettingsDelete(ctx context.Context, 
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/networking/switch-port-settings",
+		path:        []string{"v1", "system", "networking", "switch-port-settings"},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -1312,7 +1312,7 @@ func (s *SystemNetworkingService) SwitchPortSettingsList(ctx context.Context, pa
 	var out Page[types.SwitchPortSettingsIdentity]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/switch-port-settings",
+		path:        []string{"v1", "system", "networking", "switch-port-settings"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1356,7 +1356,7 @@ func (s *SystemNetworkingService) SwitchPortSettingsView(ctx context.Context, pa
 	var out types.SwitchPortSettings
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/networking/switch-port-settings/" + url.PathEscape(string(params.Port)),
+		path:        []string{"v1", "system", "networking", "switch-port-settings", string(params.Port)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

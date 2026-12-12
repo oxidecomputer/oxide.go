@@ -50,7 +50,7 @@ func (s *SystemIPPoolsService) Assign(ctx context.Context, params SystemIPPoolAs
 	var out types.IPPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/assignment",
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "assignment"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -84,7 +84,7 @@ func (s *SystemIPPoolsService) Create(ctx context.Context, params SystemIPPoolCr
 	var out types.IPPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/ip-pools",
+		path:        []string{"v1", "system", "ip-pools"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -115,7 +115,7 @@ func (s *SystemIPPoolsService) Delete(ctx context.Context, params SystemIPPoolDe
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool)},
 		statusCodes: []int{204},
 	})
 }
@@ -196,7 +196,7 @@ func (s *SystemIPPoolsService) List(ctx context.Context, params SystemIPPoolList
 	var out Page[types.IPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/ip-pools",
+		path:        []string{"v1", "system", "ip-pools"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -252,7 +252,7 @@ func (s *SystemIPPoolsService) RangeAdd(ctx context.Context, params SystemIPPool
 	var out types.IPPoolRange
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/ranges/add",
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "ranges", "add"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -305,7 +305,7 @@ func (s *SystemIPPoolsService) RangeList(ctx context.Context, params SystemIPPoo
 	var out Page[types.IPPoolRange]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/ranges",
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "ranges"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -354,7 +354,7 @@ func (s *SystemIPPoolsService) RangeRemove(ctx context.Context, params SystemIPP
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/ranges/remove",
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "ranges", "remove"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -394,7 +394,7 @@ func (s *SystemIPPoolsService) SiloLink(ctx context.Context, params SystemIPPool
 	var out types.IPPoolSiloLink
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/silos",
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "silos"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -455,7 +455,7 @@ func (s *SystemIPPoolsService) SiloList(ctx context.Context, params SystemIPPool
 	var out Page[types.IPPoolSiloLink]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/silos",
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "silos"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -504,7 +504,7 @@ func (s *SystemIPPoolsService) SiloUnlink(ctx context.Context, params SystemIPPo
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/silos/" + url.PathEscape(string(params.Silo)),
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "silos", string(params.Silo)},
 		statusCodes: []int{204},
 	})
 }
@@ -546,7 +546,7 @@ func (s *SystemIPPoolsService) SiloUpdate(ctx context.Context, params SystemIPPo
 	var out types.IPPoolSiloLink
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/silos/" + url.PathEscape(string(params.Silo)),
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "silos", string(params.Silo)},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -585,7 +585,7 @@ func (s *SystemIPPoolsService) Update(ctx context.Context, params SystemIPPoolUp
 	var out types.IPPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool)},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -617,7 +617,7 @@ func (s *SystemIPPoolsService) UtilizationView(ctx context.Context, params Syste
 	var out types.IPPoolUtilization
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)) + "/utilization",
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool), "utilization"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -647,7 +647,7 @@ func (s *SystemIPPoolsService) View(ctx context.Context, params SystemIPPoolView
 	var out types.IPPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/ip-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "system", "ip-pools", string(params.Pool)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

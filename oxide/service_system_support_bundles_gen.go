@@ -43,7 +43,7 @@ func (s *SystemSupportBundlesService) Create(ctx context.Context, params Support
 	var out types.SupportBundleInfo
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/support-bundles",
+		path:        []string{"v1", "system", "support-bundles"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -74,7 +74,7 @@ func (s *SystemSupportBundlesService) Delete(ctx context.Context, params Support
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()),
+		path:        []string{"v1", "system", "support-bundles", params.BundleID.String()},
 		statusCodes: []int{204},
 	})
 }
@@ -110,7 +110,7 @@ func (s *SystemSupportBundlesService) Download(ctx context.Context, params Suppo
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/download",
+		path:    []string{"v1", "system", "support-bundles", params.BundleID.String(), "download"},
 		headers: headers,
 	})
 }
@@ -151,7 +151,7 @@ func (s *SystemSupportBundlesService) DownloadFile(ctx context.Context, params S
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/download/" + url.PathEscape(params.File),
+		path:    []string{"v1", "system", "support-bundles", params.BundleID.String(), "download", params.File},
 		headers: headers,
 	})
 }
@@ -187,7 +187,7 @@ func (s *SystemSupportBundlesService) Head(ctx context.Context, params SupportBu
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodHead,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/download",
+		path:    []string{"v1", "system", "support-bundles", params.BundleID.String(), "download"},
 		headers: headers,
 	})
 }
@@ -228,7 +228,7 @@ func (s *SystemSupportBundlesService) HeadFile(ctx context.Context, params Suppo
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodHead,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/download/" + url.PathEscape(params.File),
+		path:    []string{"v1", "system", "support-bundles", params.BundleID.String(), "download", params.File},
 		headers: headers,
 	})
 }
@@ -264,7 +264,7 @@ func (s *SystemSupportBundlesService) Index(ctx context.Context, params SupportB
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:  http.MethodGet,
-		path:    "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()) + "/index",
+		path:    []string{"v1", "system", "support-bundles", params.BundleID.String(), "index"},
 		headers: headers,
 	})
 }
@@ -316,7 +316,7 @@ func (s *SystemSupportBundlesService) List(ctx context.Context, params SupportBu
 	var out Page[types.SupportBundleInfo]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/support-bundles",
+		path:        []string{"v1", "system", "support-bundles"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -360,7 +360,7 @@ func (s *SystemSupportBundlesService) Update(ctx context.Context, params Support
 	var out types.SupportBundleInfo
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()),
+		path:        []string{"v1", "system", "support-bundles", params.BundleID.String()},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -389,7 +389,7 @@ func (s *SystemSupportBundlesService) View(ctx context.Context, params SupportBu
 	var out types.SupportBundleInfo
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/support-bundles/" + url.PathEscape(params.BundleID.String()),
+		path:        []string{"v1", "system", "support-bundles", params.BundleID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

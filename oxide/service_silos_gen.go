@@ -45,7 +45,7 @@ func (s *SilosService) AuthSettingsUpdate(ctx context.Context, params AuthSettin
 	var out types.SiloAuthSettings
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/auth-settings",
+		path:        []string{"v1", "auth-settings"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -59,7 +59,7 @@ func (s *SilosService) AuthSettingsView(ctx context.Context) (*types.SiloAuthSet
 	var out types.SiloAuthSettings
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/auth-settings",
+		path:        []string{"v1", "auth-settings"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -95,7 +95,7 @@ func (s *SilosService) CertificateCreate(ctx context.Context, params Certificate
 	var out types.Certificate
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/certificates",
+		path:        []string{"v1", "certificates"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -129,7 +129,7 @@ func (s *SilosService) CertificateDelete(ctx context.Context, params Certificate
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/certificates/" + url.PathEscape(string(params.Certificate)),
+		path:        []string{"v1", "certificates", string(params.Certificate)},
 		statusCodes: []int{204},
 	})
 }
@@ -181,7 +181,7 @@ func (s *SilosService) CertificateList(ctx context.Context, params CertificateLi
 	var out Page[types.Certificate]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/certificates",
+		path:        []string{"v1", "certificates"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -224,7 +224,7 @@ func (s *SilosService) CertificateView(ctx context.Context, params CertificateVi
 	var out types.Certificate
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/certificates/" + url.PathEscape(string(params.Certificate)),
+		path:        []string{"v1", "certificates", string(params.Certificate)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -278,7 +278,7 @@ func (s *SilosService) GroupList(ctx context.Context, params GroupListParams) (*
 	var out Page[types.Group]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/groups",
+		path:        []string{"v1", "groups"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -316,7 +316,7 @@ func (s *SilosService) GroupView(ctx context.Context, params GroupViewParams) (*
 	var out types.Group
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/groups/" + url.PathEscape(params.GroupID.String()),
+		path:        []string{"v1", "groups", params.GroupID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -348,7 +348,7 @@ func (s *SilosService) PolicyUpdate(ctx context.Context, params PolicyUpdatePara
 	var out types.SiloRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/policy",
+		path:        []string{"v1", "policy"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -362,7 +362,7 @@ func (s *SilosService) PolicyView(ctx context.Context) (*types.SiloRolePolicy, e
 	var out types.SiloRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/policy",
+		path:        []string{"v1", "policy"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -420,7 +420,7 @@ func (s *SilosService) UserList(ctx context.Context, params UserListParams) (*Pa
 	var out Page[types.User]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/users",
+		path:        []string{"v1", "users"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -460,7 +460,7 @@ func (s *SilosService) UserLogout(ctx context.Context, params UserLogoutParams) 
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/users/" + url.PathEscape(params.UserID.String()) + "/logout",
+		path:        []string{"v1", "users", params.UserID.String(), "logout"},
 		statusCodes: []int{204},
 	})
 }
@@ -514,7 +514,7 @@ func (s *SilosService) UserSessionList(ctx context.Context, params UserSessionLi
 	var out Page[types.ConsoleSession]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/users/" + url.PathEscape(params.UserID.String()) + "/sessions",
+		path:        []string{"v1", "users", params.UserID.String(), "sessions"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -582,7 +582,7 @@ func (s *SilosService) UserTokenList(ctx context.Context, params UserTokenListPa
 	var out Page[types.DeviceAccessToken]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/users/" + url.PathEscape(params.UserID.String()) + "/access-tokens",
+		path:        []string{"v1", "users", params.UserID.String(), "access-tokens"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -621,7 +621,7 @@ func (s *SilosService) UserView(ctx context.Context, params UserViewParams) (*ty
 	var out types.User
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/users/" + url.PathEscape(params.UserID.String()),
+		path:        []string{"v1", "users", params.UserID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -634,7 +634,7 @@ func (s *SilosService) UtilizationView(ctx context.Context) (*types.Utilization,
 	var out types.Utilization
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/utilization",
+		path:        []string{"v1", "utilization"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

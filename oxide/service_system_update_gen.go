@@ -70,7 +70,7 @@ func (s *SystemUpdateService) RecoveryFinish(ctx context.Context, params SystemU
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/update/recovery-finish",
+		path:        []string{"v1", "system", "update", "recovery-finish"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -126,7 +126,7 @@ func (s *SystemUpdateService) RepositoryList(ctx context.Context, params SystemU
 	var out Page[types.TUFRepo]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/update/repositories",
+		path:        []string{"v1", "system", "update", "repositories"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -177,7 +177,7 @@ func (s *SystemUpdateService) RepositoryUpload(ctx context.Context, params Syste
 	var out types.TUFRepoUpload
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/update/repositories",
+		path:        []string{"v1", "system", "update", "repositories"},
 		statusCodes: []int{200},
 		query:       query,
 		rawBody:     params.Body,
@@ -215,7 +215,7 @@ func (s *SystemUpdateService) RepositoryView(ctx context.Context, params SystemU
 	var out types.TUFRepo
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/update/repositories/" + url.PathEscape(params.SystemVersion),
+		path:        []string{"v1", "system", "update", "repositories", params.SystemVersion},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -231,7 +231,7 @@ func (s *SystemUpdateService) Status(ctx context.Context) (*types.UpdateStatus, 
 	var out types.UpdateStatus
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/update/status",
+		path:        []string{"v1", "system", "update", "status"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -268,7 +268,7 @@ func (s *SystemUpdateService) TargetReleaseUpdate(ctx context.Context, params Ta
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/update/target-release",
+		path:        []string{"v1", "system", "update", "target-release"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -296,7 +296,7 @@ func (s *SystemUpdateService) TrustRootCreate(ctx context.Context, params System
 	var out types.UpdatesTrustRoot
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/update/trust-roots",
+		path:        []string{"v1", "system", "update", "trust-roots"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -328,7 +328,7 @@ func (s *SystemUpdateService) TrustRootDelete(ctx context.Context, params System
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/update/trust-roots/" + url.PathEscape(params.TrustRootID.String()),
+		path:        []string{"v1", "system", "update", "trust-roots", params.TrustRootID.String()},
 		statusCodes: []int{204},
 	})
 }
@@ -385,7 +385,7 @@ func (s *SystemUpdateService) TrustRootList(ctx context.Context, params SystemUp
 	var out Page[types.UpdatesTrustRoot]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/update/trust-roots",
+		path:        []string{"v1", "system", "update", "trust-roots"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -425,7 +425,7 @@ func (s *SystemUpdateService) TrustRootView(ctx context.Context, params SystemUp
 	var out types.UpdatesTrustRoot
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/update/trust-roots/" + url.PathEscape(params.TrustRootID.String()),
+		path:        []string{"v1", "system", "update", "trust-roots", params.TrustRootID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

@@ -41,7 +41,7 @@ func (s *SystemHardwareService) PhysicalDiskDisableAdoption(ctx context.Context,
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/hardware/disk-adoption-request/" + url.PathEscape(params.PhysicalDiskAdoptionReqID.String()),
+		path:        []string{"v1", "system", "hardware", "disk-adoption-request", params.PhysicalDiskAdoptionReqID.String()},
 		statusCodes: []int{204},
 	})
 }
@@ -69,7 +69,7 @@ func (s *SystemHardwareService) PhysicalDiskEnableAdoption(ctx context.Context, 
 	var out types.PhysicalDiskAdoptionRequest
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/hardware/disk-adoption-request",
+		path:        []string{"v1", "system", "hardware", "disk-adoption-request"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -125,7 +125,7 @@ func (s *SystemHardwareService) PhysicalDiskList(ctx context.Context, params Phy
 	var out Page[types.PhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/disks",
+		path:        []string{"v1", "system", "hardware", "disks"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -193,7 +193,7 @@ func (s *SystemHardwareService) PhysicalDiskListAdoptionRequests(ctx context.Con
 	var out Page[types.PhysicalDiskAdoptionRequest]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/disk-adoption-requests",
+		path:        []string{"v1", "system", "hardware", "disk-adoption-requests"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -252,7 +252,7 @@ func (s *SystemHardwareService) PhysicalDiskListUnadopted(ctx context.Context, p
 	var out Page[types.UnadoptedPhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/disks-unadopted",
+		path:        []string{"v1", "system", "hardware", "disks-unadopted"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -292,7 +292,7 @@ func (s *SystemHardwareService) PhysicalDiskView(ctx context.Context, params Phy
 	var out types.PhysicalDisk
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/disks/" + url.PathEscape(params.DiskID.String()),
+		path:        []string{"v1", "system", "hardware", "disks", params.DiskID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -321,7 +321,7 @@ func (s *SystemHardwareService) RackAdopt(ctx context.Context, params RackAdoptP
 	var out types.Rack
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/hardware/racks",
+		path:        []string{"v1", "system", "hardware", "racks"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -376,7 +376,7 @@ func (s *SystemHardwareService) RackList(ctx context.Context, params RackListPar
 	var out Page[types.Rack]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/racks",
+		path:        []string{"v1", "system", "hardware", "racks"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -446,7 +446,7 @@ func (s *SystemHardwareService) RackListUnadopted(ctx context.Context, params Ra
 	var out Page[types.UnadoptedRack]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/racks-unadopted",
+		path:        []string{"v1", "system", "hardware", "racks-unadopted"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -485,7 +485,7 @@ func (s *SystemHardwareService) RackView(ctx context.Context, params RackViewPar
 	var out types.Rack
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/racks/" + url.PathEscape(params.RackID.String()),
+		path:        []string{"v1", "system", "hardware", "racks", params.RackID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -542,7 +542,7 @@ func (s *SystemHardwareService) SledExpunge(ctx context.Context, params SledExpu
 	var out types.SledExpungeResponse
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()) + "/expunge",
+		path:        []string{"v1", "system", "hardware", "sleds", params.SledID.String(), "expunge"},
 		statusCodes: []int{202},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -601,7 +601,7 @@ func (s *SystemHardwareService) SledExpungeRequestList(ctx context.Context, para
 	var out Page[types.SledExpungeRequest]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/sled-expunge-requests",
+		path:        []string{"v1", "system", "hardware", "sled-expunge-requests"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -641,7 +641,7 @@ func (s *SystemHardwareService) SledExpungeRequestView(ctx context.Context, para
 	var out types.SledExpungeRequest
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/sled-expunge-requests/" + url.PathEscape(params.SledExpungeRequestID.String()),
+		path:        []string{"v1", "system", "hardware", "sled-expunge-requests", params.SledExpungeRequestID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -698,7 +698,7 @@ func (s *SystemHardwareService) SledInstanceList(ctx context.Context, params Sle
 	var out Page[types.SledInstance]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()) + "/instances",
+		path:        []string{"v1", "system", "hardware", "sleds", params.SledID.String(), "instances"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -764,7 +764,7 @@ func (s *SystemHardwareService) SledList(ctx context.Context, params SledListPar
 	var out Page[types.Sled]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/sleds",
+		path:        []string{"v1", "system", "hardware", "sleds"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -822,7 +822,7 @@ func (s *SystemHardwareService) SledListUninitialized(ctx context.Context, param
 	var out Page[types.UninitializedSled]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/sleds-uninitialized",
+		path:        []string{"v1", "system", "hardware", "sleds-uninitialized"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -892,7 +892,7 @@ func (s *SystemHardwareService) SledPhysicalDiskList(ctx context.Context, params
 	var out Page[types.PhysicalDisk]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()) + "/disks",
+		path:        []string{"v1", "system", "hardware", "sleds", params.SledID.String(), "disks"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -939,7 +939,7 @@ func (s *SystemHardwareService) SledSetProvisionPolicy(ctx context.Context, para
 	var out types.SledProvisionPolicyResponse
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()) + "/provision-policy",
+		path:        []string{"v1", "system", "hardware", "sleds", params.SledID.String(), "provision-policy"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -967,7 +967,7 @@ func (s *SystemHardwareService) SledView(ctx context.Context, params SledViewPar
 	var out types.Sled
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/sleds/" + url.PathEscape(params.SledID.String()),
+		path:        []string{"v1", "system", "hardware", "sleds", params.SledID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -1021,7 +1021,7 @@ func (s *SystemHardwareService) SwitchList(ctx context.Context, params SwitchLis
 	var out Page[types.Switch]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/switches",
+		path:        []string{"v1", "system", "hardware", "switches"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1081,7 +1081,7 @@ func (s *SystemHardwareService) SwitchPortApplySettings(ctx context.Context, par
 	query.Set("switch_slot", string(params.SwitchSlot))
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/settings",
+		path:        []string{"v1", "system", "hardware", "switch-port", string(params.Port), "settings"},
 		statusCodes: []int{204},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1121,7 +1121,7 @@ func (s *SystemHardwareService) SwitchPortClearSettings(ctx context.Context, par
 	query.Set("switch_slot", string(params.SwitchSlot))
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/settings",
+		path:        []string{"v1", "system", "hardware", "switch-port", string(params.Port), "settings"},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -1179,7 +1179,7 @@ func (s *SystemHardwareService) SwitchPortList(ctx context.Context, params Netwo
 	var out Page[types.SwitchPort]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/switch-port",
+		path:        []string{"v1", "system", "hardware", "switch-port"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1233,7 +1233,7 @@ func (s *SystemHardwareService) SwitchPortStatus(ctx context.Context, params Net
 	var out types.SwitchLinkState
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/switch-port/" + url.PathEscape(string(params.Port)) + "/status",
+		path:        []string{"v1", "system", "hardware", "switch-port", string(params.Port), "status"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1261,7 +1261,7 @@ func (s *SystemHardwareService) SwitchView(ctx context.Context, params SwitchVie
 	var out types.Switch
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/switches/" + url.PathEscape(params.SwitchID.String()),
+		path:        []string{"v1", "system", "hardware", "switches", params.SwitchID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

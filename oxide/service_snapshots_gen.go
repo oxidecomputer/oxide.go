@@ -52,7 +52,7 @@ func (s *SnapshotsService) Create(ctx context.Context, params SnapshotCreatePara
 	var out types.Snapshot
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/snapshots",
+		path:        []string{"v1", "snapshots"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -94,7 +94,7 @@ func (s *SnapshotsService) Delete(ctx context.Context, params SnapshotDeletePara
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/snapshots/" + url.PathEscape(string(params.Snapshot)),
+		path:        []string{"v1", "snapshots", string(params.Snapshot)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -156,7 +156,7 @@ func (s *SnapshotsService) List(ctx context.Context, params SnapshotListParams) 
 	var out Page[types.Snapshot]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/snapshots",
+		path:        []string{"v1", "snapshots"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -208,7 +208,7 @@ func (s *SnapshotsService) View(ctx context.Context, params SnapshotViewParams) 
 	var out types.Snapshot
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/snapshots/" + url.PathEscape(string(params.Snapshot)),
+		path:        []string{"v1", "snapshots", string(params.Snapshot)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

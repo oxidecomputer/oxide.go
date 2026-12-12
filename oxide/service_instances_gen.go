@@ -81,7 +81,7 @@ func (s *InstancesService) AntiAffinityGroupList(ctx context.Context, params Ins
 	var out Page[types.AntiAffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/anti-affinity-groups",
+		path:        []string{"v1", "instances", string(params.Instance), "anti-affinity-groups"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -132,7 +132,7 @@ func (s *InstancesService) Create(ctx context.Context, params InstanceCreatePara
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/instances",
+		path:        []string{"v1", "instances"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -174,7 +174,7 @@ func (s *InstancesService) Delete(ctx context.Context, params InstanceDeletePara
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "instances", string(params.Instance)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -221,7 +221,7 @@ func (s *InstancesService) DiskAttach(ctx context.Context, params InstanceDiskAt
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/disks/attach",
+		path:        []string{"v1", "instances", string(params.Instance), "disks", "attach"},
 		statusCodes: []int{202},
 		query:       query,
 		jsonBody:    params.Body,
@@ -272,7 +272,7 @@ func (s *InstancesService) DiskDetach(ctx context.Context, params InstanceDiskDe
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/disks/detach",
+		path:        []string{"v1", "instances", string(params.Instance), "disks", "detach"},
 		statusCodes: []int{202},
 		query:       query,
 		jsonBody:    params.Body,
@@ -343,7 +343,7 @@ func (s *InstancesService) DiskList(ctx context.Context, params InstanceDiskList
 	var out Page[types.Disk]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/disks",
+		path:        []string{"v1", "instances", string(params.Instance), "disks"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -403,7 +403,7 @@ func (s *InstancesService) EphemeralIPAttach(ctx context.Context, params Instanc
 	var out types.ExternalIP
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/external-ips/ephemeral",
+		path:        []string{"v1", "instances", string(params.Instance), "external-ips", "ephemeral"},
 		statusCodes: []int{202},
 		query:       query,
 		jsonBody:    params.Body,
@@ -462,7 +462,7 @@ func (s *InstancesService) EphemeralIPDetach(ctx context.Context, params Instanc
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/external-ips/ephemeral",
+		path:        []string{"v1", "instances", string(params.Instance), "external-ips", "ephemeral"},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -502,7 +502,7 @@ func (s *InstancesService) ExternalIPList(ctx context.Context, params InstanceEx
 	var out Page[types.ExternalIP]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/external-ips",
+		path:        []string{"v1", "instances", string(params.Instance), "external-ips"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -545,7 +545,7 @@ func (s *InstancesService) ExternalSubnetList(ctx context.Context, params Instan
 	var out Page[types.ExternalSubnet]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/external-subnets",
+		path:        []string{"v1", "instances", string(params.Instance), "external-subnets"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -610,7 +610,7 @@ func (s *InstancesService) List(ctx context.Context, params InstanceListParams) 
 	var out Page[types.Instance]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances",
+		path:        []string{"v1", "instances"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -672,7 +672,7 @@ func (s *InstancesService) NetworkInterfaceCreate(ctx context.Context, params In
 	var out types.InstanceNetworkInterface
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/network-interfaces",
+		path:        []string{"v1", "network-interfaces"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -731,7 +731,7 @@ func (s *InstancesService) NetworkInterfaceDelete(ctx context.Context, params In
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/network-interfaces/" + url.PathEscape(string(params.Interface)),
+		path:        []string{"v1", "network-interfaces", string(params.Interface)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -805,7 +805,7 @@ func (s *InstancesService) NetworkInterfaceList(ctx context.Context, params Inst
 	var out Page[types.InstanceNetworkInterface]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/network-interfaces",
+		path:        []string{"v1", "network-interfaces"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -877,7 +877,7 @@ func (s *InstancesService) NetworkInterfaceUpdate(ctx context.Context, params In
 	var out types.InstanceNetworkInterface
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/network-interfaces/" + url.PathEscape(string(params.Interface)),
+		path:        []string{"v1", "network-interfaces", string(params.Interface)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -932,7 +932,7 @@ func (s *InstancesService) NetworkInterfaceView(ctx context.Context, params Inst
 	var out types.InstanceNetworkInterface
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/network-interfaces/" + url.PathEscape(string(params.Interface)),
+		path:        []string{"v1", "network-interfaces", string(params.Interface)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -980,7 +980,7 @@ func (s *InstancesService) Reboot(ctx context.Context, params InstanceRebootPara
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/reboot",
+		path:        []string{"v1", "instances", string(params.Instance), "reboot"},
 		statusCodes: []int{202},
 		query:       query,
 	}, &out); err != nil {
@@ -1055,7 +1055,7 @@ func (s *InstancesService) SSHPublicKeyList(ctx context.Context, params Instance
 	var out Page[types.SSHKey]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/ssh-public-keys",
+		path:        []string{"v1", "instances", string(params.Instance), "ssh-public-keys"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1131,7 +1131,7 @@ func (s *InstancesService) SerialConsole(ctx context.Context, params InstanceSer
 	var out types.InstanceSerialConsoleData
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/serial-console",
+		path:        []string{"v1", "instances", string(params.Instance), "serial-console"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1179,7 +1179,7 @@ func (s *InstancesService) SerialConsoleStreamRequest(params InstanceSerialConso
 	if params.Project != "" {
 		query.Set("project", string(params.Project))
 	}
-	return s.client.buildWebSocketRequest("/v1/instances/"+url.PathEscape(string(params.Instance))+"/serial-console/stream", query, nil)
+	return s.client.buildWebSocketRequest([]string{"v1", "instances", string(params.Instance), "serial-console", "stream"}, query, nil)
 }
 
 // SerialConsoleStream streams instance serial console.
@@ -1228,7 +1228,7 @@ func (s *InstancesService) Start(ctx context.Context, params InstanceStartParams
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/start",
+		path:        []string{"v1", "instances", string(params.Instance), "start"},
 		statusCodes: []int{202},
 		query:       query,
 	}, &out); err != nil {
@@ -1276,7 +1276,7 @@ func (s *InstancesService) Stop(ctx context.Context, params InstanceStopParams) 
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/stop",
+		path:        []string{"v1", "instances", string(params.Instance), "stop"},
 		statusCodes: []int{202},
 		query:       query,
 	}, &out); err != nil {
@@ -1325,7 +1325,7 @@ func (s *InstancesService) Update(ctx context.Context, params InstanceUpdatePara
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "instances", string(params.Instance)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1368,7 +1368,7 @@ func (s *InstancesService) View(ctx context.Context, params InstanceViewParams) 
 	var out types.Instance
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "instances", string(params.Instance)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

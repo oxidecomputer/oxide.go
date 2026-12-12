@@ -1,6 +1,7 @@
 package ir
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -73,7 +74,7 @@ func TestUntypedAndStreaming(t *testing.T) {
 }
 
 func TestPathParts(t *testing.T) {
-	spec, err := buildFixture(t, `"paths":{"/{z}/{a}/{z}":{"get":{"operationId":"view","parameters":[
+	spec, err := buildFixture(t, `"paths":{"/a%2Fb/{z}/{a}/{z}.json":{"get":{"operationId":"view","parameters":[
 		{"in":"path","name":"a","schema":{"type":"string"}},
 		{"in":"path","name":"z","schema":{"type":"string"}}
 	],"responses":{"204":{}}}}}`)
@@ -81,8 +82,17 @@ func TestPathParts(t *testing.T) {
 		t.Fatal(err)
 	}
 	op := spec.Operations[0]
-	if len(op.Params) != 2 || len(op.PathParts) != 6 || op.PathParts[1].Param != op.Params[1] || op.PathParts[5].Param != op.Params[1] {
-		t.Fatal("repeated placeholders must reference the same argument")
+	if len(op.Params) != 2 {
+		t.Fatalf("expected two distinct parameters, got %d", len(op.Params))
+	}
+	want := [][]PathPart{
+		{{Literal: "a/b"}},
+		{{Param: op.Params[1]}},
+		{{Param: op.Params[0]}},
+		{{Param: op.Params[1]}, {Literal: ".json"}},
+	}
+	if !slices.EqualFunc(op.PathSegments, want, slices.Equal[[]PathPart]) {
+		t.Fatalf("unexpected path segments: %+v", op.PathSegments)
 	}
 }
 

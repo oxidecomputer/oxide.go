@@ -108,7 +108,7 @@ func (s *SystemProblemsService) AlertList(ctx context.Context, params ProblemAle
 	var out Page[types.Alert]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/alerts",
+		path:        []string{"v1", "system", "problems", params.ProblemID.String(), "alerts"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -191,7 +191,7 @@ func (s *SystemProblemsService) CausesList(ctx context.Context, params ProblemCa
 	var out Page[types.RelatedProblem]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/causes",
+		path:        []string{"v1", "system", "problems", params.ProblemID.String(), "causes"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -275,7 +275,7 @@ func (s *SystemProblemsService) ConsequencesList(ctx context.Context, params Pro
 	var out Page[types.RelatedProblem]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/consequences",
+		path:        []string{"v1", "system", "problems", params.ProblemID.String(), "consequences"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -355,7 +355,7 @@ func (s *SystemProblemsService) ImpactList(ctx context.Context, params ProblemIm
 	var out Page[types.ProblemImpact]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/impacts",
+		path:        []string{"v1", "system", "problems", params.ProblemID.String(), "impacts"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -435,7 +435,7 @@ func (s *SystemProblemsService) List(ctx context.Context, params ProblemListPara
 	var out Page[types.Problem]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/problems",
+		path:        []string{"v1", "system", "problems"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -503,7 +503,7 @@ func (s *SystemProblemsService) SupportBundlesList(ctx context.Context, params P
 	var out Page[types.SupportBundleInfo]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()) + "/support-bundles",
+		path:        []string{"v1", "system", "problems", params.ProblemID.String(), "support-bundles"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -542,7 +542,7 @@ func (s *SystemProblemsService) View(ctx context.Context, params ProblemViewPara
 	var out types.Problem
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/problems/" + url.PathEscape(params.ProblemID.String()),
+		path:        []string{"v1", "system", "problems", params.ProblemID.String()},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

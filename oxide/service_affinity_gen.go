@@ -51,7 +51,7 @@ func (s *AffinityService) AntiAffinityGroupCreate(ctx context.Context, params An
 	var out types.AntiAffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/anti-affinity-groups",
+		path:        []string{"v1", "anti-affinity-groups"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -94,7 +94,7 @@ func (s *AffinityService) AntiAffinityGroupDelete(ctx context.Context, params An
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)),
+		path:        []string{"v1", "anti-affinity-groups", string(params.AntiAffinityGroup)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -157,7 +157,7 @@ func (s *AffinityService) AntiAffinityGroupList(ctx context.Context, params Anti
 	var out Page[types.AntiAffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/anti-affinity-groups",
+		path:        []string{"v1", "anti-affinity-groups"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -216,7 +216,7 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceAdd(ctx context.Context
 	var out types.AntiAffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "anti-affinity-groups", string(params.AntiAffinityGroup), "members", "instance", string(params.Instance)},
 		statusCodes: []int{201},
 		query:       query,
 	}, &out); err != nil {
@@ -264,7 +264,7 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceDelete(ctx context.Cont
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "anti-affinity-groups", string(params.AntiAffinityGroup), "members", "instance", string(params.Instance)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -309,7 +309,7 @@ func (s *AffinityService) AntiAffinityGroupMemberInstanceView(ctx context.Contex
 	var out types.AntiAffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "anti-affinity-groups", string(params.AntiAffinityGroup), "members", "instance", string(params.Instance)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -381,7 +381,7 @@ func (s *AffinityService) AntiAffinityGroupMemberList(ctx context.Context, param
 	var out Page[types.AntiAffinityGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)) + "/members",
+		path:        []string{"v1", "anti-affinity-groups", string(params.AntiAffinityGroup), "members"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -442,7 +442,7 @@ func (s *AffinityService) AntiAffinityGroupUpdate(ctx context.Context, params An
 	var out types.AntiAffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)),
+		path:        []string{"v1", "anti-affinity-groups", string(params.AntiAffinityGroup)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -486,7 +486,7 @@ func (s *AffinityService) AntiAffinityGroupView(ctx context.Context, params Anti
 	var out types.AntiAffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/anti-affinity-groups/" + url.PathEscape(string(params.AntiAffinityGroup)),
+		path:        []string{"v1", "anti-affinity-groups", string(params.AntiAffinityGroup)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

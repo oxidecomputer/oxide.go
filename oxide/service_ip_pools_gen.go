@@ -85,7 +85,7 @@ func (s *IPPoolsService) List(ctx context.Context, params IPPoolListParams) (*Pa
 	var out Page[types.SiloIPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/ip-pools",
+		path:        []string{"v1", "ip-pools"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -126,7 +126,7 @@ func (s *IPPoolsService) View(ctx context.Context, params IPPoolViewParams) (*ty
 	var out types.SiloIPPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/ip-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "ip-pools", string(params.Pool)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

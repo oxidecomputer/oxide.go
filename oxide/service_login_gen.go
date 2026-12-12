@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 
 	"github.com/oxidecomputer/oxide.go/oxide/types"
 )
@@ -27,7 +26,7 @@ func (s *LoginService) Agreement(ctx context.Context) (*types.SiloLoginAgreement
 	var out types.SiloLoginAgreement
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/login-agreement",
+		path:        []string{"v1", "login-agreement"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -63,7 +62,7 @@ func (s *LoginService) Local(ctx context.Context, params LoginLocalParams) error
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/login/" + url.PathEscape(string(params.SiloName)) + "/local",
+		path:        []string{"v1", "login", string(params.SiloName), "local"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -99,7 +98,7 @@ func (s *LoginService) SAML(ctx context.Context, params LoginSAMLParams) (*Redir
 	}
 	return s.client.doRedirect(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/login/" + url.PathEscape(string(params.SiloName)) + "/saml/" + url.PathEscape(string(params.ProviderName)),
+		path:        []string{"login", string(params.SiloName), "saml", string(params.ProviderName)},
 		statusCodes: []int{303},
 		rawBody:     params.Body,
 	})

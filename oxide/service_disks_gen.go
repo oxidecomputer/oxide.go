@@ -56,7 +56,7 @@ func (s *DisksService) BulkWriteImport(ctx context.Context, params DiskBulkWrite
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)) + "/bulk-write",
+		path:        []string{"v1", "disks", string(params.Disk), "bulk-write"},
 		statusCodes: []int{204},
 		query:       query,
 		jsonBody:    params.Body,
@@ -98,7 +98,7 @@ func (s *DisksService) BulkWriteImportStart(ctx context.Context, params DiskBulk
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)) + "/bulk-write-start",
+		path:        []string{"v1", "disks", string(params.Disk), "bulk-write-start"},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -139,7 +139,7 @@ func (s *DisksService) BulkWriteImportStop(ctx context.Context, params DiskBulkW
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)) + "/bulk-write-stop",
+		path:        []string{"v1", "disks", string(params.Disk), "bulk-write-stop"},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -176,7 +176,7 @@ func (s *DisksService) Create(ctx context.Context, params DiskCreateParams) (*ty
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/disks",
+		path:        []string{"v1", "disks"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -218,7 +218,7 @@ func (s *DisksService) Delete(ctx context.Context, params DiskDeleteParams) erro
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)),
+		path:        []string{"v1", "disks", string(params.Disk)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -264,7 +264,7 @@ func (s *DisksService) FinalizeImport(ctx context.Context, params DiskFinalizeIm
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)) + "/finalize",
+		path:        []string{"v1", "disks", string(params.Disk), "finalize"},
 		statusCodes: []int{204},
 		query:       query,
 		jsonBody:    params.Body,
@@ -327,7 +327,7 @@ func (s *DisksService) List(ctx context.Context, params DiskListParams) (*Page[t
 	var out Page[types.Disk]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/disks",
+		path:        []string{"v1", "disks"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -379,7 +379,7 @@ func (s *DisksService) View(ctx context.Context, params DiskViewParams) (*types.
 	var out types.Disk
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/disks/" + url.PathEscape(string(params.Disk)),
+		path:        []string{"v1", "disks", string(params.Disk)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

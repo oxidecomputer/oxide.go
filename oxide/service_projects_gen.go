@@ -43,7 +43,7 @@ func (s *ProjectsService) Create(ctx context.Context, params ProjectCreateParams
 	var out types.Project
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/projects",
+		path:        []string{"v1", "projects"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -73,7 +73,7 @@ func (s *ProjectsService) Delete(ctx context.Context, params ProjectDeleteParams
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/projects/" + url.PathEscape(string(params.Project)),
+		path:        []string{"v1", "projects", string(params.Project)},
 		statusCodes: []int{204},
 	})
 }
@@ -124,7 +124,7 @@ func (s *ProjectsService) List(ctx context.Context, params ProjectListParams) (*
 	var out Page[types.Project]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/projects",
+		path:        []string{"v1", "projects"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -173,7 +173,7 @@ func (s *ProjectsService) PolicyUpdate(ctx context.Context, params ProjectPolicy
 	var out types.ProjectRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/projects/" + url.PathEscape(string(params.Project)) + "/policy",
+		path:        []string{"v1", "projects", string(params.Project), "policy"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -205,7 +205,7 @@ func (s *ProjectsService) PolicyView(ctx context.Context, params ProjectPolicyVi
 	var out types.ProjectRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/projects/" + url.PathEscape(string(params.Project)) + "/policy",
+		path:        []string{"v1", "projects", string(params.Project), "policy"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -242,7 +242,7 @@ func (s *ProjectsService) Update(ctx context.Context, params ProjectUpdateParams
 	var out types.Project
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/projects/" + url.PathEscape(string(params.Project)),
+		path:        []string{"v1", "projects", string(params.Project)},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -273,7 +273,7 @@ func (s *ProjectsService) View(ctx context.Context, params ProjectViewParams) (*
 	var out types.Project
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/projects/" + url.PathEscape(string(params.Project)),
+		path:        []string{"v1", "projects", string(params.Project)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

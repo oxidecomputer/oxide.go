@@ -100,6 +100,51 @@ func TestUnexpectedStatuses(t *testing.T) {
 	}
 }
 
+func TestBaseURLParsing(t *testing.T) {
+	for _, host := range []string{"ftp://rack.example", "https:///api", "https://rack.example/%zz", "https://user:secret@rack.example", "user:secret@rack.example"} {
+		_, err := oxide.NewClient(oxide.WithHost(host), oxide.WithToken("tok"))
+		if err == nil || strings.Contains(err.Error(), "secret") {
+			t.Errorf("expected a credential-free error for %q, got %v", host, err)
+		}
+	}
+	c, err := oxide.NewClient(oxide.WithHost("[::1]:8443/api"), oxide.WithToken("tok"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws, err := c.Instances.SerialConsoleStreamRequest(oxide.InstanceSerialConsoleStreamParams{Instance: "edge"})
+	if err != nil || ws.URL != "wss://[::1]:8443/api/v1/instances/edge/serial-console/stream" {
+		t.Fatalf("WebSocket URL = %q, %v", ws.URL, err)
+	}
+}
+
+func TestSharedClientURLs(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.RequestURI != "/a%2Fb/api/v1/projects?page_token=a%2Bb+%26%3F%23%25" {
+			t.Errorf("unexpected URI: %s", r.RequestURI)
+		}
+		io.WriteString(w, `{"items":[]}`)
+	}))
+	t.Cleanup(srv.Close)
+	c, err := oxide.NewClient(oxide.WithHost(srv.URL+"/a%2Fb//api/"), oxide.WithToken("tok"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("WebSocket", func(t *testing.T) {
+		t.Parallel()
+		ws, err := c.Instances.SerialConsoleStreamRequest(oxide.InstanceSerialConsoleStreamParams{Instance: "edge", Project: "demo"})
+		want := "ws" + strings.TrimPrefix(srv.URL, "http") + "/a%2Fb/api/v1/instances/edge/serial-console/stream?project=demo"
+		if err != nil || ws.URL != want {
+			t.Errorf("WebSocket URL = %q, %v; want %q", ws.URL, err, want)
+		}
+	})
+	t.Run("HTTP", func(t *testing.T) {
+		t.Parallel()
+		if _, err := c.Projects.List(t.Context(), oxide.ProjectListParams{PageToken: "a+b &?#%"}); err != nil {
+			t.Fatal(err)
+		}
+	})
+}
+
 func TestResponseContractAndBaseURL(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.RequestURI != "/prefix/v1/projects/a-b" {
@@ -134,6 +179,36 @@ func TestResponseContractAndBaseURL(t *testing.T) {
 	}
 }
 
+func TestSupportBundleFileSegments(t *testing.T) {
+	id := uuid.MustParse("11111111-2222-3333-4444-555555555555")
+	files := map[string]string{
+		".hidden":       ".hidden",
+		"...":           "...",
+		"dir/file..txt": "dir%2Ffile..txt",
+		"a%2Fb ?#":      "a%252Fb%20%3F%23",
+	}
+	for file, escaped := range files {
+		t.Run(file, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				want := "/prefix/v1/system/support-bundles/" + id.String() + "/download/" + escaped
+				if r.RequestURI != want {
+					t.Errorf("URI = %q, want %q", r.RequestURI, want)
+				}
+			}))
+			defer srv.Close()
+			c, err := oxide.NewClient(oxide.WithHost(srv.URL+"/prefix"), oxide.WithToken("tok"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, err := c.System.SupportBundles.DownloadFile(t.Context(), oxide.SupportBundleDownloadFileParams{BundleID: id, File: file})
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Close()
+		})
+	}
+}
+
 func TestInvalidRequestInputs(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("unexpected request: %s %s", r.Method, r.URL)
@@ -142,6 +217,12 @@ func TestInvalidRequestInputs(t *testing.T) {
 	c, err := oxide.NewClient(oxide.WithHost(srv.URL), oxide.WithToken("tok"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, file := range []string{".", "..", "../../..", "../file.txt", "dir/./log", "dir/../log", "dir/.."} {
+		_, err := c.System.SupportBundles.DownloadFile(t.Context(), oxide.SupportBundleDownloadFileParams{File: file})
+		if err == nil || !strings.Contains(err.Error(), "request path") {
+			t.Errorf("DownloadFile(%q): %v", file, err)
+		}
 	}
 	if err := c.Projects.Delete(t.Context(), oxide.ProjectDeleteParams{}); err == nil {
 		t.Error("accepted empty project")

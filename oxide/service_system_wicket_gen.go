@@ -49,7 +49,7 @@ func (s *SystemWicketService) SSHAuthCreate(ctx context.Context, params WicketSS
 	var out types.WicketSSHAuth
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/wicket/ssh-auth",
+		path:        []string{"v1", "system", "wicket", "ssh-auth"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -71,7 +71,7 @@ func (s *SystemWicketService) SSHAuthStatus(ctx context.Context) (*types.WicketS
 	var out types.WicketSSHAuthStatus
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/wicket/ssh-auth/status",
+		path:        []string{"v1", "system", "wicket", "ssh-auth", "status"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -109,7 +109,7 @@ func (s *SystemWicketService) SSHAuthView(ctx context.Context, params WicketSSHA
 	var out types.WicketSSHAuth
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/wicket/ssh-auth",
+		path:        []string{"v1", "system", "wicket", "ssh-auth"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

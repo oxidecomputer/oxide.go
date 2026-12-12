@@ -50,7 +50,7 @@ func (s *VPCsService) Create(ctx context.Context, params VPCCreateParams) (*type
 	var out types.VPC
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/vpcs",
+		path:        []string{"v1", "vpcs"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -92,7 +92,7 @@ func (s *VPCsService) Delete(ctx context.Context, params VPCDeleteParams) error 
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/vpcs/" + url.PathEscape(string(params.VPC)),
+		path:        []string{"v1", "vpcs", string(params.VPC)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -154,7 +154,7 @@ func (s *VPCsService) FirewallRulesUpdate(ctx context.Context, params VPCFirewal
 	var out types.VPCFirewallRules
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/vpc-firewall-rules",
+		path:        []string{"v1", "vpc-firewall-rules"},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -200,7 +200,7 @@ func (s *VPCsService) FirewallRulesView(ctx context.Context, params VPCFirewallR
 	var out types.VPCFirewallRules
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpc-firewall-rules",
+		path:        []string{"v1", "vpc-firewall-rules"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -252,7 +252,7 @@ func (s *VPCsService) InternetGatewayCreate(ctx context.Context, params Internet
 	var out types.InternetGateway
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/internet-gateways",
+		path:        []string{"v1", "internet-gateways"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -313,7 +313,7 @@ func (s *VPCsService) InternetGatewayDelete(ctx context.Context, params Internet
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/internet-gateways/" + url.PathEscape(string(params.Gateway)),
+		path:        []string{"v1", "internet-gateways", string(params.Gateway)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -373,7 +373,7 @@ func (s *VPCsService) InternetGatewayIPAddressCreate(ctx context.Context, params
 	var out types.InternetGatewayIPAddress
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/internet-gateway-ip-addresses",
+		path:        []string{"v1", "internet-gateway-ip-addresses"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -445,7 +445,7 @@ func (s *VPCsService) InternetGatewayIPAddressDelete(ctx context.Context, params
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/internet-gateway-ip-addresses/" + url.PathEscape(string(params.Address)),
+		path:        []string{"v1", "internet-gateway-ip-addresses", string(params.Address)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -530,7 +530,7 @@ func (s *VPCsService) InternetGatewayIPAddressList(ctx context.Context, params I
 	var out Page[types.InternetGatewayIPAddress]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/internet-gateway-ip-addresses",
+		path:        []string{"v1", "internet-gateway-ip-addresses"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -604,7 +604,7 @@ func (s *VPCsService) InternetGatewayIPPoolCreate(ctx context.Context, params In
 	var out types.InternetGatewayIPPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/internet-gateway-ip-pools",
+		path:        []string{"v1", "internet-gateway-ip-pools"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -676,7 +676,7 @@ func (s *VPCsService) InternetGatewayIPPoolDelete(ctx context.Context, params In
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/internet-gateway-ip-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "internet-gateway-ip-pools", string(params.Pool)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -761,7 +761,7 @@ func (s *VPCsService) InternetGatewayIPPoolList(ctx context.Context, params Inte
 	var out Page[types.InternetGatewayIPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/internet-gateway-ip-pools",
+		path:        []string{"v1", "internet-gateway-ip-pools"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -849,7 +849,7 @@ func (s *VPCsService) InternetGatewayList(ctx context.Context, params InternetGa
 	var out Page[types.InternetGateway]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/internet-gateways",
+		path:        []string{"v1", "internet-gateways"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -914,7 +914,7 @@ func (s *VPCsService) InternetGatewayView(ctx context.Context, params InternetGa
 	var out types.InternetGateway
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/internet-gateways/" + url.PathEscape(string(params.Gateway)),
+		path:        []string{"v1", "internet-gateways", string(params.Gateway)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -979,7 +979,7 @@ func (s *VPCsService) List(ctx context.Context, params VPCListParams) (*Page[typ
 	var out Page[types.VPC]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpcs",
+		path:        []string{"v1", "vpcs"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1040,7 +1040,7 @@ func (s *VPCsService) RouterCreate(ctx context.Context, params VPCRouterCreatePa
 	var out types.VPCRouter
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/vpc-routers",
+		path:        []string{"v1", "vpc-routers"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1093,7 +1093,7 @@ func (s *VPCsService) RouterDelete(ctx context.Context, params VPCRouterDeletePa
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/vpc-routers/" + url.PathEscape(string(params.Router)),
+		path:        []string{"v1", "vpc-routers", string(params.Router)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -1166,7 +1166,7 @@ func (s *VPCsService) RouterList(ctx context.Context, params VPCRouterListParams
 	var out Page[types.VPCRouter]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpc-routers",
+		path:        []string{"v1", "vpc-routers"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1239,7 +1239,7 @@ func (s *VPCsService) RouterRouteCreate(ctx context.Context, params VPCRouterRou
 	var out types.RouterRoute
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/vpc-router-routes",
+		path:        []string{"v1", "vpc-router-routes"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1304,7 +1304,7 @@ func (s *VPCsService) RouterRouteDelete(ctx context.Context, params VPCRouterRou
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/vpc-router-routes/" + url.PathEscape(string(params.Route)),
+		path:        []string{"v1", "vpc-router-routes", string(params.Route)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -1391,7 +1391,7 @@ func (s *VPCsService) RouterRouteList(ctx context.Context, params VPCRouterRoute
 	var out Page[types.RouterRoute]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpc-router-routes",
+		path:        []string{"v1", "vpc-router-routes"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1474,7 +1474,7 @@ func (s *VPCsService) RouterRouteUpdate(ctx context.Context, params VPCRouterRou
 	var out types.RouterRoute
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/vpc-router-routes/" + url.PathEscape(string(params.Route)),
+		path:        []string{"v1", "vpc-router-routes", string(params.Route)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1540,7 +1540,7 @@ func (s *VPCsService) RouterRouteView(ctx context.Context, params VPCRouterRoute
 	var out types.RouterRoute
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpc-router-routes/" + url.PathEscape(string(params.Route)),
+		path:        []string{"v1", "vpc-router-routes", string(params.Route)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1600,7 +1600,7 @@ func (s *VPCsService) RouterUpdate(ctx context.Context, params VPCRouterUpdatePa
 	var out types.VPCRouter
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/vpc-routers/" + url.PathEscape(string(params.Router)),
+		path:        []string{"v1", "vpc-routers", string(params.Router)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1654,7 +1654,7 @@ func (s *VPCsService) RouterView(ctx context.Context, params VPCRouterViewParams
 	var out types.VPCRouter
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpc-routers/" + url.PathEscape(string(params.Router)),
+		path:        []string{"v1", "vpc-routers", string(params.Router)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1705,7 +1705,7 @@ func (s *VPCsService) SubnetCreate(ctx context.Context, params VPCSubnetCreatePa
 	var out types.VPCSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/vpc-subnets",
+		path:        []string{"v1", "vpc-subnets"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1758,7 +1758,7 @@ func (s *VPCsService) SubnetDelete(ctx context.Context, params VPCSubnetDeletePa
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/vpc-subnets/" + url.PathEscape(string(params.Subnet)),
+		path:        []string{"v1", "vpc-subnets", string(params.Subnet)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -1831,7 +1831,7 @@ func (s *VPCsService) SubnetList(ctx context.Context, params VPCSubnetListParams
 	var out Page[types.VPCSubnet]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpc-subnets",
+		path:        []string{"v1", "vpc-subnets"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1923,7 +1923,7 @@ func (s *VPCsService) SubnetListNetworkInterfaces(ctx context.Context, params VP
 	var out Page[types.InstanceNetworkInterface]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpc-subnets/" + url.PathEscape(string(params.Subnet)) + "/network-interfaces",
+		path:        []string{"v1", "vpc-subnets", string(params.Subnet), "network-interfaces"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1994,7 +1994,7 @@ func (s *VPCsService) SubnetUpdate(ctx context.Context, params VPCSubnetUpdatePa
 	var out types.VPCSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/vpc-subnets/" + url.PathEscape(string(params.Subnet)),
+		path:        []string{"v1", "vpc-subnets", string(params.Subnet)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -2048,7 +2048,7 @@ func (s *VPCsService) SubnetView(ctx context.Context, params VPCSubnetViewParams
 	var out types.VPCSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpc-subnets/" + url.PathEscape(string(params.Subnet)),
+		path:        []string{"v1", "vpc-subnets", string(params.Subnet)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -2097,7 +2097,7 @@ func (s *VPCsService) Update(ctx context.Context, params VPCUpdateParams) (*type
 	var out types.VPC
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/vpcs/" + url.PathEscape(string(params.VPC)),
+		path:        []string{"v1", "vpcs", string(params.VPC)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -2140,7 +2140,7 @@ func (s *VPCsService) View(ctx context.Context, params VPCViewParams) (*types.VP
 	var out types.VPC
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/vpcs/" + url.PathEscape(string(params.VPC)),
+		path:        []string{"v1", "vpcs", string(params.VPC)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

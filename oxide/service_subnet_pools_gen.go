@@ -65,7 +65,7 @@ func (s *SubnetPoolsService) List(ctx context.Context, params SubnetPoolListPara
 	var out Page[types.SiloSubnetPool]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/subnet-pools",
+		path:        []string{"v1", "subnet-pools"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -106,7 +106,7 @@ func (s *SubnetPoolsService) View(ctx context.Context, params SubnetPoolViewPara
 	var out types.SiloSubnetPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/subnet-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "subnet-pools", string(params.Pool)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

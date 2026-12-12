@@ -94,7 +94,7 @@ func (s *MetricsService) SiloMetric(ctx context.Context, params SiloMetricParams
 	var out Page[types.Measurement]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/metrics/" + url.PathEscape(string(params.MetricName)),
+		path:        []string{"v1", "metrics", string(params.MetricName)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

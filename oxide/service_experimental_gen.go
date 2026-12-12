@@ -53,7 +53,7 @@ func (s *ExperimentalService) AffinityGroupCreate(ctx context.Context, params Af
 	var out types.AffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/affinity-groups",
+		path:        []string{"v1", "affinity-groups"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -96,7 +96,7 @@ func (s *ExperimentalService) AffinityGroupDelete(ctx context.Context, params Af
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)),
+		path:        []string{"v1", "affinity-groups", string(params.AffinityGroup)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -159,7 +159,7 @@ func (s *ExperimentalService) AffinityGroupList(ctx context.Context, params Affi
 	var out Page[types.AffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/affinity-groups",
+		path:        []string{"v1", "affinity-groups"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -218,7 +218,7 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceAdd(ctx context.Context
 	var out types.AffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "affinity-groups", string(params.AffinityGroup), "members", "instance", string(params.Instance)},
 		statusCodes: []int{201},
 		query:       query,
 	}, &out); err != nil {
@@ -265,7 +265,7 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceDelete(ctx context.Cont
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "affinity-groups", string(params.AffinityGroup), "members", "instance", string(params.Instance)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -310,7 +310,7 @@ func (s *ExperimentalService) AffinityGroupMemberInstanceView(ctx context.Contex
 	var out types.AffinityGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)) + "/members/instance/" + url.PathEscape(string(params.Instance)),
+		path:        []string{"v1", "affinity-groups", string(params.AffinityGroup), "members", "instance", string(params.Instance)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -382,7 +382,7 @@ func (s *ExperimentalService) AffinityGroupMemberList(ctx context.Context, param
 	var out Page[types.AffinityGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)) + "/members",
+		path:        []string{"v1", "affinity-groups", string(params.AffinityGroup), "members"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -443,7 +443,7 @@ func (s *ExperimentalService) AffinityGroupUpdate(ctx context.Context, params Af
 	var out types.AffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)),
+		path:        []string{"v1", "affinity-groups", string(params.AffinityGroup)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -487,7 +487,7 @@ func (s *ExperimentalService) AffinityGroupView(ctx context.Context, params Affi
 	var out types.AffinityGroup
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/affinity-groups/" + url.PathEscape(string(params.AffinityGroup)),
+		path:        []string{"v1", "affinity-groups", string(params.AffinityGroup)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -515,7 +515,7 @@ func (s *ExperimentalService) ExpungePrecheckView(ctx context.Context) (*types.E
 	var out types.ExpungePrecheck
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/expunge-precheck",
+		path:        []string{"v1", "system", "hardware", "expunge-precheck"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -586,7 +586,7 @@ func (s *ExperimentalService) InstanceAffinityGroupList(ctx context.Context, par
 	var out Page[types.AffinityGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/affinity-groups",
+		path:        []string{"v1", "instances", string(params.Instance), "affinity-groups"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -662,7 +662,7 @@ func (s *ExperimentalService) InstanceMulticastGroupJoin(ctx context.Context, pa
 	var out types.MulticastGroupMember
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/multicast-groups/" + url.PathEscape(string(params.MulticastGroup)),
+		path:        []string{"v1", "instances", string(params.Instance), "multicast-groups", string(params.MulticastGroup)},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -711,7 +711,7 @@ func (s *ExperimentalService) InstanceMulticastGroupLeave(ctx context.Context, p
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/multicast-groups/" + url.PathEscape(string(params.MulticastGroup)),
+		path:        []string{"v1", "instances", string(params.Instance), "multicast-groups", string(params.MulticastGroup)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -780,7 +780,7 @@ func (s *ExperimentalService) InstanceMulticastGroupList(ctx context.Context, pa
 	var out Page[types.MulticastGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/instances/" + url.PathEscape(string(params.Instance)) + "/multicast-groups",
+		path:        []string{"v1", "instances", string(params.Instance), "multicast-groups"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -847,7 +847,7 @@ func (s *ExperimentalService) MulticastGroupList(ctx context.Context, params Mul
 	var out Page[types.MulticastGroup]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/multicast-groups",
+		path:        []string{"v1", "multicast-groups"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -922,7 +922,7 @@ func (s *ExperimentalService) MulticastGroupMemberList(ctx context.Context, para
 	var out Page[types.MulticastGroupMember]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/multicast-groups/" + url.PathEscape(string(params.MulticastGroup)) + "/members",
+		path:        []string{"v1", "multicast-groups", string(params.MulticastGroup), "members"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -968,7 +968,7 @@ func (s *ExperimentalService) MulticastGroupView(ctx context.Context, params Mul
 	var out types.MulticastGroup
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/multicast-groups/" + url.PathEscape(string(params.MulticastGroup)),
+		path:        []string{"v1", "multicast-groups", string(params.MulticastGroup)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -1007,7 +1007,7 @@ func (s *ExperimentalService) ProbeCreate(ctx context.Context, params ProbeCreat
 	var out types.Probe
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/experimental/v1/probes",
+		path:        []string{"experimental", "v1", "probes"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -1045,7 +1045,7 @@ func (s *ExperimentalService) ProbeDelete(ctx context.Context, params ProbeDelet
 	query.Set("project", string(params.Project))
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/experimental/v1/probes/" + url.PathEscape(string(params.Probe)),
+		path:        []string{"experimental", "v1", "probes", string(params.Probe)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -1107,7 +1107,7 @@ func (s *ExperimentalService) ProbeList(ctx context.Context, params ProbeListPar
 	var out Page[types.ProbeInfo]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/experimental/v1/probes",
+		path:        []string{"experimental", "v1", "probes"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1156,7 +1156,7 @@ func (s *ExperimentalService) ProbeView(ctx context.Context, params ProbeViewPar
 	var out types.ProbeInfo
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/experimental/v1/probes/" + url.PathEscape(string(params.Probe)),
+		path:        []string{"experimental", "v1", "probes", string(params.Probe)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1197,7 +1197,7 @@ func (s *ExperimentalService) RackMembershipAbort(ctx context.Context, params Ra
 	var out types.RackMembershipStatus
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/hardware/racks/" + url.PathEscape(params.RackID.String()) + "/membership/abort",
+		path:        []string{"v1", "system", "hardware", "racks", params.RackID.String(), "membership", "abort"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1233,7 +1233,7 @@ func (s *ExperimentalService) RackMembershipAddSleds(ctx context.Context, params
 	var out types.RackMembershipStatus
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/hardware/racks/" + url.PathEscape(params.RackID.String()) + "/membership/add",
+		path:        []string{"v1", "system", "hardware", "racks", params.RackID.String(), "membership", "add"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -1270,7 +1270,7 @@ func (s *ExperimentalService) RackMembershipStatus(ctx context.Context, params R
 	var out types.RackMembershipStatus
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/hardware/racks/" + url.PathEscape(params.RackID.String()) + "/membership",
+		path:        []string{"v1", "system", "hardware", "racks", params.RackID.String(), "membership"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1312,7 +1312,7 @@ func (s *ExperimentalService) TimeseriesQuery(ctx context.Context, params Timese
 	var out types.OxqlQueryResult
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/timeseries/query",
+		path:        []string{"v1", "timeseries", "query"},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,

@@ -61,7 +61,7 @@ func (s *ExternalSubnetsService) Attach(ctx context.Context, params ExternalSubn
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)) + "/attach",
+		path:        []string{"v1", "external-subnets", string(params.ExternalSubnet), "attach"},
 		statusCodes: []int{202},
 		query:       query,
 		jsonBody:    params.Body,
@@ -103,7 +103,7 @@ func (s *ExternalSubnetsService) Create(ctx context.Context, params ExternalSubn
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/external-subnets",
+		path:        []string{"v1", "external-subnets"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -146,7 +146,7 @@ func (s *ExternalSubnetsService) Delete(ctx context.Context, params ExternalSubn
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)),
+		path:        []string{"v1", "external-subnets", string(params.ExternalSubnet)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -186,7 +186,7 @@ func (s *ExternalSubnetsService) Detach(ctx context.Context, params ExternalSubn
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)) + "/detach",
+		path:        []string{"v1", "external-subnets", string(params.ExternalSubnet), "detach"},
 		statusCodes: []int{202},
 		query:       query,
 	}, &out); err != nil {
@@ -252,7 +252,7 @@ func (s *ExternalSubnetsService) List(ctx context.Context, params ExternalSubnet
 	var out Page[types.ExternalSubnet]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/external-subnets",
+		path:        []string{"v1", "external-subnets"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -312,7 +312,7 @@ func (s *ExternalSubnetsService) Update(ctx context.Context, params ExternalSubn
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)),
+		path:        []string{"v1", "external-subnets", string(params.ExternalSubnet)},
 		statusCodes: []int{200},
 		query:       query,
 		jsonBody:    params.Body,
@@ -356,7 +356,7 @@ func (s *ExternalSubnetsService) View(ctx context.Context, params ExternalSubnet
 	var out types.ExternalSubnet
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/external-subnets/" + url.PathEscape(string(params.ExternalSubnet)),
+		path:        []string{"v1", "external-subnets", string(params.ExternalSubnet)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

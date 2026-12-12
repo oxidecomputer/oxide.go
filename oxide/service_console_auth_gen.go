@@ -48,7 +48,7 @@ func (s *ConsoleAuthService) DeviceAccessToken(ctx context.Context, params Devic
 	formValues.Set("grant_type", params.Body.GrantType)
 	return s.client.doRaw(ctx, requestSpec{
 		method:   http.MethodPost,
-		path:     "/device/token",
+		path:     []string{"device", "token"},
 		formBody: formValues,
 	})
 }
@@ -86,7 +86,7 @@ func (s *ConsoleAuthService) DeviceAuthConfirm(ctx context.Context, params Devic
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/device/confirm",
+		path:        []string{"device", "confirm"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -127,7 +127,7 @@ func (s *ConsoleAuthService) DeviceAuthRequest(ctx context.Context, params Devic
 	}
 	return s.client.doRaw(ctx, requestSpec{
 		method:   http.MethodPost,
-		path:     "/device/auth",
+		path:     []string{"device", "auth"},
 		formBody: formValues,
 	})
 }
@@ -136,7 +136,7 @@ func (s *ConsoleAuthService) DeviceAuthRequest(ctx context.Context, params Devic
 func (s *ConsoleAuthService) Logout(ctx context.Context) error {
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/logout",
+		path:        []string{"v1", "logout"},
 		statusCodes: []int{204},
 	})
 }

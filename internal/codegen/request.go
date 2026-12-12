@@ -50,15 +50,18 @@ func emitRequest(buf *bytes.Buffer, op *ir.Operation, imps *importSet) string {
 		}
 	}
 	var path []string
-	for _, part := range op.PathParts {
-		if p := part.Param; p != nil {
-			imps.add("net/url")
-			path = append(path, "url.PathEscape("+formatParamValue("params."+p.GoName, p.Type, false, imps)+")")
-		} else {
-			path = append(path, fmt.Sprintf("%q", part.Literal))
+	for _, segment := range op.PathSegments {
+		var parts []string
+		for _, part := range segment {
+			if p := part.Param; p != nil {
+				parts = append(parts, formatParamValue("params."+p.GoName, p.Type, false, imps))
+			} else {
+				parts = append(parts, fmt.Sprintf("%q", part.Literal))
+			}
 		}
+		path = append(path, strings.Join(parts, " + "))
 	}
-	pathExpr := strings.Join(path, " + ")
+	pathExpr := "[]string{" + strings.Join(path, ", ") + "}"
 	if op.Response.Kind == ir.ResponseWebSocket {
 		return strings.Join([]string{pathExpr, query, headers}, ", ")
 	}

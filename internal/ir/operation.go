@@ -2,6 +2,7 @@ package ir
 
 import (
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -91,25 +92,34 @@ func (b *builder) buildOperation(path, method string, pathParams []*openapi.Para
 			pageToken = param
 		}
 	}
-	// Repeated placeholders refer to the same params field.
-	for rest := path; ; {
-		literal, after, found := strings.Cut(rest, "{")
-		if strings.Contains(literal, "}") {
-			return nil, fmt.Errorf("unmatched } in path")
+	// Split the template before substituting values: a slash in a parameter
+	// belongs to that segment, not to the route.
+	for segment := range strings.SplitSeq(strings.TrimPrefix(path, "/"), "/") {
+		var parts []PathPart
+		for rest := segment; ; {
+			literal, after, found := strings.Cut(rest, "{")
+			if strings.Contains(literal, "}") {
+				return nil, fmt.Errorf("unmatched } in path")
+			}
+			if literal != "" || segment == "" {
+				raw, err := url.PathUnescape(literal)
+				if err != nil {
+					return nil, fmt.Errorf("invalid path literal: %w", err)
+				}
+				parts = append(parts, PathPart{Literal: raw})
+			}
+			if !found {
+				break
+			}
+			name, tail, closed := strings.Cut(after, "}")
+			param := pathNames[name]
+			if !closed || param == nil {
+				return nil, fmt.Errorf("missing path parameter definition for %q", name)
+			}
+			parts = append(parts, PathPart{Param: param})
+			rest = tail
 		}
-		if literal != "" {
-			res.PathParts = append(res.PathParts, PathPart{Literal: literal})
-		}
-		if !found {
-			break
-		}
-		name, tail, closed := strings.Cut(after, "}")
-		param := pathNames[name]
-		if !closed || param == nil {
-			return nil, fmt.Errorf("missing path parameter definition for %q", name)
-		}
-		res.PathParts = append(res.PathParts, PathPart{Param: param})
-		rest = tail
+		res.PathSegments = append(res.PathSegments, parts)
 	}
 	// Deterministic param order: path, then required query, then optional query, then header.
 	slices.SortStableFunc(res.Params, func(a, b *Param) int {

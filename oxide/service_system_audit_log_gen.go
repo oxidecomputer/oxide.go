@@ -92,7 +92,7 @@ func (s *SystemAuditLogService) List(ctx context.Context, params AuditLogListPar
 	var out Page[types.AuditLogEntry]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/audit-log",
+		path:        []string{"v1", "system", "audit-log"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

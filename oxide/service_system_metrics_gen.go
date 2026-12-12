@@ -94,7 +94,7 @@ func (s *SystemMetricsService) Metric(ctx context.Context, params SystemMetricPa
 	var out Page[types.Measurement]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/metrics/" + url.PathEscape(string(params.MetricName)),
+		path:        []string{"v1", "system", "metrics", string(params.MetricName)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -137,7 +137,7 @@ func (s *SystemMetricsService) TimeseriesQuery(ctx context.Context, params Syste
 	var out types.OxqlQueryResult
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/timeseries/query",
+		path:        []string{"v1", "system", "timeseries", "query"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -184,7 +184,7 @@ func (s *SystemMetricsService) TimeseriesSchemaList(ctx context.Context, params 
 	var out Page[types.TimeseriesSchema]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/timeseries/schemas",
+		path:        []string{"v1", "system", "timeseries", "schemas"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

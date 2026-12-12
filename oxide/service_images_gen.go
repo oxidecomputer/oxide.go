@@ -56,7 +56,7 @@ func (s *ImagesService) Create(ctx context.Context, params ImageCreateParams) (*
 	var out types.Image
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/images",
+		path:        []string{"v1", "images"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -102,7 +102,7 @@ func (s *ImagesService) Delete(ctx context.Context, params ImageDeleteParams) er
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/images/" + url.PathEscape(string(params.Image)),
+		path:        []string{"v1", "images", string(params.Image)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -139,7 +139,7 @@ func (s *ImagesService) Demote(ctx context.Context, params ImageDemoteParams) (*
 	var out types.Image
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/images/" + url.PathEscape(string(params.Image)) + "/demote",
+		path:        []string{"v1", "images", string(params.Image), "demote"},
 		statusCodes: []int{202},
 		query:       query,
 	}, &out); err != nil {
@@ -208,7 +208,7 @@ func (s *ImagesService) List(ctx context.Context, params ImageListParams) (*Page
 	var out Page[types.Image]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/images",
+		path:        []string{"v1", "images"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -262,7 +262,7 @@ func (s *ImagesService) Promote(ctx context.Context, params ImagePromoteParams) 
 	var out types.Image
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/images/" + url.PathEscape(string(params.Image)) + "/promote",
+		path:        []string{"v1", "images", string(params.Image), "promote"},
 		statusCodes: []int{202},
 		query:       query,
 	}, &out); err != nil {
@@ -306,7 +306,7 @@ func (s *ImagesService) View(ctx context.Context, params ImageViewParams) (*type
 	var out types.Image
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/images/" + url.PathEscape(string(params.Image)),
+		path:        []string{"v1", "images", string(params.Image)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

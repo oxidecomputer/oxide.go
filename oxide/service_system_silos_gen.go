@@ -55,7 +55,7 @@ func (s *SystemSilosService) CertificateCreate(ctx context.Context, params SiloC
 	var out types.Certificate
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/certificates",
+		path:        []string{"v1", "system", "certificates"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -104,7 +104,7 @@ func (s *SystemSilosService) CertificateDelete(ctx context.Context, params SiloC
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/certificates/" + url.PathEscape(string(params.Certificate)),
+		path:        []string{"v1", "system", "certificates", string(params.Certificate)},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -167,7 +167,7 @@ func (s *SystemSilosService) CertificateList(ctx context.Context, params SiloCer
 	var out Page[types.Certificate]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/certificates",
+		path:        []string{"v1", "system", "certificates"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -224,7 +224,7 @@ func (s *SystemSilosService) CertificateView(ctx context.Context, params SiloCer
 	var out types.Certificate
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/certificates/" + url.PathEscape(string(params.Certificate)),
+		path:        []string{"v1", "system", "certificates", string(params.Certificate)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -257,7 +257,7 @@ func (s *SystemSilosService) Create(ctx context.Context, params SiloCreateParams
 	var out types.Silo
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/silos",
+		path:        []string{"v1", "system", "silos"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -289,7 +289,7 @@ func (s *SystemSilosService) Delete(ctx context.Context, params SiloDeleteParams
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)),
+		path:        []string{"v1", "system", "silos", string(params.Silo)},
 		statusCodes: []int{204},
 	})
 }
@@ -350,7 +350,7 @@ func (s *SystemSilosService) IPPoolList(ctx context.Context, params SiloIPPoolLi
 	var out Page[types.SiloIPPool]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/ip-pools",
+		path:        []string{"v1", "system", "silos", string(params.Silo), "ip-pools"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -429,7 +429,7 @@ func (s *SystemSilosService) IdentityProviderList(ctx context.Context, params Si
 	var out Page[types.IdentityProvider]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/identity-providers",
+		path:        []string{"v1", "system", "identity-providers"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -497,7 +497,7 @@ func (s *SystemSilosService) List(ctx context.Context, params SiloListParams) (*
 	var out Page[types.Silo]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/silos",
+		path:        []string{"v1", "system", "silos"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -552,7 +552,7 @@ func (s *SystemSilosService) LocalIDPUserCreate(ctx context.Context, params Loca
 	var out types.User
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/identity-providers/local/users",
+		path:        []string{"v1", "system", "identity-providers", "local", "users"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -588,7 +588,7 @@ func (s *SystemSilosService) LocalIDPUserDelete(ctx context.Context, params Loca
 	query.Set("silo", string(params.Silo))
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/identity-providers/local/users/" + url.PathEscape(params.UserID.String()),
+		path:        []string{"v1", "system", "identity-providers", "local", "users", params.UserID.String()},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -630,7 +630,7 @@ func (s *SystemSilosService) LocalIDPUserSetPassword(ctx context.Context, params
 	query.Set("silo", string(params.Silo))
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/identity-providers/local/users/" + url.PathEscape(params.UserID.String()) + "/set-password",
+		path:        []string{"v1", "system", "identity-providers", "local", "users", params.UserID.String(), "set-password"},
 		statusCodes: []int{204},
 		query:       query,
 		jsonBody:    params.Body,
@@ -667,7 +667,7 @@ func (s *SystemSilosService) PolicyUpdate(ctx context.Context, params SiloPolicy
 	var out types.SiloRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/policy",
+		path:        []string{"v1", "system", "silos", string(params.Silo), "policy"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -699,7 +699,7 @@ func (s *SystemSilosService) PolicyView(ctx context.Context, params SiloPolicyVi
 	var out types.SiloRolePolicy
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/policy",
+		path:        []string{"v1", "system", "silos", string(params.Silo), "policy"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -736,7 +736,7 @@ func (s *SystemSilosService) QuotasUpdate(ctx context.Context, params SiloQuotas
 	var out types.SiloQuotas
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/quotas",
+		path:        []string{"v1", "system", "silos", string(params.Silo), "quotas"},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -768,7 +768,7 @@ func (s *SystemSilosService) QuotasView(ctx context.Context, params SiloQuotasVi
 	var out types.SiloQuotas
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/quotas",
+		path:        []string{"v1", "system", "silos", string(params.Silo), "quotas"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -808,7 +808,7 @@ func (s *SystemSilosService) SAMLIdentityProviderCreate(ctx context.Context, par
 	var out types.SAMLIdentityProvider
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/identity-providers/saml",
+		path:        []string{"v1", "system", "identity-providers", "saml"},
 		statusCodes: []int{201},
 		query:       query,
 		jsonBody:    params.Body,
@@ -852,7 +852,7 @@ func (s *SystemSilosService) SAMLIdentityProviderView(ctx context.Context, param
 	var out types.SAMLIdentityProvider
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/identity-providers/saml/" + url.PathEscape(string(params.Provider)),
+		path:        []string{"v1", "system", "identity-providers", "saml", string(params.Provider)},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -890,7 +890,7 @@ func (s *SystemSilosService) SCIMTokenCreate(ctx context.Context, params SCIMTok
 	var out types.SCIMClientBearerTokenValue
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/scim/tokens",
+		path:        []string{"v1", "system", "scim", "tokens"},
 		statusCodes: []int{201},
 		query:       query,
 	}, &out); err != nil {
@@ -927,7 +927,7 @@ func (s *SystemSilosService) SCIMTokenDelete(ctx context.Context, params SCIMTok
 	query.Set("silo", string(params.Silo))
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/scim/tokens/" + url.PathEscape(params.TokenID.String()),
+		path:        []string{"v1", "system", "scim", "tokens", params.TokenID.String()},
 		statusCodes: []int{204},
 		query:       query,
 	})
@@ -960,7 +960,7 @@ func (s *SystemSilosService) SCIMTokenList(ctx context.Context, params SCIMToken
 	var out []types.SCIMClientBearerToken
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/scim/tokens",
+		path:        []string{"v1", "system", "scim", "tokens"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -998,7 +998,7 @@ func (s *SystemSilosService) SCIMTokenView(ctx context.Context, params SCIMToken
 	var out types.SCIMClientBearerToken
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/scim/tokens/" + url.PathEscape(params.TokenID.String()),
+		path:        []string{"v1", "system", "scim", "tokens", params.TokenID.String()},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1059,7 +1059,7 @@ func (s *SystemSilosService) SubnetPoolList(ctx context.Context, params SiloSubn
 	var out Page[types.SiloSubnetPool]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)) + "/subnet-pools",
+		path:        []string{"v1", "system", "silos", string(params.Silo), "subnet-pools"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1126,7 +1126,7 @@ func (s *SystemSilosService) SystemQuotasList(ctx context.Context, params System
 	var out Page[types.SiloQuotas]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/silo-quotas",
+		path:        []string{"v1", "system", "silo-quotas"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1193,7 +1193,7 @@ func (s *SystemSilosService) UserBuiltinList(ctx context.Context, params UserBui
 	var out Page[types.UserBuiltin]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/users-builtin",
+		path:        []string{"v1", "system", "users-builtin"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1236,7 +1236,7 @@ func (s *SystemSilosService) UserBuiltinView(ctx context.Context, params UserBui
 	var out types.UserBuiltin
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/users-builtin/" + url.PathEscape(string(params.User)),
+		path:        []string{"v1", "system", "users-builtin", string(params.User)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -1300,7 +1300,7 @@ func (s *SystemSilosService) UserList(ctx context.Context, params SiloUserListPa
 	var out Page[types.User]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/users",
+		path:        []string{"v1", "system", "users"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1346,7 +1346,7 @@ func (s *SystemSilosService) UserView(ctx context.Context, params SiloUserViewPa
 	var out types.User
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/users/" + url.PathEscape(params.UserID.String()),
+		path:        []string{"v1", "system", "users", params.UserID.String()},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1402,7 +1402,7 @@ func (s *SystemSilosService) UtilizationList(ctx context.Context, params SiloUti
 	var out Page[types.SiloUtilization]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/utilization/silos",
+		path:        []string{"v1", "system", "utilization", "silos"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -1445,7 +1445,7 @@ func (s *SystemSilosService) UtilizationView(ctx context.Context, params SiloUti
 	var out types.SiloUtilization
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/utilization/silos/" + url.PathEscape(string(params.Silo)),
+		path:        []string{"v1", "system", "utilization", "silos", string(params.Silo)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -1477,7 +1477,7 @@ func (s *SystemSilosService) View(ctx context.Context, params SiloViewParams) (*
 	var out types.Silo
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/silos/" + url.PathEscape(string(params.Silo)),
+		path:        []string{"v1", "system", "silos", string(params.Silo)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

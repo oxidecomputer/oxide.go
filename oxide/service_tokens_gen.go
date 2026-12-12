@@ -41,7 +41,7 @@ func (s *TokensService) Delete(ctx context.Context, params CurrentUserAccessToke
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/me/access-tokens/" + url.PathEscape(params.TokenID.String()),
+		path:        []string{"v1", "me", "access-tokens", params.TokenID.String()},
 		statusCodes: []int{204},
 	})
 }
@@ -95,7 +95,7 @@ func (s *TokensService) List(ctx context.Context, params CurrentUserAccessTokenL
 	var out Page[types.DeviceAccessToken]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/me/access-tokens",
+		path:        []string{"v1", "me", "access-tokens"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {

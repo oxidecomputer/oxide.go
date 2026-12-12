@@ -45,7 +45,7 @@ func (s *SystemSubnetPoolsService) Create(ctx context.Context, params SystemSubn
 	var out types.SubnetPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/subnet-pools",
+		path:        []string{"v1", "system", "subnet-pools"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -76,7 +76,7 @@ func (s *SystemSubnetPoolsService) Delete(ctx context.Context, params SystemSubn
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool)},
 		statusCodes: []int{204},
 	})
 }
@@ -128,7 +128,7 @@ func (s *SystemSubnetPoolsService) List(ctx context.Context, params SystemSubnet
 	var out Page[types.SubnetPool]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/subnet-pools",
+		path:        []string{"v1", "system", "subnet-pools"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -177,7 +177,7 @@ func (s *SystemSubnetPoolsService) MemberAdd(ctx context.Context, params SystemS
 	var out types.SubnetPoolMember
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/members/add",
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool), "members", "add"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -228,7 +228,7 @@ func (s *SystemSubnetPoolsService) MemberList(ctx context.Context, params System
 	var out Page[types.SubnetPoolMember]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/members",
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool), "members"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -277,7 +277,7 @@ func (s *SystemSubnetPoolsService) MemberRemove(ctx context.Context, params Syst
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/members/remove",
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool), "members", "remove"},
 		statusCodes: []int{204},
 		jsonBody:    params.Body,
 	})
@@ -313,7 +313,7 @@ func (s *SystemSubnetPoolsService) SiloLink(ctx context.Context, params SystemSu
 	var out types.SubnetPoolSiloLink
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPost,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/silos",
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool), "silos"},
 		statusCodes: []int{201},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -374,7 +374,7 @@ func (s *SystemSubnetPoolsService) SiloList(ctx context.Context, params SystemSu
 	var out Page[types.SubnetPoolSiloLink]
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/silos",
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool), "silos"},
 		statusCodes: []int{200},
 		query:       query,
 	}, &out); err != nil {
@@ -421,7 +421,7 @@ func (s *SystemSubnetPoolsService) SiloUnlink(ctx context.Context, params System
 	}
 	return s.client.doEmpty(ctx, requestSpec{
 		method:      http.MethodDelete,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/silos/" + url.PathEscape(string(params.Silo)),
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool), "silos", string(params.Silo)},
 		statusCodes: []int{204},
 	})
 }
@@ -458,7 +458,7 @@ func (s *SystemSubnetPoolsService) SiloUpdate(ctx context.Context, params System
 	var out types.SubnetPoolSiloLink
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/silos/" + url.PathEscape(string(params.Silo)),
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool), "silos", string(params.Silo)},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -497,7 +497,7 @@ func (s *SystemSubnetPoolsService) Update(ctx context.Context, params SystemSubn
 	var out types.SubnetPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodPut,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool)},
 		statusCodes: []int{200},
 		jsonBody:    params.Body,
 	}, &out); err != nil {
@@ -529,7 +529,7 @@ func (s *SystemSubnetPoolsService) UtilizationView(ctx context.Context, params S
 	var out types.SubnetPoolUtilization
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)) + "/utilization",
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool), "utilization"},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err
@@ -560,7 +560,7 @@ func (s *SystemSubnetPoolsService) View(ctx context.Context, params SystemSubnet
 	var out types.SubnetPool
 	if err := s.client.doJSON(ctx, requestSpec{
 		method:      http.MethodGet,
-		path:        "/v1/system/subnet-pools/" + url.PathEscape(string(params.Pool)),
+		path:        []string{"v1", "system", "subnet-pools", string(params.Pool)},
 		statusCodes: []int{200},
 	}, &out); err != nil {
 		return nil, err

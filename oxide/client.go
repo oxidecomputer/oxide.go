@@ -1,7 +1,7 @@
 package oxide
 
 import (
-	"fmt"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -34,7 +34,7 @@ type ClientOption func(*clientConfig)
 
 // WithHost sets the base URL of the Oxide API (for example, "https://api.oxide.computer").
 // A host without a scheme defaults to HTTPS. Path prefixes are allowed,
-// but the URL must not contain a query or fragment.
+// but the URL must not contain credentials, a query, or a fragment.
 // Overrides OXIDE_HOST and conflicts with WithProfile or WithDefaultProfile.
 func WithHost(host string) ClientOption {
 	return func(c *clientConfig) {
@@ -98,6 +98,21 @@ func WithUserAgent(userAgent string) ClientOption {
 	}
 }
 
+func parseBaseURL(host string) (*url.URL, error) {
+	if !strings.Contains(host, "://") {
+		host = "https://" + host
+	}
+	u, err := url.Parse(host)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return nil, errors.New("oxide: expected an HTTP or HTTPS host URL")
+	}
+	// Check the delimiters too: Parse drops a trailing empty fragment.
+	if u.User != nil || strings.ContainsAny(host, "?#") {
+		return nil, errors.New("oxide: host URL must not contain credentials, a query, or a fragment")
+	}
+	return u, nil
+}
+
 // NewClient creates a new Oxide API client.
 //
 // Authentication is resolved from functional options first, falling back to
@@ -116,14 +131,9 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 		return nil, err
 	}
 
-	host := creds.host
-	if !strings.Contains(host, "://") {
-		host = "https://" + host
-	}
-	parsedURL, err := url.Parse(host)
-	if err != nil || parsedURL.Hostname() == "" || strings.ContainsAny(host, "?#") ||
-		(parsedURL.Scheme != "https" && parsedURL.Scheme != "http") {
-		return nil, fmt.Errorf("oxide: invalid host URL %q", creds.host)
+	baseURL, err := parseBaseURL(creds.host)
+	if err != nil {
+		return nil, err
 	}
 
 	httpClient := http.Client{Timeout: 600 * time.Second}
@@ -141,7 +151,7 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 	}
 
 	c := &Client{clientRuntime: clientRuntime{
-		baseURL:    parsedURL,
+		baseURL:    baseURL,
 		token:      creds.token,
 		httpClient: &httpClient,
 		userAgent:  userAgent,
