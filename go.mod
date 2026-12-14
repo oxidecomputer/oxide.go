@@ -1,9 +1,9 @@
 module github.com/oxidecomputer/oxide.go
 
-go 1.25.0
+go 1.26
 
 require (
-	github.com/getkin/kin-openapi v0.153.0
+	github.com/getkin/kin-openapi v0.154.0
 	github.com/google/go-cmp v0.7.0
 	github.com/iancoleman/strcase v0.3.0
 	github.com/pelletier/go-toml v1.9.5
