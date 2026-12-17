@@ -134,7 +134,8 @@ func WithTimeout(timeout time.Duration) ClientOption {
 
 // WithHTTPClient sets a custom HTTP client, replacing the default HTTP client entirely. This
 // overrides [WithTimeout] and [WithInsecureSkipVerify] if called after those options, and should
-// only be used in advanced use cases such as configuring a proxy or changing TLS configuration.
+// only be used in advanced use cases such as configuring a proxy, changing TLS configuration, or
+// injecting headers (e.g. the `Authorization` header).
 func WithHTTPClient(client *http.Client) ClientOption {
 	return clientOptionFunc(func(cfg *clientConfig) error {
 		// Shallow-copy input in case it's a shared client that we should avoid
@@ -203,12 +204,14 @@ type authCredentials struct {
 }
 
 // NewClient creates an Oxide API client. When called with no options, it reads configuration from
-// environment variables `OXIDE_HOST` and `OXIDE_TOKEN`, or `OXIDE_PROFILE`. When called with one or
-// more [ClientOption], it configure the client accordingly, overriding values from environment
-// variables. When the same [ClientOption] is passed multiple times, the last argument wins.
+// environment variables `OXIDE_HOST` and `OXIDE_TOKEN`, or `OXIDE_PROFILE`. Authentication can also
+// be managed using a custom HTTP client that injects the `Authorization` header via
+// [WithHTTPClient]. If authentication is omitted, requests to authenticated endpoints will fail.
 //
-// The [WithHost] and [WithToken] options are mutually exclusive with [WithProfile] and
-// [WithDefaultProfile].
+// When called with one or more [ClientOption]s, the constructor configures the client accordingly,
+// overriding values from environment variables. When the same [ClientOption] is passed multiple
+// times, the last argument wins. The [WithHost] and [WithToken] options are mutually exclusive with
+// [WithProfile] and [WithDefaultProfile].
 func NewClient(opts ...ClientOption) (*Client, error) {
 	cfg := &clientConfig{
 		host:       os.Getenv(HostEnvVar),
@@ -280,10 +283,6 @@ func NewClient(opts ...ClientOption) (*Client, error) {
 	host, err := parseBaseURL(cfg.host)
 	if err != nil {
 		errs = append(errs, fmt.Errorf("failed parsing host address: %w", err))
-	}
-
-	if cfg.token == "" {
-		errs = append(errs, errors.New("token is required"))
 	}
 
 	// To aggregate the validation errors above.
@@ -438,7 +437,9 @@ func (c *Client) buildRequest(
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.token))
+	if c.token != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", c.token))
+	}
 	req.Header.Set("API-Version", APIVersion)
 
 	// Add the parameters to the url.

@@ -425,38 +425,12 @@ func Test_NewClient(t *testing.T) {
 			},
 			expectedError: "invalid client configuration:\nfailed parsing host address: host address is empty",
 		},
-		"fails with missing token using options": {
-			env: map[string]string{
-				"OXIDE_HOST":  "",
-				"OXIDE_TOKEN": "",
-			},
-			options: func(string) []ClientOption {
-				return []ClientOption{
-					WithHost("http://localhost"),
-				}
-			},
-			expectedError: "invalid client configuration:\ntoken is required",
-		},
 		"fails with missing address using env variables": {
 			env: map[string]string{
 				"OXIDE_HOST":  "",
 				"OXIDE_TOKEN": "foo",
 			},
 			expectedError: "invalid client configuration:\nfailed parsing host address: host address is empty",
-		},
-		"fails with missing token using env variables": {
-			env: map[string]string{
-				"OXIDE_HOST":  "http://localhost",
-				"OXIDE_TOKEN": "",
-			},
-			expectedError: "invalid client configuration:\ntoken is required",
-		},
-		"fails with missing address and token": {
-			env: map[string]string{
-				"OXIDE_HOST":  "",
-				"OXIDE_TOKEN": "",
-			},
-			expectedError: "invalid client configuration:\nfailed parsing host address: host address is empty\ntoken is required",
 		},
 		"fails with invalid config dir": {
 			options: func(string) []ClientOption {

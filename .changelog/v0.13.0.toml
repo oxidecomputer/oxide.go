@@ -11,5 +11,5 @@ title = ""
 description = ""
 
 [[enhancements]]
-title = ""
-description = ""
+title = "Allow clients without an auth token"
+description = "`NewClient` validation no longer fails when the API token is omitted. This allows users to handle authentication using a custom HTTP client, or to skip authentication altogether if only using unauthenticated endpoints. [#465](https://github.com/oxidecomputer/oxide.go/pull/465)"

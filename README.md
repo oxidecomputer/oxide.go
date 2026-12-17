@@ -113,6 +113,29 @@ The Go SDK supports several authentication methods.
    client, err := oxide.NewClient(oxide.WithDefaultProfile())
    ```
 
+1. Custom HTTP client: Use `oxide.WithHTTPClient` to configure an HTTP client that handles authentication:
+
+   ```go
+   type authTransport struct {
+       token string
+       base  http.RoundTripper
+   }
+
+   func (t *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+       req = req.Clone(req.Context())
+       req.Header.Set("Authorization", "Bearer "+t.token)
+       return t.base.RoundTrip(req)
+   }
+
+   httpClient := &http.Client{
+       Transport: &authTransport{token: "oxide-token-abc123", base: http.DefaultTransport},
+   }
+   client, err := oxide.NewClient(
+       oxide.WithHost("https://oxide.sys.example.com"),
+       oxide.WithHTTPClient(httpClient),
+   )
+   ```
+
 When using profiles, the client reads from the Oxide credentials file
 located at `$HOME/.config/oxide/credentials.toml`, or a custom directory via
 `WithConfigDir`:
