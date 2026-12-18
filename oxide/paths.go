@@ -12,7 +12,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 )
 
 // EXPERIMENTAL: This operation is not yet stable and may change or be removed without notice.
@@ -1070,11 +1069,11 @@ func (c *Client) AlertDeliveryList(
 			"receiver": string(params.Receiver),
 		},
 		map[string]string{
-			"delivered":  strconv.FormatBool(*params.Delivered),
-			"failed":     strconv.FormatBool(*params.Failed),
+			"delivered":  PointerBoolToStr(params.Delivered),
+			"failed":     PointerBoolToStr(params.Failed),
 			"limit":      PointerIntToStr(params.Limit),
 			"page_token": params.PageToken,
-			"pending":    strconv.FormatBool(*params.Pending),
+			"pending":    PointerBoolToStr(params.Pending),
 			"sort_by":    string(params.SortBy),
 		},
 	)
@@ -1177,7 +1176,7 @@ func (c *Client) AlertReceiverProbe(
 			"receiver": string(params.Receiver),
 		},
 		map[string]string{
-			"resend": strconv.FormatBool(*params.Resend),
+			"resend": PointerBoolToStr(params.Resend),
 		},
 	)
 	if err != nil {
@@ -5025,7 +5024,7 @@ func (c *Client) InstanceReboot(
 			"instance": string(params.Instance),
 		},
 		map[string]string{
-			"force":   strconv.FormatBool(*params.Force),
+			"force":   PointerBoolToStr(params.Force),
 			"project": string(params.Project),
 		},
 	)
@@ -5308,7 +5307,7 @@ func (c *Client) InstanceStop(ctx context.Context, params InstanceStopParams) (*
 			"instance": string(params.Instance),
 		},
 		map[string]string{
-			"force":   strconv.FormatBool(*params.Force),
+			"force":   PointerBoolToStr(params.Force),
 			"project": string(params.Project),
 		},
 	)
@@ -5502,7 +5501,7 @@ func (c *Client) InternetGatewayIpAddressDelete(
 			"address": string(params.Address),
 		},
 		map[string]string{
-			"cascade": strconv.FormatBool(*params.Cascade),
+			"cascade": PointerBoolToStr(params.Cascade),
 			"gateway": string(params.Gateway),
 			"project": string(params.Project),
 			"vpc":     string(params.Vpc),
@@ -5687,7 +5686,7 @@ func (c *Client) InternetGatewayIpPoolDelete(
 			"pool": string(params.Pool),
 		},
 		map[string]string{
-			"cascade": strconv.FormatBool(*params.Cascade),
+			"cascade": PointerBoolToStr(params.Cascade),
 			"gateway": string(params.Gateway),
 			"project": string(params.Project),
 			"vpc":     string(params.Vpc),
@@ -5922,7 +5921,7 @@ func (c *Client) InternetGatewayDelete(
 			"gateway": string(params.Gateway),
 		},
 		map[string]string{
-			"cascade": strconv.FormatBool(*params.Cascade),
+			"cascade": PointerBoolToStr(params.Cascade),
 			"project": string(params.Project),
 			"vpc":     string(params.Vpc),
 		},

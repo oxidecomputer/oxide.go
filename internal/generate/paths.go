@@ -428,7 +428,7 @@ func buildPathOrQueryParams(
 			case "*bool":
 				pathParams = append(
 					pathParams,
-					fmt.Sprintf("%q: strconv.FormatBool(*%s),", name, n),
+					fmt.Sprintf("%q: PointerBoolToStr(%s),", name, n),
 				)
 			case "*int":
 				pathParams = append(pathParams, fmt.Sprintf("%q: PointerIntToStr(%s),", name, n))
