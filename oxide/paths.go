@@ -2292,6 +2292,7 @@ func (c *Client) CertificateView(
 }
 
 // CertificateDelete: Delete TLS certificate in current silo
+// The silo's last certificate cannot be deleted. Create another certificate first.
 func (c *Client) CertificateDelete(ctx context.Context, params CertificateDeleteParams) error {
 	if err := params.Validate(); err != nil {
 		return err
@@ -4808,7 +4809,7 @@ func (c *Client) InstanceExternalSubnetList(
 func (c *Client) ExperimentalInstanceMulticastGroupList(
 	ctx context.Context,
 	params InstanceMulticastGroupListParams,
-) (*MulticastGroupMemberResultsPage, error) {
+) (*InstanceMulticastMemberResultsPage, error) {
 	if err := params.Validate(); err != nil {
 		return nil, err
 	}
@@ -4849,7 +4850,7 @@ func (c *Client) ExperimentalInstanceMulticastGroupList(
 		return nil, errors.New("request returned an empty body in the response")
 	}
 
-	var body MulticastGroupMemberResultsPage
+	var body InstanceMulticastMemberResultsPage
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		return nil, fmt.Errorf("error decoding response body: %v", err)
 	}
@@ -4867,11 +4868,11 @@ func (c *Client) ExperimentalInstanceMulticastGroupList(
 func (c *Client) ExperimentalInstanceMulticastGroupListAllPages(
 	ctx context.Context,
 	params InstanceMulticastGroupListParams,
-) ([]MulticastGroupMember, error) {
+) ([]InstanceMulticastMember, error) {
 	if err := params.Validate(); err != nil {
 		return nil, err
 	}
-	var allPages []MulticastGroupMember
+	var allPages []InstanceMulticastMember
 	params.PageToken = ""
 	params.Limit = NewPointer(100)
 	for {
@@ -4892,18 +4893,18 @@ func (c *Client) ExperimentalInstanceMulticastGroupListAllPages(
 // EXPERIMENTAL: This operation is not yet stable and may change or be removed without notice.
 //
 // ExperimentalInstanceMulticastGroupJoin: Join multicast group by name, IP address, or UUID
-// Groups can be referenced by name, IP address, or UUID. If the group doesn't exist, it's
-// implicitly created with an auto-allocated IP from a multicast pool linked to the caller's silo.
-// When referencing by UUID, the group
-// must already exist.
+// Groups can be referenced by name, IP address, or UUID. A missing group referenced by name is
+// created with an IP allocated from a multicast pool linked to the caller's silo. A missing group
+// referenced by IP is created
+// at that address if a linked pool contains it. A UUID must refer to an existing group.
 //
 // Source IPs are optional for ASM addresses but required for SSM addresses (232.0.0.0/8 for IPv4,
-// ff3x::/32 for IPv6). Duplicate IPs in the request are automatically deduplicated, with a maximum
-// of 64 source IPs allowed.
+// ff3x::/32 for
+// IPv6).
 func (c *Client) ExperimentalInstanceMulticastGroupJoin(
 	ctx context.Context,
 	params InstanceMulticastGroupJoinParams,
-) (*MulticastGroupMember, error) {
+) (*InstanceMulticastMember, error) {
 	if err := params.Validate(); err != nil {
 		return nil, err
 	}
@@ -4951,7 +4952,7 @@ func (c *Client) ExperimentalInstanceMulticastGroupJoin(
 		return nil, errors.New("request returned an empty body in the response")
 	}
 
-	var body MulticastGroupMember
+	var body InstanceMulticastMember
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		return nil, fmt.Errorf("error decoding response body: %v", err)
 	}
@@ -5024,6 +5025,7 @@ func (c *Client) InstanceReboot(
 			"instance": string(params.Instance),
 		},
 		map[string]string{
+			"force":   strconv.FormatBool(*params.Force),
 			"project": string(params.Project),
 		},
 	)
@@ -5306,6 +5308,7 @@ func (c *Client) InstanceStop(ctx context.Context, params InstanceStopParams) (*
 			"instance": string(params.Instance),
 		},
 		map[string]string{
+			"force":   strconv.FormatBool(*params.Force),
 			"project": string(params.Project),
 		},
 	)
@@ -8323,6 +8326,8 @@ func (c *Client) SiloCertificateView(
 // The silo must be specified if the certificate is specified by name, and must not be specified if
 // the certificate
 // is specified by ID.
+//
+// The silo's last certificate cannot be deleted. Create another certificate first.
 func (c *Client) SiloCertificateDelete(
 	ctx context.Context,
 	params SiloCertificateDeleteParams,
@@ -8750,6 +8755,60 @@ func (c *Client) PhysicalDiskView(
 	return &body, nil
 }
 
+// EXPERIMENTAL: This operation is not yet stable and may change or be removed without notice.
+//
+// ExperimentalExpungePrecheckView: Check whether expunging a working sled or physical disk will
+// create
+// a problem due to ongoing repairs
+//
+// The system is designed to survive a limited number of concurrent failures. When a sled or
+// physical disk is expunged, the system repairs itself by re-replicating both control plane data
+// and data on users' distributed disks and by deploying replacement control plane components. Each
+// expunged component counts as one failure until these repairs finish.  Before expunging a sled or
+// disk that may currently be working, operators can use this API to verify that the system is not
+// still recovering from previous expungements or repairs. Note that if a sled or physical disk is
+// already not working, expunging it will not make things worse, so there's no need
+// to use this API in that case.
+func (c *Client) ExperimentalExpungePrecheckView(ctx context.Context) (*ExpungePrecheck, error) {
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/hardware/expunge-precheck"),
+		map[string]string{},
+		map[string]string{},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body ExpungePrecheck
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
 // NetworkingSwitchPortLldpNeighbors: Fetch LLDP neighbors for switch port
 //
 // To iterate over all pages, use the `NetworkingSwitchPortLldpNeighborsAllPages` method, instead.
@@ -8915,6 +8974,142 @@ func (c *Client) RackListAllPages(ctx context.Context, params RackListParams) ([
 	return allPages, nil
 }
 
+// RackAdopt: Add an unadopted rack to the regional cluster
+func (c *Client) RackAdopt(ctx context.Context, params RackAdoptParams) (*Rack, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Encode the request body as json.
+	b := new(bytes.Buffer)
+	if err := json.NewEncoder(b).Encode(params.Body); err != nil {
+		return nil, fmt.Errorf("encoding json body request failed: %v", err)
+	}
+
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		b,
+		"POST",
+		resolveRelative(c.host, "/v1/system/hardware/racks"),
+		map[string]string{},
+		map[string]string{},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body Rack
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// RackListUnadopted: List unadopted racks
+// Lists racks that have joined the underlay network but have not yet been adopted into the regional
+// cluster.
+//
+// To iterate over all pages, use the `RackListUnadoptedAllPages` method, instead.
+func (c *Client) RackListUnadopted(
+	ctx context.Context,
+	params RackListUnadoptedParams,
+) (*UnadoptedRackResultsPage, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/hardware/racks-unadopted"),
+		map[string]string{},
+		map[string]string{
+			"limit":      PointerIntToStr(params.Limit),
+			"page_token": params.PageToken,
+			"sort_by":    string(params.SortBy),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body UnadoptedRackResultsPage
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// RackListUnadoptedAllPages: List unadopted racks
+// Lists racks that have joined the underlay network but have not yet been adopted into the regional
+// cluster.
+//
+// This method is a wrapper around the `RackListUnadopted` method.
+// This method returns all the pages at once.
+func (c *Client) RackListUnadoptedAllPages(
+	ctx context.Context,
+	params RackListUnadoptedParams,
+) ([]UnadoptedRack, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	var allPages []UnadoptedRack
+	params.PageToken = ""
+	params.Limit = NewPointer(100)
+	for {
+		page, err := c.RackListUnadopted(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		allPages = append(allPages, page.Items...)
+		if page.NextPage == "" || page.NextPage == params.PageToken {
+			break
+		}
+		params.PageToken = page.NextPage
+	}
+
+	return allPages, nil
+}
+
 // RackView: Fetch rack
 func (c *Client) RackView(ctx context.Context, params RackViewParams) (*Rack, error) {
 	if err := params.Validate(); err != nil {
@@ -9017,11 +9212,12 @@ func (c *Client) ExperimentalRackMembershipStatus(
 
 // EXPERIMENTAL: This operation is not yet stable and may change or be removed without notice.
 //
-// ExperimentalRackMembershipAbort: Abort the latest rack membership change
+// ExperimentalRackMembershipAbort: Abort rack membership change
 // This operation is synchronous. Upon returning from the API call, a success response indicates
 // that the prior membership change was aborted. An error response indicates that there is no active
-// membership change in progress (previous changes have completed) or that the current membership
-// change could not be aborted.
+// membership change in progress (previous changes have completed), that the specified membership
+// change could not be aborted, or
+// that (if a version is specified) configuration has moved past it.
 func (c *Client) ExperimentalRackMembershipAbort(
 	ctx context.Context,
 	params RackMembershipAbortParams,
@@ -9038,7 +9234,9 @@ func (c *Client) ExperimentalRackMembershipAbort(
 		map[string]string{
 			"rack_id": params.RackId,
 		},
-		map[string]string{},
+		map[string]string{
+			"version": fmt.Sprint(params.Version),
+		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("error building request: %v", err)
@@ -9119,6 +9317,142 @@ func (c *Client) ExperimentalRackMembershipAddSleds(
 	}
 
 	var body RackMembershipStatus
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// SledExpungeRequestList: List sled expunge requests
+// Requests in every state are listed, oldest first by default.
+//
+// To iterate over all pages, use the `SledExpungeRequestListAllPages` method, instead.
+func (c *Client) SledExpungeRequestList(
+	ctx context.Context,
+	params SledExpungeRequestListParams,
+) (*SledExpungeRequestResultsPage, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/hardware/sled-expunge-requests"),
+		map[string]string{},
+		map[string]string{
+			"limit":      PointerIntToStr(params.Limit),
+			"page_token": params.PageToken,
+			"sort_by":    string(params.SortBy),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body SledExpungeRequestResultsPage
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// SledExpungeRequestListAllPages: List sled expunge requests
+// Requests in every state are listed, oldest first by default.
+//
+// This method is a wrapper around the `SledExpungeRequestList` method.
+// This method returns all the pages at once.
+func (c *Client) SledExpungeRequestListAllPages(
+	ctx context.Context,
+	params SledExpungeRequestListParams,
+) ([]SledExpungeRequest, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	var allPages []SledExpungeRequest
+	params.PageToken = ""
+	params.Limit = NewPointer(100)
+	for {
+		page, err := c.SledExpungeRequestList(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		allPages = append(allPages, page.Items...)
+		if page.NextPage == "" || page.NextPage == params.PageToken {
+			break
+		}
+		params.PageToken = page.NextPage
+	}
+
+	return allPages, nil
+}
+
+// SledExpungeRequestView: Fetch sled expunge request
+func (c *Client) SledExpungeRequestView(
+	ctx context.Context,
+	params SledExpungeRequestViewParams,
+) (*SledExpungeRequest, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(
+			c.host,
+			"/v1/system/hardware/sled-expunge-requests/{{.sled_expunge_request_id}}",
+		),
+		map[string]string{
+			"sled_expunge_request_id": params.SledExpungeRequestId,
+		},
+		map[string]string{},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body SledExpungeRequest
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		return nil, fmt.Errorf("error decoding response body: %v", err)
 	}
@@ -9412,6 +9746,83 @@ func (c *Client) SledPhysicalDiskListAllPages(
 	}
 
 	return allPages, nil
+}
+
+// SledExpunge: Expunge sled
+// Instructs the system to permanently stop using the specified sled and its physical disks, and to
+// begin recovery. Use this operation if the sled has failed, or if it needs to be removed from the
+// system for some other reason. A sled can be expunged whether or not it has already been
+// physically removed from the rack. Expunging a
+// sled can't be undone. To use the sled again, it must be wiped and added as a new sled.
+//
+// The expunge is carried out asynchronously, through a sled expunge request that this call creates
+// and returns. To follow the request, poll `sled_expunge_request_view` until its state is `done`,
+// `aborted` or `failed`. The request can be aborted with `rack_membership_abort`, but only until
+// the rack membership change that removes the
+// sled starts committing.
+//
+// Each expunged sled counts as one failure until recovery finishes, so check
+// `expunge_precheck_view` before expunging a sled that may still be working. This operation does
+// not run that check itself. The effects on disks and control plane services are described in the
+// [operator documentation](https://docs.oxide.computer/guides/operator/sled-removal).
+//
+// The system imposes a limit on how many storage resources can be expunged at once using this API.
+// This limit assumes that there are no in-progress repairs when the expunge operation happens (see
+// `expunge_precheck_view`). Oxide support may be required to expunge disks with more storage
+// resources or when repairs are ongoing from a
+// previous expungement.
+func (c *Client) SledExpunge(
+	ctx context.Context,
+	params SledExpungeParams,
+) (*SledExpungeResponse, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Encode the request body as json.
+	b := new(bytes.Buffer)
+	if err := json.NewEncoder(b).Encode(params.Body); err != nil {
+		return nil, fmt.Errorf("encoding json body request failed: %v", err)
+	}
+
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		b,
+		"POST",
+		resolveRelative(c.host, "/v1/system/hardware/sleds/{{.sled_id}}/expunge"),
+		map[string]string{
+			"sled_id": params.SledId,
+		},
+		map[string]string{},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body SledExpungeResponse
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
 }
 
 // SledInstanceList: List instances running on given sled
@@ -13047,6 +13458,581 @@ func (c *Client) SystemPolicyUpdate(
 	return &body, nil
 }
 
+// ProblemList: List problems
+// Problems are sorted by the time at which they were detected, and may be filtered by state.
+//
+// To iterate over all pages, use the `ProblemListAllPages` method, instead.
+func (c *Client) ProblemList(
+	ctx context.Context,
+	params ProblemListParams,
+) (*ProblemResultsPage, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/problems"),
+		map[string]string{},
+		map[string]string{
+			"limit":      PointerIntToStr(params.Limit),
+			"page_token": params.PageToken,
+			"sort_by":    string(params.SortBy),
+			"state":      string(params.State),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body ProblemResultsPage
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// ProblemListAllPages: List problems
+// Problems are sorted by the time at which they were detected, and may be filtered by state.
+//
+// This method is a wrapper around the `ProblemList` method.
+// This method returns all the pages at once.
+func (c *Client) ProblemListAllPages(
+	ctx context.Context,
+	params ProblemListParams,
+) ([]Problem, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	var allPages []Problem
+	params.PageToken = ""
+	params.Limit = NewPointer(100)
+	for {
+		page, err := c.ProblemList(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		allPages = append(allPages, page.Items...)
+		if page.NextPage == "" || page.NextPage == params.PageToken {
+			break
+		}
+		params.PageToken = page.NextPage
+	}
+
+	return allPages, nil
+}
+
+// ProblemView: Fetch problem
+func (c *Client) ProblemView(ctx context.Context, params ProblemViewParams) (*Problem, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/problems/{{.problem_id}}"),
+		map[string]string{
+			"problem_id": params.ProblemId,
+		},
+		map[string]string{},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body Problem
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// ProblemAlertList: List alerts for problem
+// Lists alerts associated with the requested problem. Alerts may be filtered by alert class or
+// alert class glob
+// and by an inclusive creation time range.
+//
+// To iterate over all pages, use the `ProblemAlertListAllPages` method, instead.
+func (c *Client) ProblemAlertList(
+	ctx context.Context,
+	params ProblemAlertListParams,
+) (*AlertResultsPage, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/problems/{{.problem_id}}/alerts"),
+		map[string]string{
+			"problem_id": params.ProblemId,
+		},
+		map[string]string{
+			"alert_class": string(params.AlertClass),
+			"end_time":    PointerTimeToStr(params.EndTime),
+			"limit":       PointerIntToStr(params.Limit),
+			"page_token":  params.PageToken,
+			"sort_by":     string(params.SortBy),
+			"start_time":  PointerTimeToStr(params.StartTime),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body AlertResultsPage
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// ProblemAlertListAllPages: List alerts for problem
+// Lists alerts associated with the requested problem. Alerts may be filtered by alert class or
+// alert class glob
+// and by an inclusive creation time range.
+//
+// This method is a wrapper around the `ProblemAlertList` method.
+// This method returns all the pages at once.
+func (c *Client) ProblemAlertListAllPages(
+	ctx context.Context,
+	params ProblemAlertListParams,
+) ([]Alert, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	var allPages []Alert
+	params.PageToken = ""
+	params.Limit = NewPointer(100)
+	for {
+		page, err := c.ProblemAlertList(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		allPages = append(allPages, page.Items...)
+		if page.NextPage == "" || page.NextPage == params.PageToken {
+			break
+		}
+		params.PageToken = page.NextPage
+	}
+
+	return allPages, nil
+}
+
+// ProblemCausesList: List causes of problem
+// Returns any other problems which are the causes of the specified problem. If the specified
+// problem has no
+// causes, this list may be empty.
+//
+// To iterate over all pages, use the `ProblemCausesListAllPages` method, instead.
+func (c *Client) ProblemCausesList(
+	ctx context.Context,
+	params ProblemCausesListParams,
+) (*RelatedProblemResultsPage, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/problems/{{.problem_id}}/causes"),
+		map[string]string{
+			"problem_id": params.ProblemId,
+		},
+		map[string]string{
+			"limit":      PointerIntToStr(params.Limit),
+			"page_token": params.PageToken,
+			"sort_by":    string(params.SortBy),
+			"state":      string(params.State),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body RelatedProblemResultsPage
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// ProblemCausesListAllPages: List causes of problem
+// Returns any other problems which are the causes of the specified problem. If the specified
+// problem has no
+// causes, this list may be empty.
+//
+// This method is a wrapper around the `ProblemCausesList` method.
+// This method returns all the pages at once.
+func (c *Client) ProblemCausesListAllPages(
+	ctx context.Context,
+	params ProblemCausesListParams,
+) ([]RelatedProblem, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	var allPages []RelatedProblem
+	params.PageToken = ""
+	params.Limit = NewPointer(100)
+	for {
+		page, err := c.ProblemCausesList(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		allPages = append(allPages, page.Items...)
+		if page.NextPage == "" || page.NextPage == params.PageToken {
+			break
+		}
+		params.PageToken = page.NextPage
+	}
+
+	return allPages, nil
+}
+
+// ProblemConsequencesList: List consequences of problem
+// Returns any other problems which are caused by the specified problem. If no other problem is
+// caused by the
+// specified problem, then this list may be empty.
+//
+// To iterate over all pages, use the `ProblemConsequencesListAllPages` method, instead.
+func (c *Client) ProblemConsequencesList(
+	ctx context.Context,
+	params ProblemConsequencesListParams,
+) (*RelatedProblemResultsPage, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/problems/{{.problem_id}}/consequences"),
+		map[string]string{
+			"problem_id": params.ProblemId,
+		},
+		map[string]string{
+			"limit":      PointerIntToStr(params.Limit),
+			"page_token": params.PageToken,
+			"sort_by":    string(params.SortBy),
+			"state":      string(params.State),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body RelatedProblemResultsPage
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// ProblemConsequencesListAllPages: List consequences of problem
+// Returns any other problems which are caused by the specified problem. If no other problem is
+// caused by the
+// specified problem, then this list may be empty.
+//
+// This method is a wrapper around the `ProblemConsequencesList` method.
+// This method returns all the pages at once.
+func (c *Client) ProblemConsequencesListAllPages(
+	ctx context.Context,
+	params ProblemConsequencesListParams,
+) ([]RelatedProblem, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	var allPages []RelatedProblem
+	params.PageToken = ""
+	params.Limit = NewPointer(100)
+	for {
+		page, err := c.ProblemConsequencesList(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		allPages = append(allPages, page.Items...)
+		if page.NextPage == "" || page.NextPage == params.PageToken {
+			break
+		}
+		params.PageToken = page.NextPage
+	}
+
+	return allPages, nil
+}
+
+// ProblemImpactList: List resources impacted by problem
+//
+// To iterate over all pages, use the `ProblemImpactListAllPages` method, instead.
+func (c *Client) ProblemImpactList(
+	ctx context.Context,
+	params ProblemImpactListParams,
+) (*ProblemImpactResultsPage, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/problems/{{.problem_id}}/impacts"),
+		map[string]string{
+			"problem_id": params.ProblemId,
+		},
+		map[string]string{
+			"limit":      PointerIntToStr(params.Limit),
+			"page_token": params.PageToken,
+			"sort_by":    string(params.SortBy),
+			"state":      string(params.State),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body ProblemImpactResultsPage
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// ProblemImpactListAllPages: List resources impacted by problem
+//
+// This method is a wrapper around the `ProblemImpactList` method.
+// This method returns all the pages at once.
+func (c *Client) ProblemImpactListAllPages(
+	ctx context.Context,
+	params ProblemImpactListParams,
+) ([]ProblemImpact, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	var allPages []ProblemImpact
+	params.PageToken = ""
+	params.Limit = NewPointer(100)
+	for {
+		page, err := c.ProblemImpactList(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		allPages = append(allPages, page.Items...)
+		if page.NextPage == "" || page.NextPage == params.PageToken {
+			break
+		}
+		params.PageToken = page.NextPage
+	}
+
+	return allPages, nil
+}
+
+// ProblemSupportBundlesList: List support bundles attached to problem
+//
+// To iterate over all pages, use the `ProblemSupportBundlesListAllPages` method, instead.
+func (c *Client) ProblemSupportBundlesList(
+	ctx context.Context,
+	params ProblemSupportBundlesListParams,
+) (*SupportBundleInfoResultsPage, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/problems/{{.problem_id}}/support-bundles"),
+		map[string]string{
+			"problem_id": params.ProblemId,
+		},
+		map[string]string{
+			"limit":      PointerIntToStr(params.Limit),
+			"page_token": params.PageToken,
+			"sort_by":    string(params.SortBy),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body SupportBundleInfoResultsPage
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// ProblemSupportBundlesListAllPages: List support bundles attached to problem
+//
+// This method is a wrapper around the `ProblemSupportBundlesList` method.
+// This method returns all the pages at once.
+func (c *Client) ProblemSupportBundlesListAllPages(
+	ctx context.Context,
+	params ProblemSupportBundlesListParams,
+) ([]SupportBundleInfo, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	var allPages []SupportBundleInfo
+	params.PageToken = ""
+	params.Limit = NewPointer(100)
+	for {
+		page, err := c.ProblemSupportBundlesList(ctx, params)
+		if err != nil {
+			return nil, err
+		}
+		allPages = append(allPages, page.Items...)
+		if page.NextPage == "" || page.NextPage == params.PageToken {
+			break
+		}
+		params.PageToken = page.NextPage
+	}
+
+	return allPages, nil
+}
+
 // ScimTokenList: List SCIM tokens
 // Specify the silo by name or ID using the `silo` query parameter.
 func (c *Client) ScimTokenList(
@@ -16214,6 +17200,162 @@ func (c *Client) SiloUtilizationView(
 	return &body, nil
 }
 
+// WicketSshAuthView: View the details of a `wicket` SSH setting
+// This endpoint returns the most-recently-created setting by default. It can also return a setting
+// specified by generation number; e.g., if the `wicket` SSH auth status endpoint indicates an older
+// generation is still in
+// effect.
+func (c *Client) WicketSshAuthView(
+	ctx context.Context,
+	params WicketSshAuthViewParams,
+) (*WicketSshAuth, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/wicket/ssh-auth"),
+		map[string]string{},
+		map[string]string{
+			"generation": PointerUint64ToStr(params.Generation),
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body WicketSshAuth
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// WicketSshAuthCreate: Add an SSH authentication setting for access to `wicket`
+// This setting is applied system-wide to SSH connections to `wicket` via the technician port.
+// Application of the requested setting happens asynchronously in the background. Use the `wicket`
+// SSH auth status endpoint to
+// view the setting in effect on all sleds.
+func (c *Client) WicketSshAuthCreate(
+	ctx context.Context,
+	params WicketSshAuthCreateParams,
+) (*WicketSshAuth, error) {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	// Encode the request body as json.
+	b := new(bytes.Buffer)
+	if err := json.NewEncoder(b).Encode(params.Body); err != nil {
+		return nil, fmt.Errorf("encoding json body request failed: %v", err)
+	}
+
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		b,
+		"POST",
+		resolveRelative(c.host, "/v1/system/wicket/ssh-auth"),
+		map[string]string{},
+		map[string]string{},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body WicketSshAuth
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// WicketSshAuthStatus: View the status of `wicket` SSH authentication across the system
+// When a new `wicket` SSH authentication setting is created, the Oxide control plane asynchronously
+// distributes that setting to all sleds. This endpoint reports the progress of that distribution.
+// When `effective_generation` matches `target_generation`, then the latest setting is in effect.
+// The response also includes details about the progress
+// of distribution to each sled in the system.
+func (c *Client) WicketSshAuthStatus(ctx context.Context) (*WicketSshAuthStatus, error) {
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/system/wicket/ssh-auth/status"),
+		map[string]string{},
+		map[string]string{},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body WicketSshAuthStatus
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
 // EXPERIMENTAL: This operation is not yet stable and may change or be removed without notice.
 //
 // ExperimentalTimeseriesQuery: Run project-scoped timeseries query
@@ -16636,6 +17778,51 @@ func (c *Client) UtilizationView(ctx context.Context) (*Utilization, error) {
 	}
 
 	var body Utilization
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		return nil, fmt.Errorf("error decoding response body: %v", err)
+	}
+
+	// Return the response.
+	return &body, nil
+}
+
+// SystemVersion: Fetch version information
+// Returns the latest API version this system supports and the release number of the system software
+// serving the API. No authentication is required, so this endpoint can be called before logging in
+// to find the right docs
+// and CLI or SDK versions.
+func (c *Client) SystemVersion(ctx context.Context) (*SystemVersion, error) {
+	// Create the request
+	req, err := c.buildRequest(
+		ctx,
+		nil,
+		"GET",
+		resolveRelative(c.host, "/v1/version"),
+		map[string]string{},
+		map[string]string{},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("error building request: %v", err)
+	}
+
+	// Send the request.
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("error sending request: %v", err)
+	}
+	defer resp.Body.Close()
+
+	// Create and return an HTTPError when an error response code is received.
+	if err := NewHTTPError(resp); err != nil {
+		return nil, err
+	}
+
+	// Decode the body from the response.
+	if resp.Body == nil {
+		return nil, errors.New("request returned an empty body in the response")
+	}
+
+	var body SystemVersion
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		return nil, fmt.Errorf("error decoding response body: %v", err)
 	}

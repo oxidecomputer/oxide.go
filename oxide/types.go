@@ -3279,6 +3279,26 @@ type ConsoleSessionResultsPage struct {
 	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
 }
 
+// ControlPlanePrecheck is result of the check that the control plane has finished recovering from
+// previous expungements
+//
+// This check passes when the system has accounted for all expunged sleds and physical disks, has
+// finished deploying
+// replacements for any control plane components that were lost, and those replacements are working.
+//
+// This check may report risks while the system deploys control plane components for reasons other
+// than repair,
+// such as to a newly added sled or physical disk or as part of a self-service update.
+//
+// Required fields:
+// - Risks
+type ControlPlanePrecheck struct {
+	// Risks is human-readable descriptions of risks found by this check
+	//
+	// If this list is empty, this check passed.
+	Risks []string `json:"risks" yaml:"risks"`
+}
+
 // Cumulativedouble is a cumulative or counter data type.
 //
 // Required fields:
@@ -4774,6 +4794,33 @@ func (v DiskState) AsFaulted() (*DiskStateFaulted, bool) {
 // DiskType is the type definition for a DiskType.
 type DiskType string
 
+// DistributedStoragePrecheck is result of the check that data in distributed storage that was
+// stored on
+// expunged physical disks has been fully re-replicated
+//
+// Distributed storage includes distributed disks, snapshots, and images.  It does not include local
+// disks.
+//
+// Required fields:
+// - ExpungedDisksWithData
+// - RegionReplacementsInProgress
+// - RegionSnapshotReplacementsInProgress
+// - Risks
+type DistributedStoragePrecheck struct {
+	// ExpungedDisksWithData is number of expunged physical disks that still hold data for
+	// distributed storage
+	ExpungedDisksWithData *uint64 `json:"expunged_disks_with_data" yaml:"expunged_disks_with_data"`
+	// RegionReplacementsInProgress is number of region replacements that have not finished
+	RegionReplacementsInProgress *uint64 `json:"region_replacements_in_progress" yaml:"region_replacements_in_progress"`
+	// RegionSnapshotReplacementsInProgress is number of region snapshot replacements that have not
+	// finished
+	RegionSnapshotReplacementsInProgress *uint64 `json:"region_snapshot_replacements_in_progress" yaml:"region_snapshot_replacements_in_progress"`
+	// Risks is human-readable descriptions of risks found by this check
+	//
+	// If this list is empty, this check passed.
+	Risks []string `json:"risks" yaml:"risks"`
+}
+
 // Distributiondouble is a distribution is a sequence of bins and counts in those bins, and some
 // statistical information
 // tracked to compute the mean, standard deviation, and quantile estimates.
@@ -4839,6 +4886,28 @@ type Error struct {
 	ErrorCode string `json:"error_code,omitempty" yaml:"error_code,omitempty"`
 	Message   string `json:"message"              yaml:"message"`
 	RequestId string `json:"request_id"           yaml:"request_id"`
+}
+
+// ExpungePrecheck is result of checking whether it'd be dangerous to expunge a working sled or
+// physical disk
+//
+// If `ok` is `true`, no check found any risks. Otherwise, each check lists the risks that it found.
+//
+// Required fields:
+// - ControlPlane
+// - DistributedStorage
+// - Ok
+type ExpungePrecheck struct {
+	// ControlPlane is whether the control plane has finished recovering from previous expungements
+	ControlPlane ControlPlanePrecheck `json:"control_plane" yaml:"control_plane"`
+	// DistributedStorage is whether data in distributed storage that was stored on expunged
+	// physical disks has
+	// been fully re-replicated
+	DistributedStorage DistributedStoragePrecheck `json:"distributed_storage" yaml:"distributed_storage"`
+	// Ok is whether all checks passed
+	//
+	// This is `true` if and only if none of the checks below found any risks.
+	Ok *bool `json:"ok" yaml:"ok"`
 }
 
 // externalIpVariant is implemented by ExternalIp variants.
@@ -6543,6 +6612,238 @@ func (v ImageSource) AsSnapshot() (*ImageSourceSnapshot, bool) {
 	return val, ok
 }
 
+// ImpactState is the resource is currently impacted by the active problem.
+type ImpactState string
+
+// impactedResourceVariant is implemented by ImpactedResource variants.
+type impactedResourceVariant interface {
+	isImpactedResourceVariant()
+}
+
+// ImpactedResourceResourceType is the type definition for a ImpactedResourceResourceType.
+type ImpactedResourceResourceType string
+
+// ImpactedResourceSled is a variant of ImpactedResource.
+type ImpactedResourceSled struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourceSled) isImpactedResourceVariant() {}
+
+// ImpactedResourceSwitch is a variant of ImpactedResource.
+type ImpactedResourceSwitch struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourceSwitch) isImpactedResourceVariant() {}
+
+// ImpactedResourceSwitchPort is a variant of ImpactedResource.
+type ImpactedResourceSwitchPort struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourceSwitchPort) isImpactedResourceVariant() {}
+
+// ImpactedResourcePhysicalDisk is a variant of ImpactedResource.
+type ImpactedResourcePhysicalDisk struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourcePhysicalDisk) isImpactedResourceVariant() {}
+
+// ImpactedResourceInstance is a variant of ImpactedResource.
+type ImpactedResourceInstance struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourceInstance) isImpactedResourceVariant() {}
+
+// ImpactedResourceDisk is a variant of ImpactedResource.
+type ImpactedResourceDisk struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourceDisk) isImpactedResourceVariant() {}
+
+// ImpactedResourceImage is a variant of ImpactedResource.
+type ImpactedResourceImage struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourceImage) isImpactedResourceVariant() {}
+
+// ImpactedResourceSnapshot is a variant of ImpactedResource.
+type ImpactedResourceSnapshot struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourceSnapshot) isImpactedResourceVariant() {}
+
+// ImpactedResourceSilo is a variant of ImpactedResource.
+type ImpactedResourceSilo struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (ImpactedResourceSilo) isImpactedResourceVariant() {}
+
+// ImpactedResource is aPI resource types which may be impacted by a problem.
+type ImpactedResource struct {
+	Value impactedResourceVariant
+}
+
+func (v ImpactedResource) ResourceType() ImpactedResourceResourceType {
+	switch v.Value.(type) {
+	case ImpactedResourceSled, *ImpactedResourceSled:
+		return ImpactedResourceResourceTypeSled
+	case ImpactedResourceSwitch, *ImpactedResourceSwitch:
+		return ImpactedResourceResourceTypeSwitch
+	case ImpactedResourceSwitchPort, *ImpactedResourceSwitchPort:
+		return ImpactedResourceResourceTypeSwitchPort
+	case ImpactedResourcePhysicalDisk, *ImpactedResourcePhysicalDisk:
+		return ImpactedResourceResourceTypePhysicalDisk
+	case ImpactedResourceInstance, *ImpactedResourceInstance:
+		return ImpactedResourceResourceTypeInstance
+	case ImpactedResourceDisk, *ImpactedResourceDisk:
+		return ImpactedResourceResourceTypeDisk
+	case ImpactedResourceImage, *ImpactedResourceImage:
+		return ImpactedResourceResourceTypeImage
+	case ImpactedResourceSnapshot, *ImpactedResourceSnapshot:
+		return ImpactedResourceResourceTypeSnapshot
+	case ImpactedResourceSilo, *ImpactedResourceSilo:
+		return ImpactedResourceResourceTypeSilo
+	default:
+		return ""
+	}
+}
+
+func (v *ImpactedResource) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"resource_type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value impactedResourceVariant
+	switch d.Type {
+	case "sled":
+		value = &ImpactedResourceSled{}
+	case "switch":
+		value = &ImpactedResourceSwitch{}
+	case "switch_port":
+		value = &ImpactedResourceSwitchPort{}
+	case "physical_disk":
+		value = &ImpactedResourcePhysicalDisk{}
+	case "instance":
+		value = &ImpactedResourceInstance{}
+	case "disk":
+		value = &ImpactedResourceDisk{}
+	case "image":
+		value = &ImpactedResourceImage{}
+	case "snapshot":
+		value = &ImpactedResourceSnapshot{}
+	case "silo":
+		value = &ImpactedResourceSilo{}
+	default:
+		return fmt.Errorf(
+			"unknown variant %q, expected 'sled' or 'switch' or 'switch_port' or 'physical_disk' or 'instance' or 'disk' or 'image' or 'snapshot' or 'silo'",
+			d.Type,
+		)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v ImpactedResource) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["resource_type"] = v.ResourceType()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsSled attempts to convert the ImpactedResource to a ImpactedResourceSled.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsSled() (*ImpactedResourceSled, bool) {
+	val, ok := v.Value.(*ImpactedResourceSled)
+	return val, ok
+}
+
+// AsSwitch attempts to convert the ImpactedResource to a ImpactedResourceSwitch.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsSwitch() (*ImpactedResourceSwitch, bool) {
+	val, ok := v.Value.(*ImpactedResourceSwitch)
+	return val, ok
+}
+
+// AsSwitchPort attempts to convert the ImpactedResource to a ImpactedResourceSwitchPort.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsSwitchPort() (*ImpactedResourceSwitchPort, bool) {
+	val, ok := v.Value.(*ImpactedResourceSwitchPort)
+	return val, ok
+}
+
+// AsPhysicalDisk attempts to convert the ImpactedResource to a ImpactedResourcePhysicalDisk.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsPhysicalDisk() (*ImpactedResourcePhysicalDisk, bool) {
+	val, ok := v.Value.(*ImpactedResourcePhysicalDisk)
+	return val, ok
+}
+
+// AsInstance attempts to convert the ImpactedResource to a ImpactedResourceInstance.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsInstance() (*ImpactedResourceInstance, bool) {
+	val, ok := v.Value.(*ImpactedResourceInstance)
+	return val, ok
+}
+
+// AsDisk attempts to convert the ImpactedResource to a ImpactedResourceDisk.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsDisk() (*ImpactedResourceDisk, bool) {
+	val, ok := v.Value.(*ImpactedResourceDisk)
+	return val, ok
+}
+
+// AsImage attempts to convert the ImpactedResource to a ImpactedResourceImage.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsImage() (*ImpactedResourceImage, bool) {
+	val, ok := v.Value.(*ImpactedResourceImage)
+	return val, ok
+}
+
+// AsSnapshot attempts to convert the ImpactedResource to a ImpactedResourceSnapshot.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsSnapshot() (*ImpactedResourceSnapshot, bool) {
+	val, ok := v.Value.(*ImpactedResourceSnapshot)
+	return val, ok
+}
+
+// AsSilo attempts to convert the ImpactedResource to a ImpactedResourceSilo.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ImpactedResource) AsSilo() (*ImpactedResourceSilo, bool) {
+	val, ok := v.Value.(*ImpactedResourceSilo)
+	return val, ok
+}
+
 // ImportBlocksBulkWrite is parameters for importing blocks with a bulk write
 //
 // Required fields:
@@ -6666,9 +6967,11 @@ func (v ImportExportPolicy) AsAllow() (*ImportExportPolicyAllow, bool) {
 // - Ncpus
 // - ProjectId
 // - RunState
+// - StopTimeoutSeconds
 // - TimeCreated
 // - TimeModified
 // - TimeRunStateUpdated
+// - VirtualPlatform
 type Instance struct {
 	// AutoRestartCooldownExpiration is the time at which the auto-restart cooldown period for this
 	// instance completes, permitting it to be automatically restarted again. If the instance enters
@@ -6694,7 +6997,7 @@ type Instance struct {
 	// instance will be auto-restarted, based on its current policy or the default if it
 	// has no configured policy.
 	AutoRestartPolicy InstanceAutoRestartPolicy `json:"auto_restart_policy,omitzero" yaml:"auto_restart_policy,omitzero"`
-	// BootDiskId is the ID of the disk used to boot this instance, if a specific one is assigned
+	// BootDiskId is the ID of the disk used to boot this instance, if a specific one is assigned.
 	BootDiskId string `json:"boot_disk_id,omitempty" yaml:"boot_disk_id,omitempty"`
 	// CpuPlatform is the CPU platform for this instance. If this is `null`, the instance requires
 	// no particular CPU
@@ -6708,15 +7011,15 @@ type Instance struct {
 	// value. Changes only take effect on the next instance
 	// restart.
 	EnableJumboFrames *bool `json:"enable_jumbo_frames" yaml:"enable_jumbo_frames"`
-	// Hostname is rFC1035-compliant hostname for the instance
+	// Hostname is rFC1035-compliant hostname for the instance.
 	Hostname string `json:"hostname" yaml:"hostname"`
 	// Id is unique, immutable, system-controlled identifier for each resource
 	Id string `json:"id" yaml:"id"`
-	// Memory is memory allocated for this instance
+	// Memory is memory allocated for this instance.
 	Memory ByteCount `json:"memory" yaml:"memory"`
 	// Name is unique, mutable, user-controlled identifier for each resource
 	Name Name `json:"name" yaml:"name"`
-	// Ncpus is number of CPUs allocated for this instance
+	// Ncpus is number of CPUs allocated for this instance.
 	Ncpus InstanceCpuCount `json:"ncpus" yaml:"ncpus"`
 	// ProjectId is iD for the project containing this instance
 	ProjectId string `json:"project_id" yaml:"project_id"`
@@ -6726,6 +7029,19 @@ type Instance struct {
 	// includes states related
 	// to the Instance's lifecycle
 	RunState InstanceState `json:"run_state" yaml:"run_state"`
+	// StopTimeoutSeconds is how long the guest is given to shut itself down before it is forcibly
+	// powered off,
+	// after an ACPI power button press.
+	//
+	// If the timeout period is configured for zero seconds, the instance is stopped as if power was
+	// immediately pulled;
+	// no notification is sent to the guest.
+	//
+	// This timeout period applies when the instance is non-forcefully stopped for any reason,
+	// including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A
+	// stop or reboot request with `force: true`
+	// bypasses this timeout.
+	StopTimeoutSeconds StopTimeoutSeconds `json:"stop_timeout_seconds" yaml:"stop_timeout_seconds"`
 	// TimeCreated is timestamp when this resource was created
 	TimeCreated *time.Time `json:"time_created" yaml:"time_created"`
 	// TimeLastAutoRestarted is the timestamp of the most recent time this instance was
@@ -6737,6 +7053,12 @@ type Instance struct {
 	// TimeModified is timestamp when this resource was last modified
 	TimeModified        *time.Time `json:"time_modified"          yaml:"time_modified"`
 	TimeRunStateUpdated *time.Time `json:"time_run_state_updated" yaml:"time_run_state_updated"`
+	// VirtualPlatform is the virtual platform for this instance.
+	//
+	// An instance's virtual platform specifies guest software's perception of emulated hardware's
+	// identifiers, features, and in some cases, behavior. See the documentation of
+	// `InstanceVirtualPlatform` for more details.
+	VirtualPlatform InstanceVirtualPlatform `json:"virtual_platform" yaml:"virtual_platform"`
 }
 
 // InstanceAutoRestartPolicy is the instance should not be automatically restarted by the control
@@ -6791,8 +7113,8 @@ type InstanceCreate struct {
 	BootDisk InstanceDiskAttachment `json:"boot_disk,omitzero" yaml:"boot_disk,omitzero"`
 	// CpuPlatform is the CPU platform to be used for this instance. If this is `null`, the instance
 	// requires no particular CPU platform; when it is started the instance will have the most
-	// general CPU platform supported by
-	// the sled it is initially placed on.
+	// broadly-compatible CPU platform supported
+	// by the sled it is placed on when started.
 	CpuPlatform InstanceCpuPlatform `json:"cpu_platform,omitzero" yaml:"cpu_platform,omitzero"`
 	Description string              `json:"description"           yaml:"description"`
 	// Disks is a list of disks to be attached to the instance.
@@ -6815,9 +7137,9 @@ type InstanceCreate struct {
 	// external addresses can
 	// be used to provide a fixed, known IP address for making inbound connections to the instance.
 	ExternalIps []ExternalIpCreate `json:"external_ips,omitempty" yaml:"external_ips,omitempty"`
-	// Hostname is the hostname to be assigned to the instance
+	// Hostname is the hostname to be assigned to the instance.
 	Hostname Hostname `json:"hostname" yaml:"hostname"`
-	// Memory is the amount of RAM (in bytes) to be allocated to the instance
+	// Memory is the amount of RAM (in bytes) to be allocated to the instance.
 	Memory ByteCount `json:"memory" yaml:"memory"`
 	// MulticastGroups is multicast groups this instance should join at creation.
 	//
@@ -6829,7 +7151,7 @@ type InstanceCreate struct {
 	// but they may contain a UUID. They
 	// can be at most 63 characters long.
 	Name Name `json:"name" yaml:"name"`
-	// Ncpus is the number of vCPUs to be allocated to the instance
+	// Ncpus is the number of vCPUs to be allocated to the instance.
 	Ncpus InstanceCpuCount `json:"ncpus" yaml:"ncpus"`
 	// NetworkInterfaces is the network interfaces to be created for this instance.
 	NetworkInterfaces InstanceNetworkInterfaceAttachment `json:"network_interfaces,omitzero" yaml:"network_interfaces,omitzero"`
@@ -6843,10 +7165,36 @@ type InstanceCreate struct {
 	SshPublicKeys []NameOrId `json:"ssh_public_keys" yaml:"ssh_public_keys"`
 	// Start is should this instance be started upon creation; true by default.
 	Start *bool `json:"start,omitempty" yaml:"start,omitempty"`
+	// StopTimeoutSeconds is how long the guest is given to shut itself down before it is forcibly
+	// powered off,
+	// after an ACPI power button press.
+	//
+	// If the timeout period is configured for zero seconds, the instance is stopped as if power was
+	// immediately pulled;
+	// no notification is sent to the guest.
+	//
+	// This timeout period applies when the instance is non-forcefully stopped for any reason,
+	// including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A
+	// stop or reboot request with `force: true`
+	// bypasses this timeout.
+	//
+	// If not provided, the timeout period will be set to zero, meaning instance stop will be
+	// immediate with no
+	// notification.
+	StopTimeoutSeconds StopTimeoutSeconds `json:"stop_timeout_seconds,omitempty" yaml:"stop_timeout_seconds,omitempty"`
 	// UserData is user data for instance initialization systems (such as cloud-init). Must be a
 	// Base64-encoded string, as specified in RFC 4648 § 4 (+ and / characters with padding).
 	// Maximum 32 KiB unencoded data.
 	UserData string `json:"user_data,omitempty" yaml:"user_data,omitempty"`
+	// VirtualPlatform is an instance's virtual platform specifies guest software's perception of
+	// emulated hardware's
+	// identifiers, features, and in some cases, behavior.
+	//
+	// Some combinations of vCPU count, CPU platform, and memory may require specific virtual
+	// platforms, or be incompatible with other virtual platforms.  See the documentation of
+	// `InstanceVirtualPlatform` for more details.
+	//
+	VirtualPlatform InstanceVirtualPlatform `json:"virtual_platform,omitzero" yaml:"virtual_platform,omitzero"`
 }
 
 // instanceDiskAttachmentVariant is implemented by InstanceDiskAttachment variants.
@@ -6972,6 +7320,57 @@ type InstanceMulticastGroupJoin struct {
 	// required for SSM
 	// groups (232.0.0.0/8, ff3x::/32).
 	SourceIps []string `json:"source_ips" yaml:"source_ips"`
+}
+
+// InstanceMulticastMember is view of an instance's membership in a multicast group.
+//
+// Required fields:
+// - Description
+// - Id
+// - InstanceId
+// - MulticastGroupId
+// - MulticastIp
+// - Name
+// - SourceIps
+// - State
+// - TimeCreated
+// - TimeModified
+type InstanceMulticastMember struct {
+	// Description is human-readable free-form text about a resource
+	Description string `json:"description" yaml:"description"`
+	// Id is unique, immutable, system-controlled identifier for each resource
+	Id string `json:"id" yaml:"id"`
+	// InstanceId is the ID of the instance that is a member of this group.
+	InstanceId string `json:"instance_id" yaml:"instance_id"`
+	// MulticastGroupId is the ID of the multicast group this member belongs to.
+	MulticastGroupId string `json:"multicast_group_id" yaml:"multicast_group_id"`
+	// MulticastIp is the multicast IP address of the group this member belongs to.
+	MulticastIp string `json:"multicast_ip" yaml:"multicast_ip"`
+	// Name is unique, mutable, user-controlled identifier for each resource
+	Name Name `json:"name" yaml:"name"`
+	// SourceIps is source IP addresses for this member's multicast subscription.
+	//
+	// - **ASM**: Sources are optional. Empty array means any source is allowed. Non-empty array
+	// enables source filtering
+	// (IGMPv3/MLDv2). - **SSM**: Sources are required for SSM addresses (232/8, ff3x::/32).
+	SourceIps []string `json:"source_ips" yaml:"source_ips"`
+	// State is current state of the multicast group membership.
+	State string `json:"state" yaml:"state"`
+	// TimeCreated is timestamp when this resource was created
+	TimeCreated *time.Time `json:"time_created" yaml:"time_created"`
+	// TimeModified is timestamp when this resource was last modified
+	TimeModified *time.Time `json:"time_modified" yaml:"time_modified"`
+}
+
+// InstanceMulticastMemberResultsPage is a single page of results
+//
+// Required fields:
+// - Items
+type InstanceMulticastMemberResultsPage struct {
+	// Items is list of items on this page of results
+	Items []InstanceMulticastMember `json:"items" yaml:"items"`
+	// NextPage is token used to fetch the next page of results (if any)
+	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
 }
 
 // InstanceNetworkInterface is an `InstanceNetworkInterface` represents a virtual network interface
@@ -7280,6 +7679,8 @@ type InstanceState string
 // - EnableJumboFrames
 // - Memory
 // - Ncpus
+// - StopTimeoutSeconds
+// - VirtualPlatform
 type InstanceUpdate struct {
 	// AutoRestartPolicy is the auto-restart policy for this instance.
 	//
@@ -7316,7 +7717,7 @@ type InstanceUpdate struct {
 	// requires the fleet-wide jumbo-frames opt-in to be enabled. Changes only take effect on the
 	// next instance restart.
 	EnableJumboFrames *bool `json:"enable_jumbo_frames" yaml:"enable_jumbo_frames"`
-	// Memory is the amount of RAM (in bytes) to be allocated to the instance
+	// Memory is the amount of RAM (in bytes) to be allocated to the instance.
 	Memory ByteCount `json:"memory" yaml:"memory"`
 	// MulticastGroups is multicast groups this instance should join.
 	//
@@ -7331,43 +7732,38 @@ type InstanceUpdate struct {
 	//
 	// If not provided, the instance's multicast group membership will not be changed.
 	MulticastGroups []MulticastGroupJoinSpec `json:"multicast_groups" yaml:"multicast_groups"`
-	// Ncpus is the number of vCPUs to be allocated to the instance
+	// Ncpus is the number of vCPUs to be allocated to the instance.
 	Ncpus InstanceCpuCount `json:"ncpus" yaml:"ncpus"`
+	// StopTimeoutSeconds is how long the guest is given to shut itself down before it is forcibly
+	// powered off,
+	// after an ACPI power button press.
+	//
+	// If the timeout period is configured for zero seconds, the instance is stopped as if power was
+	// immediately pulled;
+	// no notification is sent to the guest.
+	//
+	// This timeout period applies when the instance is non-forcefully stopped for any reason,
+	// including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A
+	// stop or reboot request with `force: true`
+	// bypasses this timeout.
+	//
+	// This timeout applies starting from the next instance stop after the update completes; if a
+	// shutdown is in progress when the instance is updated, that in-progress shutdown's timeout (if
+	// any) is not altered.
+	StopTimeoutSeconds StopTimeoutSeconds `json:"stop_timeout_seconds" yaml:"stop_timeout_seconds"`
+	// VirtualPlatform is an instance's virtual platform specifies guest software's perception of
+	// emulated hardware's
+	// identifiers, features, and in some cases, behavior.
+	//
+	// Some combinations of vCPU count, CPU platform, and memory may require specific virtual
+	// platforms, or be incompatible with other virtual platforms.  See the documentation of
+	// `InstanceVirtualPlatform` for more details.
+	//
+	VirtualPlatform InstanceVirtualPlatform `json:"virtual_platform" yaml:"virtual_platform"`
 }
 
-// InterfaceNumUnknown is the type definition for a InterfaceNumUnknown.
-//
-// Required fields:
-// - Unknown
-type InterfaceNumUnknown struct {
-	Unknown *int `json:"unknown" yaml:"unknown"`
-}
-
-// InterfaceNumIfIndex is the type definition for a InterfaceNumIfIndex.
-//
-// Required fields:
-// - IfIndex
-type InterfaceNumIfIndex struct {
-	IfIndex *int `json:"if_index" yaml:"if_index"`
-}
-
-// InterfaceNumPortNumber is the type definition for a InterfaceNumPortNumber.
-//
-// Required fields:
-// - PortNumber
-type InterfaceNumPortNumber struct {
-	PortNumber *int `json:"port_number" yaml:"port_number"`
-}
-
-// InterfaceNum is the type definition for a InterfaceNum.
-type InterfaceNum struct {
-	// Unknown is the type definition for a Unknown.
-	Unknown *int `json:"unknown,omitempty" yaml:"unknown,omitempty"`
-	// IfIndex is the type definition for a IfIndex.
-	IfIndex *int `json:"if_index,omitempty" yaml:"if_index,omitempty"`
-	// PortNumber is the type definition for a PortNumber.
-	PortNumber *int `json:"port_number,omitempty" yaml:"port_number,omitempty"`
-}
+// InstanceVirtualPlatform is the type definition for a InstanceVirtualPlatform.
+type InstanceVirtualPlatform string
 
 // InternetGateway is an internet gateway provides a path between VPC networks and external
 // networks.
@@ -8134,11 +8530,444 @@ type LinkConfigCreate struct {
 	TxEq *TxEqConfig `json:"tx_eq,omitempty" yaml:"tx_eq,omitempty"`
 }
 
+// linkFaultVariant is implemented by LinkFault variants.
+type linkFaultVariant interface {
+	isLinkFaultVariant()
+}
+
+// LinkFaultType is the type definition for a LinkFaultType.
+type LinkFaultType string
+
+// LinkFaultFlap is a variant of LinkFault.
+type LinkFaultFlap struct {
+	Value string `json:"value" yaml:"value"`
+}
+
+func (LinkFaultFlap) isLinkFaultVariant() {}
+
+// LinkFaultAutoneg is a variant of LinkFault.
+type LinkFaultAutoneg struct {
+	Value string `json:"value" yaml:"value"`
+}
+
+func (LinkFaultAutoneg) isLinkFaultVariant() {}
+
+// LinkFaultInjected is a variant of LinkFault.
+type LinkFaultInjected struct {
+	Value string `json:"value" yaml:"value"`
+}
+
+func (LinkFaultInjected) isLinkFaultVariant() {}
+
+// LinkFault is contextualizes a link's failure mode.
+type LinkFault struct {
+	Value linkFaultVariant
+}
+
+func (v LinkFault) Type() LinkFaultType {
+	switch v.Value.(type) {
+	case LinkFaultFlap, *LinkFaultFlap:
+		return LinkFaultTypeFlap
+	case LinkFaultAutoneg, *LinkFaultAutoneg:
+		return LinkFaultTypeAutoneg
+	case LinkFaultInjected, *LinkFaultInjected:
+		return LinkFaultTypeInjected
+	default:
+		return ""
+	}
+}
+
+func (v *LinkFault) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value linkFaultVariant
+	switch d.Type {
+	case "flap":
+		value = &LinkFaultFlap{}
+	case "autoneg":
+		value = &LinkFaultAutoneg{}
+	case "injected":
+		value = &LinkFaultInjected{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'flap' or 'autoneg' or 'injected'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v LinkFault) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["type"] = v.Type()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsFlap attempts to convert the LinkFault to a LinkFaultFlap.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LinkFault) AsFlap() (*LinkFaultFlap, bool) {
+	val, ok := v.Value.(*LinkFaultFlap)
+	return val, ok
+}
+
+// AsAutoneg attempts to convert the LinkFault to a LinkFaultAutoneg.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LinkFault) AsAutoneg() (*LinkFaultAutoneg, bool) {
+	val, ok := v.Value.(*LinkFaultAutoneg)
+	return val, ok
+}
+
+// AsInjected attempts to convert the LinkFault to a LinkFaultInjected.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LinkFault) AsInjected() (*LinkFaultInjected, bool) {
+	val, ok := v.Value.(*LinkFaultInjected)
+	return val, ok
+}
+
 // LinkFec is firecode forward error correction.
 type LinkFec string
 
 // LinkSpeed is zero gigabits per second.
 type LinkSpeed string
+
+// linkStateVariant is implemented by LinkState variants.
+type linkStateVariant interface {
+	isLinkStateVariant()
+}
+
+// LinkStateType is the type definition for a LinkStateType.
+type LinkStateType string
+
+// LinkStateConfigError is a variant of LinkState.
+type LinkStateConfigError struct {
+	Value string `json:"value" yaml:"value"`
+}
+
+func (LinkStateConfigError) isLinkStateVariant() {}
+
+// LinkStateUp is a variant of LinkState.
+type LinkStateUp struct {
+}
+
+func (LinkStateUp) isLinkStateVariant() {}
+
+// LinkStateDown is a variant of LinkState.
+type LinkStateDown struct {
+}
+
+func (LinkStateDown) isLinkStateVariant() {}
+
+// LinkStateFaulted is a variant of LinkState.
+type LinkStateFaulted struct {
+	// Value is contextualizes a link's failure mode.
+	Value LinkFault `json:"value" yaml:"value"`
+}
+
+func (LinkStateFaulted) isLinkStateVariant() {}
+
+// LinkStateUnknown is a variant of LinkState.
+type LinkStateUnknown struct {
+}
+
+func (LinkStateUnknown) isLinkStateVariant() {}
+
+// LinkState is the state of a data link with a peer.
+type LinkState struct {
+	Value linkStateVariant
+}
+
+func (v LinkState) Type() LinkStateType {
+	switch v.Value.(type) {
+	case LinkStateConfigError, *LinkStateConfigError:
+		return LinkStateTypeConfigError
+	case LinkStateUp, *LinkStateUp:
+		return LinkStateTypeUp
+	case LinkStateDown, *LinkStateDown:
+		return LinkStateTypeDown
+	case LinkStateFaulted, *LinkStateFaulted:
+		return LinkStateTypeFaulted
+	case LinkStateUnknown, *LinkStateUnknown:
+		return LinkStateTypeUnknown
+	default:
+		return ""
+	}
+}
+
+func (v *LinkState) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value linkStateVariant
+	switch d.Type {
+	case "config_error":
+		value = &LinkStateConfigError{}
+	case "up":
+		value = &LinkStateUp{}
+	case "down":
+		value = &LinkStateDown{}
+	case "faulted":
+		value = &LinkStateFaulted{}
+	case "unknown":
+		value = &LinkStateUnknown{}
+	default:
+		return fmt.Errorf(
+			"unknown variant %q, expected 'config_error' or 'up' or 'down' or 'faulted' or 'unknown'",
+			d.Type,
+		)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v LinkState) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["type"] = v.Type()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsConfigError attempts to convert the LinkState to a LinkStateConfigError.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LinkState) AsConfigError() (*LinkStateConfigError, bool) {
+	val, ok := v.Value.(*LinkStateConfigError)
+	return val, ok
+}
+
+// AsUp attempts to convert the LinkState to a LinkStateUp.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LinkState) AsUp() (*LinkStateUp, bool) {
+	val, ok := v.Value.(*LinkStateUp)
+	return val, ok
+}
+
+// AsDown attempts to convert the LinkState to a LinkStateDown.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LinkState) AsDown() (*LinkStateDown, bool) {
+	val, ok := v.Value.(*LinkStateDown)
+	return val, ok
+}
+
+// AsFaulted attempts to convert the LinkState to a LinkStateFaulted.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LinkState) AsFaulted() (*LinkStateFaulted, bool) {
+	val, ok := v.Value.(*LinkStateFaulted)
+	return val, ok
+}
+
+// AsUnknown attempts to convert the LinkState to a LinkStateUnknown.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LinkState) AsUnknown() (*LinkStateUnknown, bool) {
+	val, ok := v.Value.(*LinkStateUnknown)
+	return val, ok
+}
+
+// LinkView is summarizes properties of an ethernet-capable link within a switch port.
+//
+// Required fields:
+// - Autoneg
+// - Enabled
+// - FsmState
+// - Kr
+// - LinkState
+// - Mac
+// - Media
+// - Presence
+// - Speed
+type LinkView struct {
+	// Autoneg is true if this link is configured to autonegotiate with its peer.
+	Autoneg *bool `json:"autoneg" yaml:"autoneg"`
+	// Enabled is true if this link is enabled.
+	Enabled *bool `json:"enabled" yaml:"enabled"`
+	// Fec is the error-correction scheme for this link.
+	//
+	// Absent if a default scheme was requested, but that default has not yet been determined for
+	// the link.
+	Fec LinkFec `json:"fec,omitzero" yaml:"fec,omitzero"`
+	// FsmState is current state in the autonegotiation/link-training finite state machine.
+	FsmState string `json:"fsm_state" yaml:"fsm_state"`
+	// Kr is true if this link is in KR mode, i.e., is on a cabled backplane.
+	Kr *bool `json:"kr" yaml:"kr"`
+	// LinkState is the link's current operational status.
+	LinkState LinkState `json:"link_state" yaml:"link_state"`
+	// Mac is the link's MAC address.
+	Mac MacAddr `json:"mac" yaml:"mac"`
+	// Media is the physical media underlying this link.
+	Media PortMedia `json:"media" yaml:"media"`
+	// Presence is true if the transceiver module has detected a media presence.
+	Presence *bool `json:"presence" yaml:"presence"`
+	// Speed is the speed of the link.
+	Speed LinkSpeed `json:"speed" yaml:"speed"`
+}
+
+// lldpInterfaceNumVariant is implemented by LldpInterfaceNum variants.
+type lldpInterfaceNumVariant interface {
+	isLldpInterfaceNumVariant()
+}
+
+// LldpInterfaceNumType is the type definition for a LldpInterfaceNumType.
+type LldpInterfaceNumType string
+
+// LldpInterfaceNumUnknown is a variant of LldpInterfaceNum.
+type LldpInterfaceNumUnknown struct {
+	Value *int `json:"value" yaml:"value"`
+}
+
+func (LldpInterfaceNumUnknown) isLldpInterfaceNumVariant() {}
+
+// LldpInterfaceNumIfIndex is a variant of LldpInterfaceNum.
+type LldpInterfaceNumIfIndex struct {
+	Value *int `json:"value" yaml:"value"`
+}
+
+func (LldpInterfaceNumIfIndex) isLldpInterfaceNumVariant() {}
+
+// LldpInterfaceNumPortNumber is a variant of LldpInterfaceNum.
+type LldpInterfaceNumPortNumber struct {
+	Value *int `json:"value" yaml:"value"`
+}
+
+func (LldpInterfaceNumPortNumber) isLldpInterfaceNumVariant() {}
+
+// LldpInterfaceNum is the port or interface through which an LLDP neighbor's address may be
+// reached.
+type LldpInterfaceNum struct {
+	Value lldpInterfaceNumVariant
+}
+
+func (v LldpInterfaceNum) Type() LldpInterfaceNumType {
+	switch v.Value.(type) {
+	case LldpInterfaceNumUnknown, *LldpInterfaceNumUnknown:
+		return LldpInterfaceNumTypeUnknown
+	case LldpInterfaceNumIfIndex, *LldpInterfaceNumIfIndex:
+		return LldpInterfaceNumTypeIfIndex
+	case LldpInterfaceNumPortNumber, *LldpInterfaceNumPortNumber:
+		return LldpInterfaceNumTypePortNumber
+	default:
+		return ""
+	}
+}
+
+func (v *LldpInterfaceNum) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value lldpInterfaceNumVariant
+	switch d.Type {
+	case "unknown":
+		value = &LldpInterfaceNumUnknown{}
+	case "if_index":
+		value = &LldpInterfaceNumIfIndex{}
+	case "port_number":
+		value = &LldpInterfaceNumPortNumber{}
+	default:
+		return fmt.Errorf(
+			"unknown variant %q, expected 'unknown' or 'if_index' or 'port_number'",
+			d.Type,
+		)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v LldpInterfaceNum) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["type"] = v.Type()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsUnknown attempts to convert the LldpInterfaceNum to a LldpInterfaceNumUnknown.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LldpInterfaceNum) AsUnknown() (*LldpInterfaceNumUnknown, bool) {
+	val, ok := v.Value.(*LldpInterfaceNumUnknown)
+	return val, ok
+}
+
+// AsIfIndex attempts to convert the LldpInterfaceNum to a LldpInterfaceNumIfIndex.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LldpInterfaceNum) AsIfIndex() (*LldpInterfaceNumIfIndex, bool) {
+	val, ok := v.Value.(*LldpInterfaceNumIfIndex)
+	return val, ok
+}
+
+// AsPortNumber attempts to convert the LldpInterfaceNum to a LldpInterfaceNumPortNumber.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LldpInterfaceNum) AsPortNumber() (*LldpInterfaceNumPortNumber, bool) {
+	val, ok := v.Value.(*LldpInterfaceNumPortNumber)
+	return val, ok
+}
 
 // LldpLinkConfig is a link layer discovery protocol (LLDP) service configuration.
 //
@@ -8185,10 +9014,26 @@ type LldpLinkConfigCreate struct {
 	SystemName string `json:"system_name,omitempty" yaml:"system_name,omitempty"`
 }
 
+// LldpManagementAddress is identifies the address and port/interface by which an LLDP peer may be
+// reached.
+//
+// Required fields:
+// - Addr
+// - InterfaceNum
+// - Oid
+type LldpManagementAddress struct {
+	// Addr is the address by which an LLDP neighbor may be reached.
+	Addr LldpNetworkAddress `json:"addr" yaml:"addr"`
+	// InterfaceNum is the port or interface through which an LLDP neighbor's address may be
+	// reached.
+	InterfaceNum LldpInterfaceNum `json:"interface_num" yaml:"interface_num"`
+	Oid          []int            `json:"oid"           yaml:"oid"`
+}
+
 // LldpNeighbor is information about LLDP advertisements from other network entities directly
-// connected to a switch port.  This structure contains both metadata about when and where the
-// neighbor was seen, as well
-// as the specific information the neighbor was advertising.
+// connected to a switch port. This structure contains both metadata about when and where the
+// neighbor was seen, as well as
+// the specific information the neighbor was advertising.
 //
 // Required fields:
 // - ChassisId
@@ -8196,7 +9041,7 @@ type LldpLinkConfigCreate struct {
 // - LastSeen
 // - LinkName
 // - LocalPort
-// - ManagementIp
+// - ManagementAddrs
 type LldpNeighbor struct {
 	// ChassisId is the LLDP chassis identifier advertised by the neighbor
 	ChassisId string `json:"chassis_id" yaml:"chassis_id"`
@@ -8210,8 +9055,8 @@ type LldpNeighbor struct {
 	LinkName string `json:"link_name" yaml:"link_name"`
 	// LocalPort is the port on which the neighbor was seen
 	LocalPort string `json:"local_port" yaml:"local_port"`
-	// ManagementIp is the LLDP management IP(s) advertised by the neighbor
-	ManagementIp []ManagementAddress `json:"management_ip" yaml:"management_ip"`
+	// ManagementAddrs is the LLDP management address(es) advertised by the neighbor
+	ManagementAddrs []LldpManagementAddress `json:"management_addrs" yaml:"management_addrs"`
 	// SystemDescription is the LLDP system description advertised by the neighbor
 	SystemDescription string `json:"system_description,omitempty" yaml:"system_description,omitempty"`
 	// SystemName is the LLDP system name advertised by the neighbor
@@ -8227,6 +9072,106 @@ type LldpNeighborResultsPage struct {
 	Items []LldpNeighbor `json:"items" yaml:"items"`
 	// NextPage is token used to fetch the next page of results (if any)
 	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
+}
+
+// lldpNetworkAddressVariant is implemented by LldpNetworkAddress variants.
+type lldpNetworkAddressVariant interface {
+	isLldpNetworkAddressVariant()
+}
+
+// LldpNetworkAddressType is the type definition for a LldpNetworkAddressType.
+type LldpNetworkAddressType string
+
+// LldpNetworkAddressIpAddr is a variant of LldpNetworkAddress.
+type LldpNetworkAddressIpAddr struct {
+	Value string `json:"value" yaml:"value"`
+}
+
+func (LldpNetworkAddressIpAddr) isLldpNetworkAddressVariant() {}
+
+// LldpNetworkAddressIeee802 is a variant of LldpNetworkAddress.
+type LldpNetworkAddressIeee802 struct {
+	Value []int `json:"value" yaml:"value"`
+}
+
+func (LldpNetworkAddressIeee802) isLldpNetworkAddressVariant() {}
+
+// LldpNetworkAddress is the address by which an LLDP neighbor may be reached.
+type LldpNetworkAddress struct {
+	Value lldpNetworkAddressVariant
+}
+
+func (v LldpNetworkAddress) Type() LldpNetworkAddressType {
+	switch v.Value.(type) {
+	case LldpNetworkAddressIpAddr, *LldpNetworkAddressIpAddr:
+		return LldpNetworkAddressTypeIpAddr
+	case LldpNetworkAddressIeee802, *LldpNetworkAddressIeee802:
+		return LldpNetworkAddressTypeIeee802
+	default:
+		return ""
+	}
+}
+
+func (v *LldpNetworkAddress) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value lldpNetworkAddressVariant
+	switch d.Type {
+	case "ip_addr":
+		value = &LldpNetworkAddressIpAddr{}
+	case "ieee802":
+		value = &LldpNetworkAddressIeee802{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'ip_addr' or 'ieee802'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v LldpNetworkAddress) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["type"] = v.Type()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsIpAddr attempts to convert the LldpNetworkAddress to a LldpNetworkAddressIpAddr.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LldpNetworkAddress) AsIpAddr() (*LldpNetworkAddressIpAddr, bool) {
+	val, ok := v.Value.(*LldpNetworkAddressIpAddr)
+	return val, ok
+}
+
+// AsIeee802 attempts to convert the LldpNetworkAddress to a LldpNetworkAddressIeee802.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v LldpNetworkAddress) AsIeee802() (*LldpNetworkAddressIeee802, bool) {
+	val, ok := v.Value.(*LldpNetworkAddressIeee802)
+	return val, ok
 }
 
 // LoopbackAddress is a loopback address is an address that is assigned to a rack switch but is not
@@ -8293,17 +9238,6 @@ type LoopbackAddressResultsPage struct {
 
 // MacAddr is a Media Access Control address, in EUI-48 format
 type MacAddr string
-
-// ManagementAddress is the type definition for a ManagementAddress.
-//
-// Required fields:
-// - Addr
-// - InterfaceNum
-type ManagementAddress struct {
-	Addr         NetworkAddress `json:"addr"          yaml:"addr"`
-	InterfaceNum InterfaceNum   `json:"interface_num" yaml:"interface_num"`
-	Oid          []int          `json:"oid"           yaml:"oid"`
-}
 
 // MaxPathConfig is the type definition for a MaxPathConfig.
 type MaxPathConfig uint8
@@ -8412,21 +9346,16 @@ type MulticastGroupJoinSpec struct {
 	SourceIps []string `json:"source_ips" yaml:"source_ips"`
 }
 
-// MulticastGroupMember is view of a Multicast Group Member (instance belonging to a multicast
-// group)
-//
-// Required fields:
-// - Description
-// - Id
-// - InstanceId
-// - MulticastGroupId
-// - MulticastIp
-// - Name
-// - SourceIps
-// - State
-// - TimeCreated
-// - TimeModified
-type MulticastGroupMember struct {
+// multicastGroupMemberVariant is implemented by MulticastGroupMember variants.
+type multicastGroupMemberVariant interface {
+	isMulticastGroupMemberVariant()
+}
+
+// MulticastGroupMemberKind is the type definition for a MulticastGroupMemberKind.
+type MulticastGroupMemberKind string
+
+// MulticastGroupMemberInstance is a variant of MulticastGroupMember.
+type MulticastGroupMemberInstance struct {
 	// Description is human-readable free-form text about a resource
 	Description string `json:"description" yaml:"description"`
 	// Id is unique, immutable, system-controlled identifier for each resource
@@ -8451,6 +9380,120 @@ type MulticastGroupMember struct {
 	TimeCreated *time.Time `json:"time_created" yaml:"time_created"`
 	// TimeModified is timestamp when this resource was last modified
 	TimeModified *time.Time `json:"time_modified" yaml:"time_modified"`
+}
+
+func (MulticastGroupMemberInstance) isMulticastGroupMemberVariant() {}
+
+// MulticastGroupMemberProbe is a variant of MulticastGroupMember.
+type MulticastGroupMemberProbe struct {
+	// Description is human-readable free-form text about a resource
+	Description string `json:"description" yaml:"description"`
+	// Id is unique, immutable, system-controlled identifier for each resource
+	Id string `json:"id" yaml:"id"`
+	// MulticastGroupId is the ID of the multicast group this member belongs to.
+	MulticastGroupId string `json:"multicast_group_id" yaml:"multicast_group_id"`
+	// MulticastIp is the multicast IP address of the group this member belongs to.
+	MulticastIp string `json:"multicast_ip" yaml:"multicast_ip"`
+	// Name is unique, mutable, user-controlled identifier for each resource
+	Name Name `json:"name" yaml:"name"`
+	// ProbeId is the ID of the instrumentation probe that is a member of this group.
+	ProbeId string `json:"probe_id" yaml:"probe_id"`
+	// SourceIps is source IP addresses for this member's multicast subscription.
+	//
+	// - **ASM**: Sources are optional. Empty array means any source is allowed. Non-empty array
+	// enables source filtering
+	// (IGMPv3/MLDv2). - **SSM**: Sources are required for SSM addresses (232/8, ff3x::/32).
+	SourceIps []string `json:"source_ips" yaml:"source_ips"`
+	// State is current state of the multicast group membership.
+	State string `json:"state" yaml:"state"`
+	// TimeCreated is timestamp when this resource was created
+	TimeCreated *time.Time `json:"time_created" yaml:"time_created"`
+	// TimeModified is timestamp when this resource was last modified
+	TimeModified *time.Time `json:"time_modified" yaml:"time_modified"`
+}
+
+func (MulticastGroupMemberProbe) isMulticastGroupMemberVariant() {}
+
+// MulticastGroupMember is view of a multicast group member.
+//
+// A member is either an instance or an instrumentation probe. The `kind` field is `instance` or
+// `probe` and
+// determines whether the member has an `instance_id` or a `probe_id`.
+type MulticastGroupMember struct {
+	Value multicastGroupMemberVariant
+}
+
+func (v MulticastGroupMember) Kind() MulticastGroupMemberKind {
+	switch v.Value.(type) {
+	case MulticastGroupMemberInstance, *MulticastGroupMemberInstance:
+		return MulticastGroupMemberKindInstance
+	case MulticastGroupMemberProbe, *MulticastGroupMemberProbe:
+		return MulticastGroupMemberKindProbe
+	default:
+		return ""
+	}
+}
+
+func (v *MulticastGroupMember) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"kind"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value multicastGroupMemberVariant
+	switch d.Type {
+	case "instance":
+		value = &MulticastGroupMemberInstance{}
+	case "probe":
+		value = &MulticastGroupMemberProbe{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'instance' or 'probe'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v MulticastGroupMember) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["kind"] = v.Kind()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsInstance attempts to convert the MulticastGroupMember to a MulticastGroupMemberInstance.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v MulticastGroupMember) AsInstance() (*MulticastGroupMemberInstance, bool) {
+	val, ok := v.Value.(*MulticastGroupMemberInstance)
+	return val, ok
+}
+
+// AsProbe attempts to convert the MulticastGroupMember to a MulticastGroupMemberProbe.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v MulticastGroupMember) AsProbe() (*MulticastGroupMemberProbe, bool) {
+	val, ok := v.Value.(*MulticastGroupMemberProbe)
+	return val, ok
 }
 
 // MulticastGroupMemberResultsPage is a single page of results
@@ -8489,30 +9532,6 @@ type NameOrIdSortMode string
 
 // NameSortMode is sort in increasing order of "name"
 type NameSortMode string
-
-// NetworkAddressIpAddr is the type definition for a NetworkAddressIpAddr.
-//
-// Required fields:
-// - IpAddr
-type NetworkAddressIpAddr struct {
-	IpAddr string `json:"ip_addr" yaml:"ip_addr"`
-}
-
-// NetworkAddressIeee802 is the type definition for a NetworkAddressIeee802.
-//
-// Required fields:
-// - IEEE802
-type NetworkAddressIeee802 struct {
-	IEEE802 []int `json:"i_e_e_e802" yaml:"i_e_e_e802"`
-}
-
-// NetworkAddress is the type definition for a NetworkAddress.
-type NetworkAddress struct {
-	// IpAddr is the type definition for a IpAddr.
-	IpAddr string `json:"ip_addr,omitempty" yaml:"ip_addr,omitempty"`
-	// IEEE802 is the type definition for a IEEE802.
-	IEEE802 []int `json:"i_e_e_e802,omitempty" yaml:"i_e_e_e802,omitempty"`
-}
 
 // NetworkInterface is information required to construct a virtual network interface
 //
@@ -8661,6 +9680,40 @@ func (v NetworkInterfaceKind) AsProbe() (*NetworkInterfaceKindProbe, bool) {
 	val, ok := v.Value.(*NetworkInterfaceKindProbe)
 	return val, ok
 }
+
+// OperatorNotes is summary of what the system is doing, intended for operators
+//
+// This is a best-effort debugging aid that may be incomplete or even misleading. (It should not be
+// incorrect. However, the system is often waiting for multiple things to happen and the one
+// reported here may not always be the
+// most salient.)
+//
+// Required fields:
+// - Status
+// - StatusSummary
+// - TimeUpdated
+type OperatorNotes struct {
+	// Status is what the system is doing at a high level
+	Status OperatorStatus `json:"status" yaml:"status"`
+	// StatusSummary is human-readable summary of what the system is doing
+	StatusSummary string `json:"status_summary" yaml:"status_summary"`
+	// StatusSupportDetails is additional details about `status` that may refer to undocumented
+	// system internals
+	//
+	// This information is not expected to be useful for most operators aside from passing it along
+	// to Oxide support,
+	// but it may be useful for those familiar with system internals.
+	StatusSupportDetails string `json:"status_support_details,omitempty" yaml:"status_support_details,omitempty"`
+	// TimeUpdated is time when these notes were last updated
+	//
+	// The system updates these notes periodically, even when nothing has changed. By contrast,
+	// `time_last_step_planned` in
+	// `UpdateStatus` only changes when the system decides to take a new step.
+	TimeUpdated *time.Time `json:"time_updated" yaml:"time_updated"`
+}
+
+// OperatorStatus is the system is at rest because no changes are required
+type OperatorStatus string
 
 // OxqlQueryResult is the result of a successful OxQL query.
 //
@@ -9011,6 +10064,9 @@ func (v PoolSelector) AsAuto() (*PoolSelectorAuto, bool) {
 	val, ok := v.Value.(*PoolSelectorAuto)
 	return val, ok
 }
+
+// PortMedia is physical medium for the link.
+type PortMedia string
 
 // privateIpConfigVariant is implemented by PrivateIpConfig variants.
 type privateIpConfigVariant interface {
@@ -9576,6 +10632,273 @@ type ProbeInfoResultsPage struct {
 	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
 }
 
+// Problem is an active or resolved problem detected by the fault management subsystem.
+//
+// Problems describe conditions in which some aspect of the system's operation is degraded. A
+// problem is either *active*, if the condition is still ongoing, or *resolved*, once the fault
+// management system has determined that the system is no longer impacted. The `status` field
+// indicates whether a given problem is active or has been
+// resolved. Resolved problems remain accessible for historical purposes.
+//
+// A problem's *impacts* refers to the resources which are affected by an active problem at a given
+// time. Both hardware resources (e.g. sleds, physical disks, switches, et cetera) and user-created
+// virtual resources (e.g. instances, virtual disks, and so on) may be impacted by a problem. The
+// list of impacted resources may change over time, as the system detects additional impacted
+// resources, or as resources recover due to automated or operator response to the problem. To view
+// the list of resources currently impacted by a problem, use the
+// `problem_impact_list` API endpoint.
+//
+// Problems may cause, and may be caused by, other problems. A problem may have multiple causes, and
+// may result in any number of other problems. The resolution of a problem that causes other
+// problems may, or may not, result in the resolution of the caused problems, depending on the
+// nature of the problem. Conversely, problems caused by another problem may be resolved without
+// resolving the causing problem, again depending on the nature of the particular issue. Use the
+// `problem_cause_list` and `problem_consequences_list` API endpoints to list any
+// problems causing or caused by a given problem, respectively.
+//
+// Alerts provide notifications regarding events that occurred over the course of an active problem.
+// To view the list of alerts generated by a problem, use the `problem_alert_list` API endpoint.
+// This list may be sorted
+// by the alert's timestamp to provide a chronological view of the problem.
+//
+// Support bundles may be attached to a problem to provide additional diagnostic data for operators
+// and Oxide support. Use the `problem_support_bundle_list` API endpoint to list the support bundles
+// attached to a problem.
+//
+// Required fields:
+// - ActionRequired
+// - Class
+// - Code
+// - Description
+// - Id
+// - Revision
+// - Status
+// - Summary
+// - TimeCreated
+// - TimeModified
+type Problem struct {
+	// ActionRequired is a description of any actions an operator should take in response to this
+	// problem.
+	//
+	// This may change as the problem progresses.
+	ActionRequired string `json:"action_required" yaml:"action_required"`
+	// Class is the problem's class.
+	//
+	// Problem classes indicate the broad category of the issue that this problem represents, while
+	// its problem code represents the specific nature of the issue. The class is determined by the
+	// problem code: all problems with
+	// the same problem code will have the same class.
+	//
+	// Problem classes are represented by dot-separated strings, in which each segment is more
+	// specific than the last. For example, a problem related to a rack's power shelf will have the
+	// problem code `hardware.power_shelf`.
+	Class string `json:"class" yaml:"class"`
+	// Code is the problem code describing this problem.
+	//
+	// Problem codes are opaque numeric identifiers that indicate the nature of the issue a problem
+	// represents. They may be used to reference documentation and service instructions for that
+	// particular kind of problem, and to communicate with Oxide support. The problem code may
+	// change if the diagnosis of the problem changes, which
+	// creates a new revision.
+	Code *int `json:"code" yaml:"code"`
+	// Description is a longer human-readable description of the problem.
+	//
+	// This may change as the problem progresses.
+	Description string `json:"description" yaml:"description"`
+	// Id is unique, immutable, system-controlled identifier for each resource
+	Id string `json:"id" yaml:"id"`
+	// Revision is the current revision number of this problem.
+	//
+	// The revision number is incremented each time the problem is updated. Changes to a problem's
+	// impact list, description,
+	// and relationships with other problems all increment the revision number.
+	Revision *uint64 `json:"revision" yaml:"revision"`
+	// Status is the current state of this problem.
+	Status ProblemStatus `json:"status" yaml:"status"`
+	// Summary is a brief, human-readable summary of the problem.
+	//
+	// This is short enough to be used as a title. It is intended for display to humans, and is not
+	// a stable identifier.
+	// For a machine-consumable identifier, use the problem code field.
+	Summary string `json:"summary" yaml:"summary"`
+	// TimeCreated is timestamp when this resource was created
+	TimeCreated *time.Time `json:"time_created" yaml:"time_created"`
+	// TimeModified is timestamp when this resource was last modified
+	TimeModified *time.Time `json:"time_modified" yaml:"time_modified"`
+}
+
+// ProblemImpact is a resource impacted by a problem.
+//
+// Required fields:
+// - ProblemId
+// - Reason
+// - Resource
+// - RevisionAdded
+// - State
+// - TimeDetected
+// - TimeStateChanged
+type ProblemImpact struct {
+	// ProblemId is iD of the problem impacting this resource.
+	ProblemId string `json:"problem_id" yaml:"problem_id"`
+	// Reason is a human-readable summary of how this resource is impacted by the problem.
+	Reason string `json:"reason" yaml:"reason"`
+	// Resource is the impacted resource's type and ID.
+	Resource ImpactedResource `json:"resource" yaml:"resource"`
+	// RevisionAdded is the revision of the problem in which this impact was added.
+	RevisionAdded *uint64 `json:"revision_added" yaml:"revision_added"`
+	// State is whether or not the resource remains impacted by the problem.
+	State ImpactState `json:"state" yaml:"state"`
+	// TimeDetected is the time at which the system first determined this resource to be impacted by
+	// the problem.
+	//
+	//
+	// Note: impact to this resource may predate this timestamp. This represents the first time at
+	// which the system
+	// detected the impact to this resource and determine that it was due to this problem.
+	TimeDetected *time.Time `json:"time_detected" yaml:"time_detected"`
+	// TimeStateChanged is the time at which this impact entered its current `state`.
+	//
+	// For an impact that is still active, this is the same as `time_detected`. Otherwise, this is
+	// the time at
+	// which the resource recovered or was removed from service.
+	TimeStateChanged *time.Time `json:"time_state_changed" yaml:"time_state_changed"`
+}
+
+// ProblemImpactResultsPage is a single page of results
+//
+// Required fields:
+// - Items
+type ProblemImpactResultsPage struct {
+	// Items is list of items on this page of results
+	Items []ProblemImpact `json:"items" yaml:"items"`
+	// NextPage is token used to fetch the next page of results (if any)
+	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
+}
+
+// ProblemResultsPage is a single page of results
+//
+// Required fields:
+// - Items
+type ProblemResultsPage struct {
+	// Items is list of items on this page of results
+	Items []Problem `json:"items" yaml:"items"`
+	// NextPage is token used to fetch the next page of results (if any)
+	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
+}
+
+// ProblemState is the condition represented by the problem is still ongoing.
+type ProblemState string
+
+// problemStatusVariant is implemented by ProblemStatus variants.
+type problemStatusVariant interface {
+	isProblemStatusVariant()
+}
+
+// ProblemStatusState is the type definition for a ProblemStatusState.
+type ProblemStatusState string
+
+// ProblemStatusActive is a variant of ProblemStatus.
+type ProblemStatusActive struct {
+}
+
+func (ProblemStatusActive) isProblemStatusVariant() {}
+
+// ProblemStatusResolved is a variant of ProblemStatus.
+type ProblemStatusResolved struct {
+	// Resolution is a human-readable description of why the system determined that this problem has
+	// been resolved.
+	//
+	Resolution string `json:"resolution" yaml:"resolution"`
+	// TimeResolved is the system's best estimate of the time at which the condition represented by
+	// this problem
+	// ended.
+	//
+	// This may be earlier than the problem's `time_modified`, which is the time at which the system
+	// *recorded* that
+	// the problem was resolved.
+	TimeResolved *time.Time `json:"time_resolved" yaml:"time_resolved"`
+}
+
+func (ProblemStatusResolved) isProblemStatusVariant() {}
+
+// ProblemStatus is the state of a problem, and any details specific to that state.
+type ProblemStatus struct {
+	Value problemStatusVariant
+}
+
+func (v ProblemStatus) State() ProblemStatusState {
+	switch v.Value.(type) {
+	case ProblemStatusActive, *ProblemStatusActive:
+		return ProblemStatusStateActive
+	case ProblemStatusResolved, *ProblemStatusResolved:
+		return ProblemStatusStateResolved
+	default:
+		return ""
+	}
+}
+
+func (v *ProblemStatus) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"state"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value problemStatusVariant
+	switch d.Type {
+	case "active":
+		value = &ProblemStatusActive{}
+	case "resolved":
+		value = &ProblemStatusResolved{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'active' or 'resolved'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v ProblemStatus) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["state"] = v.State()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsActive attempts to convert the ProblemStatus to a ProblemStatusActive.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ProblemStatus) AsActive() (*ProblemStatusActive, bool) {
+	val, ok := v.Value.(*ProblemStatusActive)
+	return val, ok
+}
+
+// AsResolved attempts to convert the ProblemStatus to a ProblemStatusResolved.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ProblemStatus) AsResolved() (*ProblemStatusResolved, bool) {
+	val, ok := v.Value.(*ProblemStatusResolved)
+	return val, ok
+}
+
 // Project is view of a Project
 //
 // Required fields:
@@ -9736,7 +11059,11 @@ type Rack struct {
 // Required fields:
 // - SledIds
 type RackMembershipAddSledsRequest struct {
-	SledIds []BaseboardId `json:"sled_ids" yaml:"sled_ids"`
+	// OverridePrechecks is optional overrides for various safety checks
+	//
+	// Overriding checks is dangerous and should only be done at the direction of Oxide support.
+	OverridePrechecks SledAddPrecheckOverrides `json:"override_prechecks,omitempty" yaml:"override_prechecks,omitempty"`
+	SledIds           []BaseboardId            `json:"sled_ids"                     yaml:"sled_ids"`
 }
 
 // RackMembershipChangeState is the type definition for a RackMembershipChangeState.
@@ -9778,6 +11105,147 @@ type RackMembershipVersion uint64
 type RackResultsPage struct {
 	// Items is list of items on this page of results
 	Items []Rack `json:"items" yaml:"items"`
+	// NextPage is token used to fetch the next page of results (if any)
+	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
+}
+
+// RackToAdopt is unadopted rack to add to the regional cluster.
+//
+// Required fields:
+// - RackId
+type RackToAdopt struct {
+	// RackId is iD of the unadopted rack to add
+	RackId RackUuid `json:"rack_id" yaml:"rack_id"`
+}
+
+// RackUuid is the type definition for a RackUuid.
+type RackUuid string
+
+// receiverPowerVariant is implemented by ReceiverPower variants.
+type receiverPowerVariant interface {
+	isReceiverPowerVariant()
+}
+
+// ReceiverPowerType is the type definition for a ReceiverPowerType.
+type ReceiverPowerType string
+
+// ReceiverPowerAverage is a variant of ReceiverPower.
+type ReceiverPowerAverage struct {
+	Value float64 `json:"value" yaml:"value"`
+}
+
+func (ReceiverPowerAverage) isReceiverPowerVariant() {}
+
+// ReceiverPowerPeakToPeak is a variant of ReceiverPower.
+type ReceiverPowerPeakToPeak struct {
+	Value float64 `json:"value" yaml:"value"`
+}
+
+func (ReceiverPowerPeakToPeak) isReceiverPowerVariant() {}
+
+// ReceiverPower is a transceiver power measurement.
+type ReceiverPower struct {
+	Value receiverPowerVariant
+}
+
+func (v ReceiverPower) Type() ReceiverPowerType {
+	switch v.Value.(type) {
+	case ReceiverPowerAverage, *ReceiverPowerAverage:
+		return ReceiverPowerTypeAverage
+	case ReceiverPowerPeakToPeak, *ReceiverPowerPeakToPeak:
+		return ReceiverPowerTypePeakToPeak
+	default:
+		return ""
+	}
+}
+
+func (v *ReceiverPower) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value receiverPowerVariant
+	switch d.Type {
+	case "average":
+		value = &ReceiverPowerAverage{}
+	case "peak_to_peak":
+		value = &ReceiverPowerPeakToPeak{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'average' or 'peak_to_peak'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v ReceiverPower) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["type"] = v.Type()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsAverage attempts to convert the ReceiverPower to a ReceiverPowerAverage.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ReceiverPower) AsAverage() (*ReceiverPowerAverage, bool) {
+	val, ok := v.Value.(*ReceiverPowerAverage)
+	return val, ok
+}
+
+// AsPeakToPeak attempts to convert the ReceiverPower to a ReceiverPowerPeakToPeak.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v ReceiverPower) AsPeakToPeak() (*ReceiverPowerPeakToPeak, bool) {
+	val, ok := v.Value.(*ReceiverPowerPeakToPeak)
+	return val, ok
+}
+
+// RelatedProblem is a problem that is a cause or consequence of another problem
+//
+// Required fields:
+// - Id
+// - Reason
+// - RevisionAdded
+// - State
+type RelatedProblem struct {
+	// Id is iD of the related problem
+	Id string `json:"id" yaml:"id"`
+	// Reason is a human-readable summary of why the problems are related.
+	Reason string `json:"reason" yaml:"reason"`
+	// RevisionAdded is the revision of the requested problem in which this relationship was added.
+	RevisionAdded *uint64 `json:"revision_added" yaml:"revision_added"`
+	// State is the current state of the related problem.
+	State ProblemState `json:"state" yaml:"state"`
+}
+
+// RelatedProblemResultsPage is a single page of results
+//
+// Required fields:
+// - Items
+type RelatedProblemResultsPage struct {
+	// Items is list of items on this page of results
+	Items []RelatedProblem `json:"items" yaml:"items"`
 	// NextPage is token used to fetch the next page of results (if any)
 	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
 }
@@ -10530,6 +11998,11 @@ type Silo struct {
 // Required fields:
 // - SiloId
 type SiloAuthSettings struct {
+	// AgreementText is agreement text to display on local login pages. Users must agree before
+	// proceeding. Not intended to be shown on SAML login pages, as we expect the identity
+	// provider's login page to provide this
+	// text.
+	AgreementText string `json:"agreement_text,omitempty" yaml:"agreement_text,omitempty"`
 	// DeviceTokenMaxTtlSeconds is maximum lifetime of a device token in seconds. If set to null,
 	// users will be
 	// able to create tokens that do not expire.
@@ -10540,8 +12013,16 @@ type SiloAuthSettings struct {
 // SiloAuthSettingsUpdate is updateable properties of a silo's settings.
 //
 // Required fields:
+// - AgreementText
 // - DeviceTokenMaxTtlSeconds
 type SiloAuthSettingsUpdate struct {
+	// AgreementText is agreement text to display on local login pages. Users must agree before
+	// proceeding. Not intended to be shown on SAML login pages, as we expect the identity
+	// provider's login page to provide this
+	// text.
+	//
+	// Changes may take up to about a minute to appear on login pages.
+	AgreementText *string `json:"agreement_text" yaml:"agreement_text"`
 	// DeviceTokenMaxTtlSeconds is maximum lifetime of a device token in seconds. If set to null,
 	// users will be
 	// able to create tokens that do not expire.
@@ -10642,6 +12123,15 @@ type SiloIpPoolResultsPage struct {
 	Items []SiloIpPool `json:"items" yaml:"items"`
 	// NextPage is token used to fetch the next page of results (if any)
 	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
+}
+
+// SiloLoginAgreement is login agreement for a silo.
+type SiloLoginAgreement struct {
+	// AgreementText is agreement text to display on local login pages. Users must agree before
+	// proceeding. Not intended to be shown on SAML login pages, as we expect the identity
+	// provider's login page to provide this
+	// text.
+	AgreementText string `json:"agreement_text,omitempty" yaml:"agreement_text,omitempty"`
 }
 
 // SiloQuotas is a collection of resource counts used to set the virtual capacity of a silo
@@ -10860,6 +12350,632 @@ type Sled struct {
 	// UsablePhysicalRam is amount of RAM which may be used by the Sled's OS
 	UsablePhysicalRam ByteCount `json:"usable_physical_ram" yaml:"usable_physical_ram"`
 }
+
+// SledAddPrecheckOverrides is instructs the system to override safety checks when adding a sled
+type SledAddPrecheckOverrides struct {
+	// AllowUnverifiedSledSoftware is add the requested sleds even if their software does not match
+	// the current target
+	// release
+	//
+	// This allows sleds to be added even when their SP, RoT, RoT bootloader, or host OS phase 1
+	// images cannot be confirmed to match those expected by the control plane. Adding sleds with
+	// mismatched software is not supported
+	// since the control plane needs compatible versions in order to communicate with the sled.
+	//
+	// This override is provided for working around bugs and only in emergency situations. It should
+	// not generally be
+	// used.
+	AllowUnverifiedSledSoftware *bool `json:"allow_unverified_sled_software,omitempty" yaml:"allow_unverified_sled_software,omitempty"`
+	// AllowWithoutSettledTargetRelease is add the requested sleds even if the system has not
+	// settled on its
+	// current target release
+	//
+	// This allows sleds to be added when the system is in the middle of a software update or if it
+	// has recently been MUPdated and that MUPdate hasn't been resolved. This is not generally
+	// supported because in order for adding a sled to work, the versions of software on that sled
+	// must match the rest of the control plane, but that's not
+	// well-defined in these two cases.
+	//
+	// This override is provided for working around bugs and only in emergency situations. It should
+	// not generally be
+	// used.
+	AllowWithoutSettledTargetRelease *bool `json:"allow_without_settled_target_release,omitempty" yaml:"allow_without_settled_target_release,omitempty"`
+}
+
+// SledExpunge is parameters for expunging a sled
+//
+// Required fields:
+// - Serial
+type SledExpunge struct {
+	// OverrideLimits is optional overrides for limits on this operation
+	//
+	// Overriding limits is dangerous and should only be done at the direction of Oxide support.
+	OverrideLimits SledExpungeLimitOverrides `json:"override_limits,omitempty" yaml:"override_limits,omitempty"`
+	// Serial is serial number of the sled to expunge
+	//
+	// This must exactly match the serial number of the sled in the path. It confirms that the
+	// caller means to
+	// expunge that sled.
+	Serial string `json:"serial" yaml:"serial"`
+}
+
+// SledExpungeCubby is cubby where the sled being expunged was last known to be, and how the system
+// learned that
+//
+// Required fields:
+// - Slot
+// - Source
+type SledExpungeCubby struct {
+	// Slot is physical slot in the rack
+	Slot *int `json:"slot" yaml:"slot"`
+	// Source is how the system learned that the sled is in this cubby
+	Source SledExpungeCubbySource `json:"source" yaml:"source"`
+}
+
+// SledExpungeCubbySource is when the request was created, the sled was found in the latest
+// inventory collection.
+type SledExpungeCubbySource string
+
+// SledExpungeLimitOverrides is overrides for limits on expunging a sled
+type SledExpungeLimitOverrides struct {
+	// MaxCrucibleResources is maximum number of distributed storage regions and region snapshots
+	// that may be stored on the sled's in-service physical disks and still expunge that sled via
+	// the external API
+	//
+	// Overriding this limit can result in allowing expunge operations that overload the control
+	// plane, requiring Oxide support over the technician port to restore service. This override is
+	// provided for working around problems at
+	// the direction of Oxide support. It should not generally be used.
+	MaxCrucibleResources *int `json:"max_crucible_resources,omitempty" yaml:"max_crucible_resources,omitempty"`
+}
+
+// sledExpungePowerOffOutcomeVariant is implemented by SledExpungePowerOffOutcome variants.
+type sledExpungePowerOffOutcomeVariant interface {
+	isSledExpungePowerOffOutcomeVariant()
+}
+
+// SledExpungePowerOffOutcomeType is the type definition for a SledExpungePowerOffOutcomeType.
+type SledExpungePowerOffOutcomeType string
+
+// SledExpungePowerOffOutcomePoweredOff is a variant of SledExpungePowerOffOutcome.
+type SledExpungePowerOffOutcomePoweredOff struct {
+	// Cubby is the sled's cubby
+	Cubby SledExpungeCubby `json:"cubby" yaml:"cubby"`
+}
+
+func (SledExpungePowerOffOutcomePoweredOff) isSledExpungePowerOffOutcomeVariant() {}
+
+// SledExpungePowerOffOutcomeAlreadyOff is a variant of SledExpungePowerOffOutcome.
+type SledExpungePowerOffOutcomeAlreadyOff struct {
+	// Cubby is the sled's cubby
+	Cubby SledExpungeCubby `json:"cubby" yaml:"cubby"`
+}
+
+func (SledExpungePowerOffOutcomeAlreadyOff) isSledExpungePowerOffOutcomeVariant() {}
+
+// SledExpungePowerOffOutcomeNotFound is a variant of SledExpungePowerOffOutcome.
+type SledExpungePowerOffOutcomeNotFound struct {
+	// LastKnownCubby is cubby the sled was last known to be in
+	//
+	// This is absent if the sled was never found.
+	LastKnownCubby *SledExpungeCubby `json:"last_known_cubby,omitempty" yaml:"last_known_cubby,omitempty"`
+}
+
+func (SledExpungePowerOffOutcomeNotFound) isSledExpungePowerOffOutcomeVariant() {}
+
+// SledExpungePowerOffOutcome is result of powering off the sled of an expunge request
+//
+// The system powers a sled off before it expunges the sled. It first looks in the cubby where the
+// sled was last seen. If the sled isn't there, it checks every sled cubby in the rack that holds a
+// powered-on sled. The system keeps retrying until it has powered the sled off, has found it
+// already powered off, or has identified every
+// powered-on sled in the rack as some other sled.
+//
+// Every outcome except `not_found` names the cubby the sled was found in. `not_found` names the
+// cubby the sled
+// was last known to be in, if there is one.
+type SledExpungePowerOffOutcome struct {
+	Value sledExpungePowerOffOutcomeVariant
+}
+
+func (v SledExpungePowerOffOutcome) Type() SledExpungePowerOffOutcomeType {
+	switch v.Value.(type) {
+	case SledExpungePowerOffOutcomePoweredOff, *SledExpungePowerOffOutcomePoweredOff:
+		return SledExpungePowerOffOutcomeTypePoweredOff
+	case SledExpungePowerOffOutcomeAlreadyOff, *SledExpungePowerOffOutcomeAlreadyOff:
+		return SledExpungePowerOffOutcomeTypeAlreadyOff
+	case SledExpungePowerOffOutcomeNotFound, *SledExpungePowerOffOutcomeNotFound:
+		return SledExpungePowerOffOutcomeTypeNotFound
+	default:
+		return ""
+	}
+}
+
+func (v *SledExpungePowerOffOutcome) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value sledExpungePowerOffOutcomeVariant
+	switch d.Type {
+	case "powered_off":
+		value = &SledExpungePowerOffOutcomePoweredOff{}
+	case "already_off":
+		value = &SledExpungePowerOffOutcomeAlreadyOff{}
+	case "not_found":
+		value = &SledExpungePowerOffOutcomeNotFound{}
+	default:
+		return fmt.Errorf(
+			"unknown variant %q, expected 'powered_off' or 'already_off' or 'not_found'",
+			d.Type,
+		)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v SledExpungePowerOffOutcome) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["type"] = v.Type()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsPoweredOff attempts to convert the SledExpungePowerOffOutcome to a
+// SledExpungePowerOffOutcomePoweredOff.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungePowerOffOutcome) AsPoweredOff() (*SledExpungePowerOffOutcomePoweredOff, bool) {
+	val, ok := v.Value.(*SledExpungePowerOffOutcomePoweredOff)
+	return val, ok
+}
+
+// AsAlreadyOff attempts to convert the SledExpungePowerOffOutcome to a
+// SledExpungePowerOffOutcomeAlreadyOff.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungePowerOffOutcome) AsAlreadyOff() (*SledExpungePowerOffOutcomeAlreadyOff, bool) {
+	val, ok := v.Value.(*SledExpungePowerOffOutcomeAlreadyOff)
+	return val, ok
+}
+
+// AsNotFound attempts to convert the SledExpungePowerOffOutcome to a
+// SledExpungePowerOffOutcomeNotFound.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungePowerOffOutcome) AsNotFound() (*SledExpungePowerOffOutcomeNotFound, bool) {
+	val, ok := v.Value.(*SledExpungePowerOffOutcomeNotFound)
+	return val, ok
+}
+
+// sledExpungePowerOffProgressVariant is implemented by SledExpungePowerOffProgress variants.
+type sledExpungePowerOffProgressVariant interface {
+	isSledExpungePowerOffProgressVariant()
+}
+
+// SledExpungePowerOffProgressType is the type definition for a SledExpungePowerOffProgressType.
+type SledExpungePowerOffProgressType string
+
+// SledExpungePowerOffProgressPending is a variant of SledExpungePowerOffProgress.
+type SledExpungePowerOffProgressPending struct {
+	// Cubby is cubby the sled was last known to be in
+	//
+	// This is absent if no cubby is known.
+	Cubby *SledExpungeCubby `json:"cubby,omitempty" yaml:"cubby,omitempty"`
+}
+
+func (SledExpungePowerOffProgressPending) isSledExpungePowerOffProgressVariant() {}
+
+// SledExpungePowerOffProgressSettled is a variant of SledExpungePowerOffProgress.
+type SledExpungePowerOffProgressSettled struct {
+	// Outcome is result of powering the sled off
+	Outcome SledExpungePowerOffOutcome `json:"outcome" yaml:"outcome"`
+}
+
+func (SledExpungePowerOffProgressSettled) isSledExpungePowerOffProgressVariant() {}
+
+// SledExpungePowerOffProgress is for a failed request, whether the power-off step finished before
+// the request
+// failed
+type SledExpungePowerOffProgress struct {
+	Value sledExpungePowerOffProgressVariant
+}
+
+func (v SledExpungePowerOffProgress) Type() SledExpungePowerOffProgressType {
+	switch v.Value.(type) {
+	case SledExpungePowerOffProgressPending, *SledExpungePowerOffProgressPending:
+		return SledExpungePowerOffProgressTypePending
+	case SledExpungePowerOffProgressSettled, *SledExpungePowerOffProgressSettled:
+		return SledExpungePowerOffProgressTypeSettled
+	default:
+		return ""
+	}
+}
+
+func (v *SledExpungePowerOffProgress) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value sledExpungePowerOffProgressVariant
+	switch d.Type {
+	case "pending":
+		value = &SledExpungePowerOffProgressPending{}
+	case "settled":
+		value = &SledExpungePowerOffProgressSettled{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'pending' or 'settled'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v SledExpungePowerOffProgress) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["type"] = v.Type()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsPending attempts to convert the SledExpungePowerOffProgress to a
+// SledExpungePowerOffProgressPending.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungePowerOffProgress) AsPending() (*SledExpungePowerOffProgressPending, bool) {
+	val, ok := v.Value.(*SledExpungePowerOffProgressPending)
+	return val, ok
+}
+
+// AsSettled attempts to convert the SledExpungePowerOffProgress to a
+// SledExpungePowerOffProgressSettled.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungePowerOffProgress) AsSettled() (*SledExpungePowerOffProgressSettled, bool) {
+	val, ok := v.Value.(*SledExpungePowerOffProgressSettled)
+	return val, ok
+}
+
+// SledExpungeRequest is a request to expunge a sled
+//
+// Required fields:
+// - BaseboardId
+// - Id
+// - RackId
+// - RackMembershipVersion
+// - SledId
+// - Status
+// - TimeCreated
+// - TimeModified
+// - TimeStateUpdated
+type SledExpungeRequest struct {
+	// BaseboardId is part number and serial number of the sled being expunged
+	BaseboardId BaseboardId `json:"baseboard_id" yaml:"baseboard_id"`
+	// Id is unique, immutable, system-controlled identifier for the request
+	Id SledExpungeRequestUuid `json:"id" yaml:"id"`
+	// RackId is iD of the rack that the sled is in
+	RackId RackUuid `json:"rack_id" yaml:"rack_id"`
+	// RackMembershipVersion is version of the rack membership change that removes the sled
+	//
+	// Use this with `rack_membership_status` to check on that change, or with
+	// `rack_membership_abort` to abort it.
+	//
+	RackMembershipVersion RackMembershipVersion `json:"rack_membership_version" yaml:"rack_membership_version"`
+	// SledId is iD of the sled being expunged
+	SledId SledUuid `json:"sled_id" yaml:"sled_id"`
+	// Status is current state of the request, with the details specific to that state
+	Status SledExpungeRequestState `json:"status" yaml:"status"`
+	// TimeCreated is timestamp when the request was created
+	TimeCreated *time.Time `json:"time_created" yaml:"time_created"`
+	// TimeModified is timestamp when the request was last modified
+	TimeModified *time.Time `json:"time_modified" yaml:"time_modified"`
+	// TimeStateUpdated is timestamp when the request's state last changed, or when the request was
+	// created if
+	// its state hasn't changed since
+	//
+	// Use this to see how long the request has been in its current state. Unlike `time_modified`,
+	// this doesn't change when only `last_error` or the recorded cubby changes. For a finished
+	// request, this is the same as its `time_completed`.
+	//
+	TimeStateUpdated *time.Time `json:"time_state_updated" yaml:"time_state_updated"`
+}
+
+// SledExpungeRequestResultsPage is a single page of results
+//
+// Required fields:
+// - Items
+type SledExpungeRequestResultsPage struct {
+	// Items is list of items on this page of results
+	Items []SledExpungeRequest `json:"items" yaml:"items"`
+	// NextPage is token used to fetch the next page of results (if any)
+	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
+}
+
+// sledExpungeRequestStateVariant is implemented by SledExpungeRequestState variants.
+type sledExpungeRequestStateVariant interface {
+	isSledExpungeRequestStateVariant()
+}
+
+// SledExpungeRequestStateState is the type definition for a SledExpungeRequestStateState.
+type SledExpungeRequestStateState string
+
+// SledExpungeRequestStateWaitingForRackMembershipChange is a variant of SledExpungeRequestState.
+type SledExpungeRequestStateWaitingForRackMembershipChange struct {
+	// Cubby is cubby where the sled's service processor was found when the request was created
+	//
+	// This is absent if the sled was not found at that time.
+	Cubby *SledExpungeCubby `json:"cubby,omitempty" yaml:"cubby,omitempty"`
+	// LastError is why the request needs attention, if it does
+	//
+	// This is set when the rack membership change has taken much longer than expected to start
+	// committing. The message says how to abort the change. The system keeps waiting for the change
+	// while this is set. It is cleared
+	// when the request moves to its next state.
+	LastError string `json:"last_error,omitempty" yaml:"last_error,omitempty"`
+}
+
+func (SledExpungeRequestStateWaitingForRackMembershipChange) isSledExpungeRequestStateVariant() {}
+
+// SledExpungeRequestStatePoweringOff is a variant of SledExpungeRequestState.
+type SledExpungeRequestStatePoweringOff struct {
+	// Cubby is cubby the sled was last known to be in
+	//
+	// This is absent if no cubby is known.
+	Cubby *SledExpungeCubby `json:"cubby,omitempty" yaml:"cubby,omitempty"`
+	// LastError is why the request needs attention, if it does
+	//
+	// This is set when the system couldn't power the sled off, or couldn't confirm where the sled
+	// is. The system keeps
+	// retrying while this is set. It is cleared when the request moves to its next state.
+	LastError string `json:"last_error,omitempty" yaml:"last_error,omitempty"`
+}
+
+func (SledExpungeRequestStatePoweringOff) isSledExpungeRequestStateVariant() {}
+
+// SledExpungeRequestStateExpunging is a variant of SledExpungeRequestState.
+type SledExpungeRequestStateExpunging struct {
+	// LastError is why the request needs attention, if it does
+	//
+	// The system keeps retrying while this is set. It is cleared when the request moves to its next
+	// state.
+	LastError string `json:"last_error,omitempty" yaml:"last_error,omitempty"`
+	// PowerOff is result of powering the sled off
+	PowerOff SledExpungePowerOffOutcome `json:"power_off" yaml:"power_off"`
+}
+
+func (SledExpungeRequestStateExpunging) isSledExpungeRequestStateVariant() {}
+
+// SledExpungeRequestStateDone is a variant of SledExpungeRequestState.
+type SledExpungeRequestStateDone struct {
+	// PowerOff is result of powering the sled off
+	PowerOff SledExpungePowerOffOutcome `json:"power_off" yaml:"power_off"`
+	// TimeCompleted is timestamp when the request completed
+	TimeCompleted *time.Time `json:"time_completed" yaml:"time_completed"`
+}
+
+func (SledExpungeRequestStateDone) isSledExpungeRequestStateVariant() {}
+
+// SledExpungeRequestStateAborted is a variant of SledExpungeRequestState.
+type SledExpungeRequestStateAborted struct {
+	// Cubby is cubby where the sled's service processor was found when the request was created
+	//
+	// This is absent if the sled was not found at that time.
+	Cubby *SledExpungeCubby `json:"cubby,omitempty" yaml:"cubby,omitempty"`
+	// TimeCompleted is timestamp when the request moved to `aborted`
+	//
+	// This can be later than when the rack membership change was aborted.
+	TimeCompleted *time.Time `json:"time_completed" yaml:"time_completed"`
+}
+
+func (SledExpungeRequestStateAborted) isSledExpungeRequestStateVariant() {}
+
+// SledExpungeRequestStateFailed is a variant of SledExpungeRequestState.
+type SledExpungeRequestStateFailed struct {
+	// FailureReason is why the request failed
+	FailureReason string `json:"failure_reason" yaml:"failure_reason"`
+	// PowerOff is whether the power-off step finished before the request failed, and if so, its
+	// result
+	PowerOff SledExpungePowerOffProgress `json:"power_off" yaml:"power_off"`
+	// TimeCompleted is timestamp when the request failed
+	TimeCompleted *time.Time `json:"time_completed" yaml:"time_completed"`
+}
+
+func (SledExpungeRequestStateFailed) isSledExpungeRequestStateVariant() {}
+
+// SledExpungeRequestState is state of a sled expunge request, with the details specific to that
+// state
+//
+// A request starts in `waiting_for_rack_membership_change`, and then moves through `powering_off`
+// and `expunging` to `done`. A request can instead end as `aborted` or `failed`. The `done`,
+// `aborted` and `failed` states are
+// final.
+type SledExpungeRequestState struct {
+	Value sledExpungeRequestStateVariant
+}
+
+func (v SledExpungeRequestState) State() SledExpungeRequestStateState {
+	switch v.Value.(type) {
+	case SledExpungeRequestStateWaitingForRackMembershipChange,
+		*SledExpungeRequestStateWaitingForRackMembershipChange:
+		return SledExpungeRequestStateStateWaitingForRackMembershipChange
+	case SledExpungeRequestStatePoweringOff, *SledExpungeRequestStatePoweringOff:
+		return SledExpungeRequestStateStatePoweringOff
+	case SledExpungeRequestStateExpunging, *SledExpungeRequestStateExpunging:
+		return SledExpungeRequestStateStateExpunging
+	case SledExpungeRequestStateDone, *SledExpungeRequestStateDone:
+		return SledExpungeRequestStateStateDone
+	case SledExpungeRequestStateAborted, *SledExpungeRequestStateAborted:
+		return SledExpungeRequestStateStateAborted
+	case SledExpungeRequestStateFailed, *SledExpungeRequestStateFailed:
+		return SledExpungeRequestStateStateFailed
+	default:
+		return ""
+	}
+}
+
+func (v *SledExpungeRequestState) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"state"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value sledExpungeRequestStateVariant
+	switch d.Type {
+	case "waiting_for_rack_membership_change":
+		value = &SledExpungeRequestStateWaitingForRackMembershipChange{}
+	case "powering_off":
+		value = &SledExpungeRequestStatePoweringOff{}
+	case "expunging":
+		value = &SledExpungeRequestStateExpunging{}
+	case "done":
+		value = &SledExpungeRequestStateDone{}
+	case "aborted":
+		value = &SledExpungeRequestStateAborted{}
+	case "failed":
+		value = &SledExpungeRequestStateFailed{}
+	default:
+		return fmt.Errorf(
+			"unknown variant %q, expected 'waiting_for_rack_membership_change' or 'powering_off' or 'expunging' or 'done' or 'aborted' or 'failed'",
+			d.Type,
+		)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v SledExpungeRequestState) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["state"] = v.State()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsWaitingForRackMembershipChange attempts to convert the SledExpungeRequestState to a
+// SledExpungeRequestStateWaitingForRackMembershipChange.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungeRequestState) AsWaitingForRackMembershipChange() (*SledExpungeRequestStateWaitingForRackMembershipChange, bool) {
+	val, ok := v.Value.(*SledExpungeRequestStateWaitingForRackMembershipChange)
+	return val, ok
+}
+
+// AsPoweringOff attempts to convert the SledExpungeRequestState to a
+// SledExpungeRequestStatePoweringOff.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungeRequestState) AsPoweringOff() (*SledExpungeRequestStatePoweringOff, bool) {
+	val, ok := v.Value.(*SledExpungeRequestStatePoweringOff)
+	return val, ok
+}
+
+// AsExpunging attempts to convert the SledExpungeRequestState to a
+// SledExpungeRequestStateExpunging.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungeRequestState) AsExpunging() (*SledExpungeRequestStateExpunging, bool) {
+	val, ok := v.Value.(*SledExpungeRequestStateExpunging)
+	return val, ok
+}
+
+// AsDone attempts to convert the SledExpungeRequestState to a SledExpungeRequestStateDone.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungeRequestState) AsDone() (*SledExpungeRequestStateDone, bool) {
+	val, ok := v.Value.(*SledExpungeRequestStateDone)
+	return val, ok
+}
+
+// AsAborted attempts to convert the SledExpungeRequestState to a SledExpungeRequestStateAborted.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungeRequestState) AsAborted() (*SledExpungeRequestStateAborted, bool) {
+	val, ok := v.Value.(*SledExpungeRequestStateAborted)
+	return val, ok
+}
+
+// AsFailed attempts to convert the SledExpungeRequestState to a SledExpungeRequestStateFailed.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v SledExpungeRequestState) AsFailed() (*SledExpungeRequestStateFailed, bool) {
+	val, ok := v.Value.(*SledExpungeRequestStateFailed)
+	return val, ok
+}
+
+// SledExpungeRequestUuid is the type definition for a SledExpungeRequestUuid.
+type SledExpungeRequestUuid string
+
+// SledExpungeResponse is response to a call to expunge a sled
+//
+// Required fields:
+// - Outcome
+// - Request
+type SledExpungeResponse struct {
+	// Outcome is whether this call created the request or found an existing one
+	Outcome SledExpungeResponseOutcome `json:"outcome" yaml:"outcome"`
+	// Request is the sled's expunge request
+	Request SledExpungeRequest `json:"request" yaml:"request"`
+}
+
+// SledExpungeResponseOutcome is this call created a new request, and proposed the rack membership
+// change that
+// removes the sled.
+type SledExpungeResponseOutcome string
 
 // SledInstance is an operator's view of an instance running on a given sled
 //
@@ -11175,6 +13291,15 @@ type SshKeyResultsPage struct {
 	// NextPage is token used to fetch the next page of results (if any)
 	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
 }
+
+// StopTimeoutSeconds is how long the guest is given to shut itself down before it is forcibly
+// powered off,
+// after an ACPI power button press.
+//
+// A timeout period of zero seconds results in no power button signal, instead stopping the instance
+// immediately. This
+// is analogous to simply pulling power from the instance; no notification is sent to the guest.
+type StopTimeoutSeconds uint64
 
 // SubnetCreateDefaults is default resources to create in the default subnet
 //
@@ -11622,8 +13747,16 @@ func (v SwitchInterfaceKind) AsLoopback() (*SwitchInterfaceKindLoopback, bool) {
 	return val, ok
 }
 
-// SwitchLinkState is the type definition for a SwitchLinkState.
-type SwitchLinkState string
+// SwitchLinkState is summarizes the current configuration and state of a switch data link.
+//
+// Required fields:
+// - Link
+type SwitchLinkState struct {
+	// Link is link summary info.
+	Link LinkView `json:"link" yaml:"link"`
+	// Monitors is transceiver summary info.
+	Monitors *XcvrMonitors `json:"monitors,omitempty" yaml:"monitors,omitempty"`
+}
 
 // SwitchPort is a switch port represents a physical external port on a rack switch.
 //
@@ -11934,6 +14067,25 @@ type SystemNetworkingSettingsUpdate struct {
 	ExternalJumboFramesOptInEnabled *bool `json:"external_jumbo_frames_opt_in_enabled,omitempty" yaml:"external_jumbo_frames_opt_in_enabled,omitempty"`
 }
 
+// SystemVersion is version information for the API and the system software serving it
+//
+// Required fields:
+// - ApiVersion
+// - SystemVersion
+type SystemVersion struct {
+	// ApiVersion is the latest API version this system supports, e.g., `2026112100.0.0`, equal to
+	// `info.version` in its OpenAPI document. A request with no `api-version` header is handled at
+	// this version. A request for a newer one is rejected. Clients should send the version they
+	// were built for, which may be older than this one.
+	// The official CLI and SDKs do so automatically.
+	ApiVersion string `json:"api_version" yaml:"api_version"`
+	// SystemVersion is the release number of the system software serving this API, e.g., `24` for
+	// release 24. This number does not distinguish patch releases such as 24.1. Use it to find the
+	// right docs, release notes,
+	// and CLI or SDK versions.
+	SystemVersion string `json:"system_version" yaml:"system_version"`
+}
+
 // TargetRelease is view of a system software target release
 //
 // Required fields:
@@ -12133,6 +14285,54 @@ type UnadoptedPhysicalDiskResultsPage struct {
 	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
 }
 
+// UnadoptedRack is view of a rack that's joined the underlay network but hasn't been adopted into
+// the regional
+// cluster yet
+//
+// Required fields:
+// - RackId
+// - RackSubnet
+// - UnadoptedSleds
+type UnadoptedRack struct {
+	RackId string `json:"rack_id" yaml:"rack_id"`
+	// RackSubnet is an IPv6 subnet, including prefix and subnet mask
+	RackSubnet     Ipv6Net         `json:"rack_subnet"     yaml:"rack_subnet"`
+	UnadoptedSleds []UnadoptedSled `json:"unadopted_sleds" yaml:"unadopted_sleds"`
+}
+
+// UnadoptedRackResultsPage is a single page of results
+//
+// Required fields:
+// - Items
+type UnadoptedRackResultsPage struct {
+	// Items is list of items on this page of results
+	Items []UnadoptedRack `json:"items" yaml:"items"`
+	// NextPage is token used to fetch the next page of results (if any)
+	NextPage string `json:"next_page,omitempty" yaml:"next_page,omitempty"`
+}
+
+// UnadoptedSled is view of an unadopted sled in an unadopted rack
+//
+// This is distinct from an `UninitializedSled`, which represents an uninitialized sled in an
+// *adopted* rack;
+// by contrast, this represents a sled in a rack that hasn't been adopted yet.
+//
+// Required fields:
+// - BaseboardId
+// - SledAgentStarted
+// - SledId
+type UnadoptedSled struct {
+	// BaseboardId is a representation of a Baseboard ID as used in the inventory subsystem.
+	//
+	// This type is essentially the same as a `Baseboard` except it doesn't have a revision or HW
+	// type (Gimlet, PC,
+	// Unknown).
+	BaseboardId      BaseboardId `json:"baseboard_id"             yaml:"baseboard_id"`
+	LastStartErr     string      `json:"last_start_err,omitempty" yaml:"last_start_err,omitempty"`
+	SledAgentStarted *bool       `json:"sled_agent_started"       yaml:"sled_agent_started"`
+	SledId           string      `json:"sled_id"                  yaml:"sled_id"`
+}
+
 // UninitializedSled is a sled that has not been added to an initialized rack yet
 //
 // Required fields:
@@ -12165,8 +14365,8 @@ type Units string
 // Required fields:
 // - ComponentsByReleaseVersion
 // - ContactSupport
+// - Notes
 // - Suspended
-// - TargetRelease
 // - TimeLastStepPlanned
 type UpdateStatus struct {
 	// ComponentsByReleaseVersion is count of components running each release version
@@ -12187,6 +14387,8 @@ type UpdateStatus struct {
 	// does not mean the entire system is
 	// completely healthy.
 	ContactSupport *bool `json:"contact_support" yaml:"contact_support"`
+	// Notes is summary of what system is doing related to updates and repairs
+	Notes OperatorNotes `json:"notes" yaml:"notes"`
 	// Suspended is whether automatic update is suspended due to manual update activity
 	//
 	// After a manual support procedure that changes the system software, automatic update activity
@@ -12204,7 +14406,7 @@ type UpdateStatus struct {
 	// Will only be null if a target release has never been set. In that case, the system is not
 	// automatically attempting
 	// to manage software versions.
-	TargetRelease *TargetRelease `json:"target_release" yaml:"target_release"`
+	TargetRelease *TargetRelease `json:"target_release,omitempty" yaml:"target_release,omitempty"`
 	// TimeLastStepPlanned is time of most recent update planning activity
 	//
 	// This is intended as a rough indicator of the last time something happened in the update
@@ -13768,6 +15970,463 @@ type WebhookSecrets struct {
 	Secrets []WebhookSecret `json:"secrets" yaml:"secrets"`
 }
 
+// WicketSshAuth is description of a `wicket` SSH authentication setting
+//
+// Required fields:
+// - Description
+// - Generation
+// - Kind
+// - TimeCreated
+type WicketSshAuth struct {
+	// Description is human-readable free-form text for this setting
+	Description string `json:"description" yaml:"description"`
+	// Generation is generation that uniquely identifies this setting
+	Generation *uint64 `json:"generation" yaml:"generation"`
+	// Kind is the kind of authentication applied to SSH into `wicket`
+	Kind WicketSshAuthKind `json:"kind" yaml:"kind"`
+	// TimeCreated is time the setting was created
+	TimeCreated *time.Time `json:"time_created" yaml:"time_created"`
+}
+
+// WicketSshAuthCreate is specification of how SSH access to `wicket` on the rack technician port is
+// authenticated
+//
+// Required fields:
+// - Description
+// - Kind
+type WicketSshAuthCreate struct {
+	// Description is human-readable free-form text for this setting
+	Description string `json:"description" yaml:"description"`
+	// Kind is the kind of authentication to be applied
+	Kind WicketSshAuthKind `json:"kind" yaml:"kind"`
+}
+
+// wicketSshAuthKindVariant is implemented by WicketSshAuthKind variants.
+type wicketSshAuthKindVariant interface {
+	isWicketSshAuthKindVariant()
+}
+
+// WicketSshAuthKindType is the type definition for a WicketSshAuthKindType.
+type WicketSshAuthKindType string
+
+// WicketSshAuthKindUnauthenticated is a variant of WicketSshAuthKind.
+type WicketSshAuthKindUnauthenticated struct {
+}
+
+func (WicketSshAuthKindUnauthenticated) isWicketSshAuthKindVariant() {}
+
+// WicketSshAuthKindPublicKeys is a variant of WicketSshAuthKind.
+type WicketSshAuthKindPublicKeys struct {
+	// AllowSupportKeys is whether to allow the built-in Oxide support keys shipped with the release
+	// to access `wicket`
+	//
+	//
+	// This setting only controls the support keys' access to `wicket`; even if this is false, the
+	// support keys can still be used for general support operations (support access is strictly
+	// more powerful than access to `wicket`;
+	// we recommend leaving this set to `true`).
+	AllowSupportKeys *bool `json:"allow_support_keys" yaml:"allow_support_keys"`
+	// AuthorizedKeys is set of operator-specified keys allowed to access `wicket`
+	//
+	// This set may be empty. If it is empty and `allow_support_keys` is `false`, no SSH connections
+	// to `wicket` will
+	// succeed.
+	AuthorizedKeys []WicketSshKey `json:"authorized_keys" yaml:"authorized_keys"`
+}
+
+func (WicketSshAuthKindPublicKeys) isWicketSshAuthKindVariant() {}
+
+// WicketSshAuthKind is all supported kinds of `wicket` SSH authentication
+type WicketSshAuthKind struct {
+	Value wicketSshAuthKindVariant
+}
+
+func (v WicketSshAuthKind) Type() WicketSshAuthKindType {
+	switch v.Value.(type) {
+	case WicketSshAuthKindUnauthenticated, *WicketSshAuthKindUnauthenticated:
+		return WicketSshAuthKindTypeUnauthenticated
+	case WicketSshAuthKindPublicKeys, *WicketSshAuthKindPublicKeys:
+		return WicketSshAuthKindTypePublicKeys
+	default:
+		return ""
+	}
+}
+
+func (v *WicketSshAuthKind) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"type"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value wicketSshAuthKindVariant
+	switch d.Type {
+	case "unauthenticated":
+		value = &WicketSshAuthKindUnauthenticated{}
+	case "public_keys":
+		value = &WicketSshAuthKindPublicKeys{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'unauthenticated' or 'public_keys'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v WicketSshAuthKind) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["type"] = v.Type()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsUnauthenticated attempts to convert the WicketSshAuthKind to a
+// WicketSshAuthKindUnauthenticated.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v WicketSshAuthKind) AsUnauthenticated() (*WicketSshAuthKindUnauthenticated, bool) {
+	val, ok := v.Value.(*WicketSshAuthKindUnauthenticated)
+	return val, ok
+}
+
+// AsPublicKeys attempts to convert the WicketSshAuthKind to a WicketSshAuthKindPublicKeys.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v WicketSshAuthKind) AsPublicKeys() (*WicketSshAuthKindPublicKeys, bool) {
+	val, ok := v.Value.(*WicketSshAuthKindPublicKeys)
+	return val, ok
+}
+
+// WicketSshAuthStatus is overall status of `wicket` SSH authentication on this system
+//
+// Required fields:
+// - EffectiveGeneration
+// - Sleds
+// - TargetGeneration
+// - TimeCollectionDone
+// - TimeCollectionStarted
+type WicketSshAuthStatus struct {
+	// EffectiveGeneration is generation of the setting that is currently in effect
+	//
+	// This should generally match `target_generation`, except when a new setting has recently been
+	// created and
+	// is still in the process of being applied.
+	//
+	// Ignores any sleds that are powered-off otherwise unable to report their status, so this may
+	// falsely report an effective generation based on only the sleds that are currently available.
+	// In cases where a precise answer is required, inspect the details of `sleds`, which includes
+	// the status of each individual sled (including noting
+	// which sleds are currently unknown).
+	EffectiveGeneration *uint64 `json:"effective_generation" yaml:"effective_generation"`
+	// Sleds is detailed status collected from each sled
+	Sleds []WicketSshAuthStatusSled `json:"sleds" yaml:"sleds"`
+	// TargetGeneration is generation of the setting that the control plane is trying to apply
+	//
+	// The setting identified by this generation may not yet be in effect; to confirm the in-effect
+	// setting, compare
+	// this against the `effective_generation` field.
+	TargetGeneration *uint64 `json:"target_generation" yaml:"target_generation"`
+	// TimeCollectionDone is time at which the status finished being collected from each sled
+	TimeCollectionDone *time.Time `json:"time_collection_done" yaml:"time_collection_done"`
+	// TimeCollectionStarted is time at which the status began being collected from each sled
+	TimeCollectionStarted *time.Time `json:"time_collection_started" yaml:"time_collection_started"`
+}
+
+// WicketSshAuthStatusSled is status of `wicket` SSH authentication for a single sled
+//
+// Required fields:
+// - ConfiguredGeneration
+// - Latest
+// - SledId
+type WicketSshAuthStatusSled struct {
+	// ConfiguredGeneration is the generation that the control plane has configured for this sled
+	//
+	// This generation may be behind the target generation if the control plane has not yet acted on
+	// a recently-created `wicket`
+	// SSH setting.
+	ConfiguredGeneration *uint64 `json:"configured_generation" yaml:"configured_generation"`
+	// Latest is the status collected from the sled
+	Latest WicketSshAuthStatusSledLatest `json:"latest" yaml:"latest"`
+	// SledId is iD of this sled
+	SledId string `json:"sled_id" yaml:"sled_id"`
+}
+
+// wicketSshAuthStatusSledLatestVariant is implemented by WicketSshAuthStatusSledLatest variants.
+type wicketSshAuthStatusSledLatestVariant interface {
+	isWicketSshAuthStatusSledLatestVariant()
+}
+
+// WicketSshAuthStatusSledLatestStatus is the type definition for a
+// WicketSshAuthStatusSledLatestStatus.
+type WicketSshAuthStatusSledLatestStatus string
+
+// WicketSshAuthStatusSledLatestUnknown is a variant of WicketSshAuthStatusSledLatest.
+type WicketSshAuthStatusSledLatestUnknown struct {
+}
+
+func (WicketSshAuthStatusSledLatestUnknown) isWicketSshAuthStatusSledLatestVariant() {}
+
+// WicketSshAuthStatusSledLatestKnown is a variant of WicketSshAuthStatusSledLatest.
+type WicketSshAuthStatusSledLatestKnown struct {
+	// PersistedGeneration is the generation that this sled has written to its internal storage
+	//
+	// This generation will be applied to `wicket` if this sled were to reboot while attached to a
+	// switch. It may be behind the `configured_generation` of this sled if the control plane has
+	// not yet distributed the configured generation.
+	//
+	//
+	// If not present, this sled has not yet persisted any configuration.
+	PersistedGeneration *uint64 `json:"persisted_generation,omitempty" yaml:"persisted_generation,omitempty"`
+	// SwitchZoneStatus is status of the switch zone on this sled
+	SwitchZoneStatus WicketSshAuthSwitchZoneStatus `json:"switch_zone_status" yaml:"switch_zone_status"`
+}
+
+func (WicketSshAuthStatusSledLatestKnown) isWicketSshAuthStatusSledLatestVariant() {}
+
+// WicketSshAuthStatusSledLatest is status of `wicket` SSH authentication collected from a single
+// sled
+type WicketSshAuthStatusSledLatest struct {
+	Value wicketSshAuthStatusSledLatestVariant
+}
+
+func (v WicketSshAuthStatusSledLatest) Status() WicketSshAuthStatusSledLatestStatus {
+	switch v.Value.(type) {
+	case WicketSshAuthStatusSledLatestUnknown, *WicketSshAuthStatusSledLatestUnknown:
+		return WicketSshAuthStatusSledLatestStatusUnknown
+	case WicketSshAuthStatusSledLatestKnown, *WicketSshAuthStatusSledLatestKnown:
+		return WicketSshAuthStatusSledLatestStatusKnown
+	default:
+		return ""
+	}
+}
+
+func (v *WicketSshAuthStatusSledLatest) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"status"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value wicketSshAuthStatusSledLatestVariant
+	switch d.Type {
+	case "unknown":
+		value = &WicketSshAuthStatusSledLatestUnknown{}
+	case "known":
+		value = &WicketSshAuthStatusSledLatestKnown{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'unknown' or 'known'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v WicketSshAuthStatusSledLatest) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["status"] = v.Status()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsUnknown attempts to convert the WicketSshAuthStatusSledLatest to a
+// WicketSshAuthStatusSledLatestUnknown.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v WicketSshAuthStatusSledLatest) AsUnknown() (*WicketSshAuthStatusSledLatestUnknown, bool) {
+	val, ok := v.Value.(*WicketSshAuthStatusSledLatestUnknown)
+	return val, ok
+}
+
+// AsKnown attempts to convert the WicketSshAuthStatusSledLatest to a
+// WicketSshAuthStatusSledLatestKnown.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v WicketSshAuthStatusSledLatest) AsKnown() (*WicketSshAuthStatusSledLatestKnown, bool) {
+	val, ok := v.Value.(*WicketSshAuthStatusSledLatestKnown)
+	return val, ok
+}
+
+// wicketSshAuthSwitchZoneStatusVariant is implemented by WicketSshAuthSwitchZoneStatus variants.
+type wicketSshAuthSwitchZoneStatusVariant interface {
+	isWicketSshAuthSwitchZoneStatusVariant()
+}
+
+// WicketSshAuthSwitchZoneStatusStatus is the type definition for a
+// WicketSshAuthSwitchZoneStatusStatus.
+type WicketSshAuthSwitchZoneStatusStatus string
+
+// WicketSshAuthSwitchZoneStatusNoSwitchZone is a variant of WicketSshAuthSwitchZoneStatus.
+type WicketSshAuthSwitchZoneStatusNoSwitchZone struct {
+}
+
+func (WicketSshAuthSwitchZoneStatusNoSwitchZone) isWicketSshAuthSwitchZoneStatusVariant() {}
+
+// WicketSshAuthSwitchZoneStatusSwitchZone is a variant of WicketSshAuthSwitchZoneStatus.
+type WicketSshAuthSwitchZoneStatusSwitchZone struct {
+	// EffectiveGeneration is the current auth generation setting in effect in this sled's switch
+	// zone
+	//
+	// This generation may be behind the `persisted_generation` generation of this sled if the sled
+	// started the switch zone with an older generation and has not yet successfully reconfigured it
+	// with the newer generation.
+	EffectiveGeneration *uint64 `json:"effective_generation" yaml:"effective_generation"`
+	// LastError is if the most recent attempt to apply a new generation failed, contains the error
+	LastError string `json:"last_error,omitempty" yaml:"last_error,omitempty"`
+}
+
+func (WicketSshAuthSwitchZoneStatusSwitchZone) isWicketSshAuthSwitchZoneStatusVariant() {}
+
+// WicketSshAuthSwitchZoneStatus is status of `wicket`'s SSH auth settings in a sled's switch zone,
+// if it
+// has one
+type WicketSshAuthSwitchZoneStatus struct {
+	Value wicketSshAuthSwitchZoneStatusVariant
+}
+
+func (v WicketSshAuthSwitchZoneStatus) Status() WicketSshAuthSwitchZoneStatusStatus {
+	switch v.Value.(type) {
+	case WicketSshAuthSwitchZoneStatusNoSwitchZone, *WicketSshAuthSwitchZoneStatusNoSwitchZone:
+		return WicketSshAuthSwitchZoneStatusStatusNoSwitchZone
+	case WicketSshAuthSwitchZoneStatusSwitchZone, *WicketSshAuthSwitchZoneStatusSwitchZone:
+		return WicketSshAuthSwitchZoneStatusStatusSwitchZone
+	default:
+		return ""
+	}
+}
+
+func (v *WicketSshAuthSwitchZoneStatus) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type discriminator struct {
+		Type string `json:"status"`
+	}
+	var d discriminator
+	if err := json.Unmarshal(data, &d); err != nil {
+		return err
+	}
+
+	var value wicketSshAuthSwitchZoneStatusVariant
+	switch d.Type {
+	case "no_switch_zone":
+		value = &WicketSshAuthSwitchZoneStatusNoSwitchZone{}
+	case "switch_zone":
+		value = &WicketSshAuthSwitchZoneStatusSwitchZone{}
+	default:
+		return fmt.Errorf("unknown variant %q, expected 'no_switch_zone' or 'switch_zone'", d.Type)
+	}
+	if err := json.Unmarshal(data, value); err != nil {
+		return err
+	}
+	v.Value = value
+	return nil
+}
+
+func (v WicketSshAuthSwitchZoneStatus) MarshalJSON() ([]byte, error) {
+	if v.Value == nil {
+		return []byte("null"), nil
+	}
+	m := make(map[string]any)
+	m["status"] = v.Status()
+	valueBytes, err := json.Marshal(v.Value)
+	if err != nil {
+		return nil, err
+	}
+	var valueMap map[string]any
+	if err := json.Unmarshal(valueBytes, &valueMap); err != nil {
+		return nil, err
+	}
+	for k, val := range valueMap {
+		m[k] = val
+	}
+	return json.Marshal(m)
+}
+
+// AsNoSwitchZone attempts to convert the WicketSshAuthSwitchZoneStatus to a
+// WicketSshAuthSwitchZoneStatusNoSwitchZone.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v WicketSshAuthSwitchZoneStatus) AsNoSwitchZone() (*WicketSshAuthSwitchZoneStatusNoSwitchZone, bool) {
+	val, ok := v.Value.(*WicketSshAuthSwitchZoneStatusNoSwitchZone)
+	return val, ok
+}
+
+// AsSwitchZone attempts to convert the WicketSshAuthSwitchZoneStatus to a
+// WicketSshAuthSwitchZoneStatusSwitchZone.
+// Returns the variant and true if the conversion succeeded, nil and false otherwise.
+func (v WicketSshAuthSwitchZoneStatus) AsSwitchZone() (*WicketSshAuthSwitchZoneStatusSwitchZone, bool) {
+	val, ok := v.Value.(*WicketSshAuthSwitchZoneStatusSwitchZone)
+	return val, ok
+}
+
+// WicketSshKey is a single SSH key that allows access to `wicket`
+//
+// Required fields:
+// - Description
+// - PublicKey
+type WicketSshKey struct {
+	// Description is human-readable free-form text for this key
+	//
+	// This is separate from any comment embedded in the key itself (e.g., the associated account
+	// name).
+	Description string `json:"description" yaml:"description"`
+	// PublicKey is the public key
+	//
+	// This is a single line of an OpenSSH `authorized_keys` file. Options are not allowed.
+	// Supported key algorithms are: `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`,
+	// `ecdsa-sha2-nistp521`, `sk-ssh-ed25519@openssh.com`, `sk-ecdsa-sha2-nistp256@openssh.com`,
+	// `ssh-ed25519`,
+	// `ssh-rsa`. RSA keys must be at least 2048 bits (as recommended by NIST SP 800-78-5).
+	PublicKey string `json:"public_key" yaml:"public_key"`
+}
+
+// XcvrMonitors is transceiver monitor information.
+//
+// A field may be omitted if the module doesn't implement it.
+type XcvrMonitors struct {
+	// ReceiverPower is the measured input optical power in milliwatts.
+	ReceiverPower []ReceiverPower `json:"receiver_power" yaml:"receiver_power"`
+	// TransmitterBiasCurrent is the output laser bias current in milliamps.
+	TransmitterBiasCurrent []float64 `json:"transmitter_bias_current" yaml:"transmitter_bias_current"`
+	// TransmitterPower is the measured output optical power in milliwatts.
+	TransmitterPower []float64 `json:"transmitter_power" yaml:"transmitter_power"`
+}
+
 // DeviceAuthRequestParams is the request parameters for DeviceAuthRequest
 //
 // Required fields:
@@ -14657,6 +17316,7 @@ type InstanceMulticastGroupJoinParams struct {
 // Required fields:
 // - Instance
 type InstanceRebootParams struct {
+	Force    *bool    `json:"force,omitempty"    yaml:"force,omitempty"`
 	Project  NameOrId `json:"project,omitempty"  yaml:"project,omitempty"`
 	Instance NameOrId `json:"instance,omitempty" yaml:"instance,omitempty"`
 }
@@ -14709,6 +17369,7 @@ type InstanceStartParams struct {
 // Required fields:
 // - Instance
 type InstanceStopParams struct {
+	Force    *bool    `json:"force,omitempty"    yaml:"force,omitempty"`
 	Project  NameOrId `json:"project,omitempty"  yaml:"project,omitempty"`
 	Instance NameOrId `json:"instance,omitempty" yaml:"instance,omitempty"`
 }
@@ -15248,6 +17909,21 @@ type RackListParams struct {
 	SortBy    IdSortMode `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
 }
 
+// RackAdoptParams is the request parameters for RackAdopt
+//
+// Required fields:
+// - Body
+type RackAdoptParams struct {
+	Body *RackToAdopt `json:"body,omitempty" yaml:"body,omitempty"`
+}
+
+// RackListUnadoptedParams is the request parameters for RackListUnadopted
+type RackListUnadoptedParams struct {
+	Limit     *int       `json:"limit,omitempty"      yaml:"limit,omitempty"`
+	PageToken string     `json:"page_token,omitempty" yaml:"page_token,omitempty"`
+	SortBy    IdSortMode `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
+}
+
 // RackViewParams is the request parameters for RackView
 //
 // Required fields:
@@ -15270,7 +17946,8 @@ type RackMembershipStatusParams struct {
 // Required fields:
 // - RackId
 type RackMembershipAbortParams struct {
-	RackId string `json:"rack_id,omitempty" yaml:"rack_id,omitempty"`
+	RackId  string                `json:"rack_id,omitempty" yaml:"rack_id,omitempty"`
+	Version RackMembershipVersion `json:"version,omitempty" yaml:"version,omitempty"`
 }
 
 // RackMembershipAddSledsParams is the request parameters for RackMembershipAddSleds
@@ -15281,6 +17958,21 @@ type RackMembershipAbortParams struct {
 type RackMembershipAddSledsParams struct {
 	RackId string                         `json:"rack_id,omitempty" yaml:"rack_id,omitempty"`
 	Body   *RackMembershipAddSledsRequest `json:"body,omitempty"    yaml:"body,omitempty"`
+}
+
+// SledExpungeRequestListParams is the request parameters for SledExpungeRequestList
+type SledExpungeRequestListParams struct {
+	Limit     *int              `json:"limit,omitempty"      yaml:"limit,omitempty"`
+	PageToken string            `json:"page_token,omitempty" yaml:"page_token,omitempty"`
+	SortBy    TimeAndIdSortMode `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
+}
+
+// SledExpungeRequestViewParams is the request parameters for SledExpungeRequestView
+//
+// Required fields:
+// - SledExpungeRequestId
+type SledExpungeRequestViewParams struct {
+	SledExpungeRequestId string `json:"sled_expunge_request_id,omitempty" yaml:"sled_expunge_request_id,omitempty"`
 }
 
 // SledListParams is the request parameters for SledList
@@ -15313,6 +18005,16 @@ type SledPhysicalDiskListParams struct {
 	Limit     *int       `json:"limit,omitempty"      yaml:"limit,omitempty"`
 	PageToken string     `json:"page_token,omitempty" yaml:"page_token,omitempty"`
 	SortBy    IdSortMode `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
+}
+
+// SledExpungeParams is the request parameters for SledExpunge
+//
+// Required fields:
+// - SledId
+// - Body
+type SledExpungeParams struct {
+	SledId string       `json:"sled_id,omitempty" yaml:"sled_id,omitempty"`
+	Body   *SledExpunge `json:"body,omitempty"    yaml:"body,omitempty"`
 }
 
 // SledInstanceListParams is the request parameters for SledInstanceList
@@ -15874,6 +18576,83 @@ type SystemPolicyUpdateParams struct {
 	Body *FleetRolePolicy `json:"body,omitempty" yaml:"body,omitempty"`
 }
 
+// ProblemListParams is the request parameters for ProblemList
+type ProblemListParams struct {
+	Limit     *int              `json:"limit,omitempty"      yaml:"limit,omitempty"`
+	PageToken string            `json:"page_token,omitempty" yaml:"page_token,omitempty"`
+	SortBy    TimeAndIdSortMode `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
+	State     ProblemState      `json:"state,omitempty"      yaml:"state,omitempty"`
+}
+
+// ProblemViewParams is the request parameters for ProblemView
+//
+// Required fields:
+// - ProblemId
+type ProblemViewParams struct {
+	ProblemId string `json:"problem_id,omitempty" yaml:"problem_id,omitempty"`
+}
+
+// ProblemAlertListParams is the request parameters for ProblemAlertList
+//
+// Required fields:
+// - ProblemId
+type ProblemAlertListParams struct {
+	ProblemId  string            `json:"problem_id,omitempty"  yaml:"problem_id,omitempty"`
+	AlertClass AlertSubscription `json:"alert_class,omitempty" yaml:"alert_class,omitempty"`
+	EndTime    *time.Time        `json:"end_time,omitempty"    yaml:"end_time,omitempty"`
+	Limit      *int              `json:"limit,omitempty"       yaml:"limit,omitempty"`
+	PageToken  string            `json:"page_token,omitempty"  yaml:"page_token,omitempty"`
+	SortBy     TimeAndIdSortMode `json:"sort_by,omitempty"     yaml:"sort_by,omitempty"`
+	StartTime  *time.Time        `json:"start_time,omitempty"  yaml:"start_time,omitempty"`
+}
+
+// ProblemCausesListParams is the request parameters for ProblemCausesList
+//
+// Required fields:
+// - ProblemId
+type ProblemCausesListParams struct {
+	ProblemId string       `json:"problem_id,omitempty" yaml:"problem_id,omitempty"`
+	Limit     *int         `json:"limit,omitempty"      yaml:"limit,omitempty"`
+	PageToken string       `json:"page_token,omitempty" yaml:"page_token,omitempty"`
+	SortBy    IdSortMode   `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
+	State     ProblemState `json:"state,omitempty"      yaml:"state,omitempty"`
+}
+
+// ProblemConsequencesListParams is the request parameters for ProblemConsequencesList
+//
+// Required fields:
+// - ProblemId
+type ProblemConsequencesListParams struct {
+	ProblemId string       `json:"problem_id,omitempty" yaml:"problem_id,omitempty"`
+	Limit     *int         `json:"limit,omitempty"      yaml:"limit,omitempty"`
+	PageToken string       `json:"page_token,omitempty" yaml:"page_token,omitempty"`
+	SortBy    IdSortMode   `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
+	State     ProblemState `json:"state,omitempty"      yaml:"state,omitempty"`
+}
+
+// ProblemImpactListParams is the request parameters for ProblemImpactList
+//
+// Required fields:
+// - ProblemId
+type ProblemImpactListParams struct {
+	ProblemId string      `json:"problem_id,omitempty" yaml:"problem_id,omitempty"`
+	Limit     *int        `json:"limit,omitempty"      yaml:"limit,omitempty"`
+	PageToken string      `json:"page_token,omitempty" yaml:"page_token,omitempty"`
+	SortBy    IdSortMode  `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
+	State     ImpactState `json:"state,omitempty"      yaml:"state,omitempty"`
+}
+
+// ProblemSupportBundlesListParams is the request parameters for ProblemSupportBundlesList
+//
+// Required fields:
+// - ProblemId
+type ProblemSupportBundlesListParams struct {
+	ProblemId string            `json:"problem_id,omitempty" yaml:"problem_id,omitempty"`
+	Limit     *int              `json:"limit,omitempty"      yaml:"limit,omitempty"`
+	PageToken string            `json:"page_token,omitempty" yaml:"page_token,omitempty"`
+	SortBy    TimeAndIdSortMode `json:"sort_by,omitempty"    yaml:"sort_by,omitempty"`
+}
+
 // ScimTokenListParams is the request parameters for ScimTokenList
 //
 // Required fields:
@@ -16354,6 +19133,19 @@ type SiloUtilizationListParams struct {
 // - Silo
 type SiloUtilizationViewParams struct {
 	Silo NameOrId `json:"silo,omitempty" yaml:"silo,omitempty"`
+}
+
+// WicketSshAuthViewParams is the request parameters for WicketSshAuthView
+type WicketSshAuthViewParams struct {
+	Generation *uint64 `json:"generation,omitempty" yaml:"generation,omitempty"`
+}
+
+// WicketSshAuthCreateParams is the request parameters for WicketSshAuthCreate
+//
+// Required fields:
+// - Body
+type WicketSshAuthCreateParams struct {
+	Body *WicketSshAuthCreate `json:"body,omitempty" yaml:"body,omitempty"`
 }
 
 // TimeseriesQueryParams is the request parameters for TimeseriesQuery
@@ -18236,6 +21028,25 @@ func (p *RackListParams) Validate() error {
 	return nil
 }
 
+// Validate verifies all required fields for RackAdoptParams are set
+func (p *RackAdoptParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredObj(p.Body, "Body")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for RackListUnadoptedParams are set
+func (p *RackListUnadoptedParams) Validate() error {
+	v := new(Validator)
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
 // Validate verifies all required fields for RackViewParams are set
 func (p *RackViewParams) Validate() error {
 	v := new(Validator)
@@ -18277,6 +21088,25 @@ func (p *RackMembershipAddSledsParams) Validate() error {
 	return nil
 }
 
+// Validate verifies all required fields for SledExpungeRequestListParams are set
+func (p *SledExpungeRequestListParams) Validate() error {
+	v := new(Validator)
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for SledExpungeRequestViewParams are set
+func (p *SledExpungeRequestViewParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredStr(string(p.SledExpungeRequestId), "SledExpungeRequestId")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
 // Validate verifies all required fields for SledListParams are set
 func (p *SledListParams) Validate() error {
 	v := new(Validator)
@@ -18308,6 +21138,17 @@ func (p *SledViewParams) Validate() error {
 // Validate verifies all required fields for SledPhysicalDiskListParams are set
 func (p *SledPhysicalDiskListParams) Validate() error {
 	v := new(Validator)
+	v.HasRequiredStr(string(p.SledId), "SledId")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for SledExpungeParams are set
+func (p *SledExpungeParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredObj(p.Body, "Body")
 	v.HasRequiredStr(string(p.SledId), "SledId")
 	if !v.IsValid() {
 		return fmt.Errorf("validation error:\n%v", v.Error())
@@ -18925,6 +21766,75 @@ func (p *SystemPolicyUpdateParams) Validate() error {
 	return nil
 }
 
+// Validate verifies all required fields for ProblemListParams are set
+func (p *ProblemListParams) Validate() error {
+	v := new(Validator)
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for ProblemViewParams are set
+func (p *ProblemViewParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredStr(string(p.ProblemId), "ProblemId")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for ProblemAlertListParams are set
+func (p *ProblemAlertListParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredStr(string(p.ProblemId), "ProblemId")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for ProblemCausesListParams are set
+func (p *ProblemCausesListParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredStr(string(p.ProblemId), "ProblemId")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for ProblemConsequencesListParams are set
+func (p *ProblemConsequencesListParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredStr(string(p.ProblemId), "ProblemId")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for ProblemImpactListParams are set
+func (p *ProblemImpactListParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredStr(string(p.ProblemId), "ProblemId")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for ProblemSupportBundlesListParams are set
+func (p *ProblemSupportBundlesListParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredStr(string(p.ProblemId), "ProblemId")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
 // Validate verifies all required fields for ScimTokenListParams are set
 func (p *ScimTokenListParams) Validate() error {
 	v := new(Validator)
@@ -19475,6 +22385,25 @@ func (p *SiloUtilizationListParams) Validate() error {
 func (p *SiloUtilizationViewParams) Validate() error {
 	v := new(Validator)
 	v.HasRequiredStr(string(p.Silo), "Silo")
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for WicketSshAuthViewParams are set
+func (p *WicketSshAuthViewParams) Validate() error {
+	v := new(Validator)
+	if !v.IsValid() {
+		return fmt.Errorf("validation error:\n%v", v.Error())
+	}
+	return nil
+}
+
+// Validate verifies all required fields for WicketSshAuthCreateParams are set
+func (p *WicketSshAuthCreateParams) Validate() error {
+	v := new(Validator)
+	v.HasRequiredObj(p.Body, "Body")
 	if !v.IsValid() {
 		return fmt.Errorf("validation error:\n%v", v.Error())
 	}
@@ -20337,6 +23266,44 @@ const IdpMetadataSourceTypeBase64EncodedXml IdpMetadataSourceType = "base64_enco
 // ImageSourceTypeSnapshot represents the ImageSourceType `"snapshot"`.
 const ImageSourceTypeSnapshot ImageSourceType = "snapshot"
 
+// ImpactStateActive represents the ImpactState `"active"`.
+const ImpactStateActive ImpactState = "active"
+
+// ImpactStateRecovered represents the ImpactState `"recovered"`.
+const ImpactStateRecovered ImpactState = "recovered"
+
+// ImpactStateOutOfService represents the ImpactState `"out_of_service"`.
+const ImpactStateOutOfService ImpactState = "out_of_service"
+
+// ImpactedResourceResourceTypeSled represents the ImpactedResourceResourceType `"sled"`.
+const ImpactedResourceResourceTypeSled ImpactedResourceResourceType = "sled"
+
+// ImpactedResourceResourceTypeSwitch represents the ImpactedResourceResourceType `"switch"`.
+const ImpactedResourceResourceTypeSwitch ImpactedResourceResourceType = "switch"
+
+// ImpactedResourceResourceTypeSwitchPort represents the ImpactedResourceResourceType
+// `"switch_port"`.
+const ImpactedResourceResourceTypeSwitchPort ImpactedResourceResourceType = "switch_port"
+
+// ImpactedResourceResourceTypePhysicalDisk represents the ImpactedResourceResourceType
+// `"physical_disk"`.
+const ImpactedResourceResourceTypePhysicalDisk ImpactedResourceResourceType = "physical_disk"
+
+// ImpactedResourceResourceTypeInstance represents the ImpactedResourceResourceType `"instance"`.
+const ImpactedResourceResourceTypeInstance ImpactedResourceResourceType = "instance"
+
+// ImpactedResourceResourceTypeDisk represents the ImpactedResourceResourceType `"disk"`.
+const ImpactedResourceResourceTypeDisk ImpactedResourceResourceType = "disk"
+
+// ImpactedResourceResourceTypeImage represents the ImpactedResourceResourceType `"image"`.
+const ImpactedResourceResourceTypeImage ImpactedResourceResourceType = "image"
+
+// ImpactedResourceResourceTypeSnapshot represents the ImpactedResourceResourceType `"snapshot"`.
+const ImpactedResourceResourceTypeSnapshot ImpactedResourceResourceType = "snapshot"
+
+// ImpactedResourceResourceTypeSilo represents the ImpactedResourceResourceType `"silo"`.
+const ImpactedResourceResourceTypeSilo ImpactedResourceResourceType = "silo"
+
 // ImportExportPolicyTypeNoFiltering represents the ImportExportPolicyType `"no_filtering"`.
 const ImportExportPolicyTypeNoFiltering ImportExportPolicyType = "no_filtering"
 
@@ -20357,6 +23324,9 @@ const InstanceCpuPlatformAmdTurin InstanceCpuPlatform = "amd_turin"
 
 // InstanceCpuPlatformAmdTurinV2 represents the InstanceCpuPlatform `"amd_turin_v2"`.
 const InstanceCpuPlatformAmdTurinV2 InstanceCpuPlatform = "amd_turin_v2"
+
+// InstanceCpuPlatformAmdTurinV3 represents the InstanceCpuPlatform `"amd_turin_v3"`.
+const InstanceCpuPlatformAmdTurinV3 InstanceCpuPlatform = "amd_turin_v3"
 
 // InstanceDiskAttachmentTypeCreate represents the InstanceDiskAttachmentType `"create"`.
 const InstanceDiskAttachmentTypeCreate InstanceDiskAttachmentType = "create"
@@ -20414,6 +23384,23 @@ const InstanceStateFailed InstanceState = "failed"
 // InstanceStateDestroyed represents the InstanceState `"destroyed"`.
 const InstanceStateDestroyed InstanceState = "destroyed"
 
+// InstanceVirtualPlatformGenericV0Latest represents the InstanceVirtualPlatform
+// `"generic_v0_latest"`.
+const InstanceVirtualPlatformGenericV0Latest InstanceVirtualPlatform = "generic_v0_latest"
+
+// InstanceVirtualPlatformGenericV1Latest represents the InstanceVirtualPlatform
+// `"generic_v1_latest"`.
+const InstanceVirtualPlatformGenericV1Latest InstanceVirtualPlatform = "generic_v1_latest"
+
+// InstanceVirtualPlatformGenericV0P0 represents the InstanceVirtualPlatform `"generic_v0_p0"`.
+const InstanceVirtualPlatformGenericV0P0 InstanceVirtualPlatform = "generic_v0_p0"
+
+// InstanceVirtualPlatformGenericV1P0 represents the InstanceVirtualPlatform `"generic_v1_p0"`.
+const InstanceVirtualPlatformGenericV1P0 InstanceVirtualPlatform = "generic_v1_p0"
+
+// InstanceVirtualPlatformGenericV1P1 represents the InstanceVirtualPlatform `"generic_v1_p1"`.
+const InstanceVirtualPlatformGenericV1P1 InstanceVirtualPlatform = "generic_v1_p1"
+
 // IpPoolAssignmentSilos represents the IpPoolAssignment `"silos"`.
 const IpPoolAssignmentSilos IpPoolAssignment = "silos"
 
@@ -20443,6 +23430,15 @@ const Ipv6AssignmentTypeAuto Ipv6AssignmentType = "auto"
 
 // Ipv6AssignmentTypeExplicit represents the Ipv6AssignmentType `"explicit"`.
 const Ipv6AssignmentTypeExplicit Ipv6AssignmentType = "explicit"
+
+// LinkFaultTypeFlap represents the LinkFaultType `"flap"`.
+const LinkFaultTypeFlap LinkFaultType = "flap"
+
+// LinkFaultTypeAutoneg represents the LinkFaultType `"autoneg"`.
+const LinkFaultTypeAutoneg LinkFaultType = "autoneg"
+
+// LinkFaultTypeInjected represents the LinkFaultType `"injected"`.
+const LinkFaultTypeInjected LinkFaultType = "injected"
 
 // LinkFecFirecode represents the LinkFec `"firecode"`.
 const LinkFecFirecode LinkFec = "firecode"
@@ -20480,6 +23476,36 @@ const LinkSpeedSpeed200G LinkSpeed = "speed200_g"
 // LinkSpeedSpeed400G represents the LinkSpeed `"speed400_g"`.
 const LinkSpeedSpeed400G LinkSpeed = "speed400_g"
 
+// LinkStateTypeConfigError represents the LinkStateType `"config_error"`.
+const LinkStateTypeConfigError LinkStateType = "config_error"
+
+// LinkStateTypeUp represents the LinkStateType `"up"`.
+const LinkStateTypeUp LinkStateType = "up"
+
+// LinkStateTypeDown represents the LinkStateType `"down"`.
+const LinkStateTypeDown LinkStateType = "down"
+
+// LinkStateTypeFaulted represents the LinkStateType `"faulted"`.
+const LinkStateTypeFaulted LinkStateType = "faulted"
+
+// LinkStateTypeUnknown represents the LinkStateType `"unknown"`.
+const LinkStateTypeUnknown LinkStateType = "unknown"
+
+// LldpInterfaceNumTypeUnknown represents the LldpInterfaceNumType `"unknown"`.
+const LldpInterfaceNumTypeUnknown LldpInterfaceNumType = "unknown"
+
+// LldpInterfaceNumTypeIfIndex represents the LldpInterfaceNumType `"if_index"`.
+const LldpInterfaceNumTypeIfIndex LldpInterfaceNumType = "if_index"
+
+// LldpInterfaceNumTypePortNumber represents the LldpInterfaceNumType `"port_number"`.
+const LldpInterfaceNumTypePortNumber LldpInterfaceNumType = "port_number"
+
+// LldpNetworkAddressTypeIpAddr represents the LldpNetworkAddressType `"ip_addr"`.
+const LldpNetworkAddressTypeIpAddr LldpNetworkAddressType = "ip_addr"
+
+// LldpNetworkAddressTypeIeee802 represents the LldpNetworkAddressType `"ieee802"`.
+const LldpNetworkAddressTypeIeee802 LldpNetworkAddressType = "ieee802"
+
 // MetricTypeGauge represents the MetricType `"gauge"`.
 const MetricTypeGauge MetricType = "gauge"
 
@@ -20488,6 +23514,12 @@ const MetricTypeDelta MetricType = "delta"
 
 // MetricTypeCumulative represents the MetricType `"cumulative"`.
 const MetricTypeCumulative MetricType = "cumulative"
+
+// MulticastGroupMemberKindInstance represents the MulticastGroupMemberKind `"instance"`.
+const MulticastGroupMemberKindInstance MulticastGroupMemberKind = "instance"
+
+// MulticastGroupMemberKindProbe represents the MulticastGroupMemberKind `"probe"`.
+const MulticastGroupMemberKindProbe MulticastGroupMemberKind = "probe"
 
 // NameOrIdSortModeNameAscending represents the NameOrIdSortMode `"name_ascending"`.
 const NameOrIdSortModeNameAscending NameOrIdSortMode = "name_ascending"
@@ -20509,6 +23541,22 @@ const NetworkInterfaceKindTypeService NetworkInterfaceKindType = "service"
 
 // NetworkInterfaceKindTypeProbe represents the NetworkInterfaceKindType `"probe"`.
 const NetworkInterfaceKindTypeProbe NetworkInterfaceKindType = "probe"
+
+// OperatorStatusAtRest represents the OperatorStatus `"at_rest"`.
+const OperatorStatusAtRest OperatorStatus = "at_rest"
+
+// OperatorStatusBusy represents the OperatorStatus `"busy"`.
+const OperatorStatusBusy OperatorStatus = "busy"
+
+// OperatorStatusWaitingForMupdateResolution represents the OperatorStatus
+// `"waiting_for_mupdate_resolution"`.
+const OperatorStatusWaitingForMupdateResolution OperatorStatus = "waiting_for_mupdate_resolution"
+
+// OperatorStatusWaitingForUpdate represents the OperatorStatus `"waiting_for_update"`.
+const OperatorStatusWaitingForUpdate OperatorStatus = "waiting_for_update"
+
+// OperatorStatusUnknown represents the OperatorStatus `"unknown"`.
+const OperatorStatusUnknown OperatorStatus = "unknown"
 
 // PaginationOrderAscending represents the PaginationOrder `"ascending"`.
 const PaginationOrderAscending PaginationOrder = "ascending"
@@ -20542,6 +23590,21 @@ const PoolSelectorTypeExplicit PoolSelectorType = "explicit"
 
 // PoolSelectorTypeAuto represents the PoolSelectorType `"auto"`.
 const PoolSelectorTypeAuto PoolSelectorType = "auto"
+
+// PortMediaCopper represents the PortMedia `"copper"`.
+const PortMediaCopper PortMedia = "copper"
+
+// PortMediaOptical represents the PortMedia `"optical"`.
+const PortMediaOptical PortMedia = "optical"
+
+// PortMediaCpu represents the PortMedia `"cpu"`.
+const PortMediaCpu PortMedia = "cpu"
+
+// PortMediaNone represents the PortMedia `"none"`.
+const PortMediaNone PortMedia = "none"
+
+// PortMediaUnknown represents the PortMedia `"unknown"`.
+const PortMediaUnknown PortMedia = "unknown"
 
 // PrivateIpConfigTypeV4 represents the PrivateIpConfigType `"v4"`.
 const PrivateIpConfigTypeV4 PrivateIpConfigType = "v4"
@@ -20579,6 +23642,18 @@ const ProbeExternalIpKindFloating ProbeExternalIpKind = "floating"
 // ProbeExternalIpKindEphemeral represents the ProbeExternalIpKind `"ephemeral"`.
 const ProbeExternalIpKindEphemeral ProbeExternalIpKind = "ephemeral"
 
+// ProblemStateActive represents the ProblemState `"active"`.
+const ProblemStateActive ProblemState = "active"
+
+// ProblemStateResolved represents the ProblemState `"resolved"`.
+const ProblemStateResolved ProblemState = "resolved"
+
+// ProblemStatusStateActive represents the ProblemStatusState `"active"`.
+const ProblemStatusStateActive ProblemStatusState = "active"
+
+// ProblemStatusStateResolved represents the ProblemStatusState `"resolved"`.
+const ProblemStatusStateResolved ProblemStatusState = "resolved"
+
 // ProjectRoleAdmin represents the ProjectRole `"admin"`.
 const ProjectRoleAdmin ProjectRole = "admin"
 
@@ -20599,6 +23674,12 @@ const RackMembershipChangeStateCommitted RackMembershipChangeState = "committed"
 
 // RackMembershipChangeStateAborted represents the RackMembershipChangeState `"aborted"`.
 const RackMembershipChangeStateAborted RackMembershipChangeState = "aborted"
+
+// ReceiverPowerTypeAverage represents the ReceiverPowerType `"average"`.
+const ReceiverPowerTypeAverage ReceiverPowerType = "average"
+
+// ReceiverPowerTypePeakToPeak represents the ReceiverPowerType `"peak_to_peak"`.
+const ReceiverPowerTypePeakToPeak ReceiverPowerType = "peak_to_peak"
 
 // RouteDestinationTypeIp represents the RouteDestinationType `"ip"`.
 const RouteDestinationTypeIp RouteDestinationType = "ip"
@@ -20671,6 +23752,62 @@ const SiloRoleLimitedCollaborator SiloRole = "limited_collaborator"
 
 // SiloRoleViewer represents the SiloRole `"viewer"`.
 const SiloRoleViewer SiloRole = "viewer"
+
+// SledExpungeCubbySourceInventory represents the SledExpungeCubbySource `"inventory"`.
+const SledExpungeCubbySourceInventory SledExpungeCubbySource = "inventory"
+
+// SledExpungeCubbySourceFoundAfterAbsent represents the SledExpungeCubbySource
+// `"found_after_absent"`.
+const SledExpungeCubbySourceFoundAfterAbsent SledExpungeCubbySource = "found_after_absent"
+
+// SledExpungeCubbySourceRelocated represents the SledExpungeCubbySource `"relocated"`.
+const SledExpungeCubbySourceRelocated SledExpungeCubbySource = "relocated"
+
+// SledExpungePowerOffOutcomeTypePoweredOff represents the SledExpungePowerOffOutcomeType
+// `"powered_off"`.
+const SledExpungePowerOffOutcomeTypePoweredOff SledExpungePowerOffOutcomeType = "powered_off"
+
+// SledExpungePowerOffOutcomeTypeAlreadyOff represents the SledExpungePowerOffOutcomeType
+// `"already_off"`.
+const SledExpungePowerOffOutcomeTypeAlreadyOff SledExpungePowerOffOutcomeType = "already_off"
+
+// SledExpungePowerOffOutcomeTypeNotFound represents the SledExpungePowerOffOutcomeType
+// `"not_found"`.
+const SledExpungePowerOffOutcomeTypeNotFound SledExpungePowerOffOutcomeType = "not_found"
+
+// SledExpungePowerOffProgressTypePending represents the SledExpungePowerOffProgressType
+// `"pending"`.
+const SledExpungePowerOffProgressTypePending SledExpungePowerOffProgressType = "pending"
+
+// SledExpungePowerOffProgressTypeSettled represents the SledExpungePowerOffProgressType
+// `"settled"`.
+const SledExpungePowerOffProgressTypeSettled SledExpungePowerOffProgressType = "settled"
+
+// SledExpungeRequestStateStateWaitingForRackMembershipChange represents the
+// SledExpungeRequestStateState `"waiting_for_rack_membership_change"`.
+const SledExpungeRequestStateStateWaitingForRackMembershipChange SledExpungeRequestStateState = "waiting_for_rack_membership_change"
+
+// SledExpungeRequestStateStatePoweringOff represents the SledExpungeRequestStateState
+// `"powering_off"`.
+const SledExpungeRequestStateStatePoweringOff SledExpungeRequestStateState = "powering_off"
+
+// SledExpungeRequestStateStateExpunging represents the SledExpungeRequestStateState `"expunging"`.
+const SledExpungeRequestStateStateExpunging SledExpungeRequestStateState = "expunging"
+
+// SledExpungeRequestStateStateDone represents the SledExpungeRequestStateState `"done"`.
+const SledExpungeRequestStateStateDone SledExpungeRequestStateState = "done"
+
+// SledExpungeRequestStateStateAborted represents the SledExpungeRequestStateState `"aborted"`.
+const SledExpungeRequestStateStateAborted SledExpungeRequestStateState = "aborted"
+
+// SledExpungeRequestStateStateFailed represents the SledExpungeRequestStateState `"failed"`.
+const SledExpungeRequestStateStateFailed SledExpungeRequestStateState = "failed"
+
+// SledExpungeResponseOutcomeCreated represents the SledExpungeResponseOutcome `"created"`.
+const SledExpungeResponseOutcomeCreated SledExpungeResponseOutcome = "created"
+
+// SledExpungeResponseOutcomeExisting represents the SledExpungeResponseOutcome `"existing"`.
+const SledExpungeResponseOutcomeExisting SledExpungeResponseOutcome = "existing"
 
 // SledPolicyKindInService represents the SledPolicyKind `"in_service"`.
 const SledPolicyKindInService SledPolicyKind = "in_service"
@@ -20910,6 +24047,28 @@ const WebhookDeliveryAttemptResultFailedUnreachable WebhookDeliveryAttemptResult
 // WebhookDeliveryAttemptResultFailedTimeout represents the WebhookDeliveryAttemptResult
 // `"failed_timeout"`.
 const WebhookDeliveryAttemptResultFailedTimeout WebhookDeliveryAttemptResult = "failed_timeout"
+
+// WicketSshAuthKindTypeUnauthenticated represents the WicketSshAuthKindType `"unauthenticated"`.
+const WicketSshAuthKindTypeUnauthenticated WicketSshAuthKindType = "unauthenticated"
+
+// WicketSshAuthKindTypePublicKeys represents the WicketSshAuthKindType `"public_keys"`.
+const WicketSshAuthKindTypePublicKeys WicketSshAuthKindType = "public_keys"
+
+// WicketSshAuthStatusSledLatestStatusUnknown represents the WicketSshAuthStatusSledLatestStatus
+// `"unknown"`.
+const WicketSshAuthStatusSledLatestStatusUnknown WicketSshAuthStatusSledLatestStatus = "unknown"
+
+// WicketSshAuthStatusSledLatestStatusKnown represents the WicketSshAuthStatusSledLatestStatus
+// `"known"`.
+const WicketSshAuthStatusSledLatestStatusKnown WicketSshAuthStatusSledLatestStatus = "known"
+
+// WicketSshAuthSwitchZoneStatusStatusNoSwitchZone represents the
+// WicketSshAuthSwitchZoneStatusStatus `"no_switch_zone"`.
+const WicketSshAuthSwitchZoneStatusStatusNoSwitchZone WicketSshAuthSwitchZoneStatusStatus = "no_switch_zone"
+
+// WicketSshAuthSwitchZoneStatusStatusSwitchZone represents the WicketSshAuthSwitchZoneStatusStatus
+// `"switch_zone"`.
+const WicketSshAuthSwitchZoneStatusStatusSwitchZone WicketSshAuthSwitchZoneStatusStatus = "switch_zone"
 
 // AddressAllocatorTypeCollection is the collection of all AddressAllocatorType values.
 var AddressAllocatorTypeCollection = []AddressAllocatorType{
@@ -21266,6 +24425,27 @@ var ImageSourceTypeCollection = []ImageSourceType{
 	ImageSourceTypeSnapshot,
 }
 
+// ImpactStateCollection is the collection of all ImpactState values.
+var ImpactStateCollection = []ImpactState{
+	ImpactStateActive,
+	ImpactStateOutOfService,
+	ImpactStateRecovered,
+}
+
+// ImpactedResourceResourceTypeCollection is the collection of all ImpactedResourceResourceType
+// values.
+var ImpactedResourceResourceTypeCollection = []ImpactedResourceResourceType{
+	ImpactedResourceResourceTypeDisk,
+	ImpactedResourceResourceTypeImage,
+	ImpactedResourceResourceTypeInstance,
+	ImpactedResourceResourceTypePhysicalDisk,
+	ImpactedResourceResourceTypeSilo,
+	ImpactedResourceResourceTypeSled,
+	ImpactedResourceResourceTypeSnapshot,
+	ImpactedResourceResourceTypeSwitch,
+	ImpactedResourceResourceTypeSwitchPort,
+}
+
 // ImportExportPolicyTypeCollection is the collection of all ImportExportPolicyType values.
 var ImportExportPolicyTypeCollection = []ImportExportPolicyType{
 	ImportExportPolicyTypeAllow,
@@ -21283,6 +24463,7 @@ var InstanceCpuPlatformCollection = []InstanceCpuPlatform{
 	InstanceCpuPlatformAmdMilan,
 	InstanceCpuPlatformAmdTurin,
 	InstanceCpuPlatformAmdTurinV2,
+	InstanceCpuPlatformAmdTurinV3,
 }
 
 // InstanceDiskAttachmentTypeCollection is the collection of all InstanceDiskAttachmentType values.
@@ -21315,6 +24496,15 @@ var InstanceStateCollection = []InstanceState{
 	InstanceStateStopping,
 }
 
+// InstanceVirtualPlatformCollection is the collection of all InstanceVirtualPlatform values.
+var InstanceVirtualPlatformCollection = []InstanceVirtualPlatform{
+	InstanceVirtualPlatformGenericV0Latest,
+	InstanceVirtualPlatformGenericV0P0,
+	InstanceVirtualPlatformGenericV1Latest,
+	InstanceVirtualPlatformGenericV1P0,
+	InstanceVirtualPlatformGenericV1P1,
+}
+
 // IpPoolAssignmentCollection is the collection of all IpPoolAssignment values.
 var IpPoolAssignmentCollection = []IpPoolAssignment{
 	IpPoolAssignmentSilos,
@@ -21345,6 +24535,13 @@ var Ipv6AssignmentTypeCollection = []Ipv6AssignmentType{
 	Ipv6AssignmentTypeExplicit,
 }
 
+// LinkFaultTypeCollection is the collection of all LinkFaultType values.
+var LinkFaultTypeCollection = []LinkFaultType{
+	LinkFaultTypeAutoneg,
+	LinkFaultTypeFlap,
+	LinkFaultTypeInjected,
+}
+
 // LinkFecCollection is the collection of all LinkFec values.
 var LinkFecCollection = []LinkFec{
 	LinkFecFirecode,
@@ -21365,11 +24562,39 @@ var LinkSpeedCollection = []LinkSpeed{
 	LinkSpeedSpeed50G,
 }
 
+// LinkStateTypeCollection is the collection of all LinkStateType values.
+var LinkStateTypeCollection = []LinkStateType{
+	LinkStateTypeConfigError,
+	LinkStateTypeDown,
+	LinkStateTypeFaulted,
+	LinkStateTypeUnknown,
+	LinkStateTypeUp,
+}
+
+// LldpInterfaceNumTypeCollection is the collection of all LldpInterfaceNumType values.
+var LldpInterfaceNumTypeCollection = []LldpInterfaceNumType{
+	LldpInterfaceNumTypeIfIndex,
+	LldpInterfaceNumTypePortNumber,
+	LldpInterfaceNumTypeUnknown,
+}
+
+// LldpNetworkAddressTypeCollection is the collection of all LldpNetworkAddressType values.
+var LldpNetworkAddressTypeCollection = []LldpNetworkAddressType{
+	LldpNetworkAddressTypeIeee802,
+	LldpNetworkAddressTypeIpAddr,
+}
+
 // MetricTypeCollection is the collection of all MetricType values.
 var MetricTypeCollection = []MetricType{
 	MetricTypeCumulative,
 	MetricTypeDelta,
 	MetricTypeGauge,
+}
+
+// MulticastGroupMemberKindCollection is the collection of all MulticastGroupMemberKind values.
+var MulticastGroupMemberKindCollection = []MulticastGroupMemberKind{
+	MulticastGroupMemberKindInstance,
+	MulticastGroupMemberKindProbe,
 }
 
 // NameOrIdSortModeCollection is the collection of all NameOrIdSortMode values.
@@ -21389,6 +24614,15 @@ var NetworkInterfaceKindTypeCollection = []NetworkInterfaceKindType{
 	NetworkInterfaceKindTypeInstance,
 	NetworkInterfaceKindTypeProbe,
 	NetworkInterfaceKindTypeService,
+}
+
+// OperatorStatusCollection is the collection of all OperatorStatus values.
+var OperatorStatusCollection = []OperatorStatus{
+	OperatorStatusAtRest,
+	OperatorStatusBusy,
+	OperatorStatusUnknown,
+	OperatorStatusWaitingForMupdateResolution,
+	OperatorStatusWaitingForUpdate,
 }
 
 // PaginationOrderCollection is the collection of all PaginationOrder values.
@@ -21426,6 +24660,15 @@ var PoolSelectorTypeCollection = []PoolSelectorType{
 	PoolSelectorTypeExplicit,
 }
 
+// PortMediaCollection is the collection of all PortMedia values.
+var PortMediaCollection = []PortMedia{
+	PortMediaCopper,
+	PortMediaCpu,
+	PortMediaNone,
+	PortMediaOptical,
+	PortMediaUnknown,
+}
+
 // PrivateIpConfigTypeCollection is the collection of all PrivateIpConfigType values.
 var PrivateIpConfigTypeCollection = []PrivateIpConfigType{
 	PrivateIpConfigTypeDualStack,
@@ -21454,6 +24697,18 @@ var ProbeExternalIpKindCollection = []ProbeExternalIpKind{
 	ProbeExternalIpKindSnat,
 }
 
+// ProblemStateCollection is the collection of all ProblemState values.
+var ProblemStateCollection = []ProblemState{
+	ProblemStateActive,
+	ProblemStateResolved,
+}
+
+// ProblemStatusStateCollection is the collection of all ProblemStatusState values.
+var ProblemStatusStateCollection = []ProblemStatusState{
+	ProblemStatusStateActive,
+	ProblemStatusStateResolved,
+}
+
 // ProjectRoleCollection is the collection of all ProjectRole values.
 var ProjectRoleCollection = []ProjectRole{
 	ProjectRoleAdmin,
@@ -21467,6 +24722,12 @@ var RackMembershipChangeStateCollection = []RackMembershipChangeState{
 	RackMembershipChangeStateAborted,
 	RackMembershipChangeStateCommitted,
 	RackMembershipChangeStateInProgress,
+}
+
+// ReceiverPowerTypeCollection is the collection of all ReceiverPowerType values.
+var ReceiverPowerTypeCollection = []ReceiverPowerType{
+	ReceiverPowerTypeAverage,
+	ReceiverPowerTypePeakToPeak,
 }
 
 // RouteDestinationTypeCollection is the collection of all RouteDestinationType values.
@@ -21519,6 +24780,45 @@ var SiloRoleCollection = []SiloRole{
 	SiloRoleCollaborator,
 	SiloRoleLimitedCollaborator,
 	SiloRoleViewer,
+}
+
+// SledExpungeCubbySourceCollection is the collection of all SledExpungeCubbySource values.
+var SledExpungeCubbySourceCollection = []SledExpungeCubbySource{
+	SledExpungeCubbySourceFoundAfterAbsent,
+	SledExpungeCubbySourceInventory,
+	SledExpungeCubbySourceRelocated,
+}
+
+// SledExpungePowerOffOutcomeTypeCollection is the collection of all SledExpungePowerOffOutcomeType
+// values.
+var SledExpungePowerOffOutcomeTypeCollection = []SledExpungePowerOffOutcomeType{
+	SledExpungePowerOffOutcomeTypeAlreadyOff,
+	SledExpungePowerOffOutcomeTypeNotFound,
+	SledExpungePowerOffOutcomeTypePoweredOff,
+}
+
+// SledExpungePowerOffProgressTypeCollection is the collection of all
+// SledExpungePowerOffProgressType values.
+var SledExpungePowerOffProgressTypeCollection = []SledExpungePowerOffProgressType{
+	SledExpungePowerOffProgressTypePending,
+	SledExpungePowerOffProgressTypeSettled,
+}
+
+// SledExpungeRequestStateStateCollection is the collection of all SledExpungeRequestStateState
+// values.
+var SledExpungeRequestStateStateCollection = []SledExpungeRequestStateState{
+	SledExpungeRequestStateStateAborted,
+	SledExpungeRequestStateStateDone,
+	SledExpungeRequestStateStateExpunging,
+	SledExpungeRequestStateStateFailed,
+	SledExpungeRequestStateStatePoweringOff,
+	SledExpungeRequestStateStateWaitingForRackMembershipChange,
+}
+
+// SledExpungeResponseOutcomeCollection is the collection of all SledExpungeResponseOutcome values.
+var SledExpungeResponseOutcomeCollection = []SledExpungeResponseOutcome{
+	SledExpungeResponseOutcomeCreated,
+	SledExpungeResponseOutcomeExisting,
 }
 
 // SledPolicyKindCollection is the collection of all SledPolicyKind values.
@@ -21697,4 +24997,24 @@ var WebhookDeliveryAttemptResultCollection = []WebhookDeliveryAttemptResult{
 	WebhookDeliveryAttemptResultFailedTimeout,
 	WebhookDeliveryAttemptResultFailedUnreachable,
 	WebhookDeliveryAttemptResultSucceeded,
+}
+
+// WicketSshAuthKindTypeCollection is the collection of all WicketSshAuthKindType values.
+var WicketSshAuthKindTypeCollection = []WicketSshAuthKindType{
+	WicketSshAuthKindTypePublicKeys,
+	WicketSshAuthKindTypeUnauthenticated,
+}
+
+// WicketSshAuthStatusSledLatestStatusCollection is the collection of all
+// WicketSshAuthStatusSledLatestStatus values.
+var WicketSshAuthStatusSledLatestStatusCollection = []WicketSshAuthStatusSledLatestStatus{
+	WicketSshAuthStatusSledLatestStatusKnown,
+	WicketSshAuthStatusSledLatestStatusUnknown,
+}
+
+// WicketSshAuthSwitchZoneStatusStatusCollection is the collection of all
+// WicketSshAuthSwitchZoneStatusStatus values.
+var WicketSshAuthSwitchZoneStatusStatusCollection = []WicketSshAuthSwitchZoneStatusStatus{
+	WicketSshAuthSwitchZoneStatusStatusNoSwitchZone,
+	WicketSshAuthSwitchZoneStatusStatusSwitchZone,
 }
