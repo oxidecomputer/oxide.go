@@ -14,6 +14,8 @@ GO := go
 export GOBIN = $(shell pwd)/bin
 VERSION := $(shell cat $(CURDIR)/VERSION)
 
+all: generate test fmt lint ## Runs a fmt, lint, and test.
+
 .PHONY: generate
 generate:
 	@ echo "+ Generating SDK..."
@@ -29,8 +31,6 @@ build: $(NAME) ## Builds a dynamic package. This is to be used for CI purposes o
 $(NAME): $(wildcard *.go) $(wildcard */*.go)
 	@echo "+ $@"
 	$(GO) build -tags "$(BUILDTAGS)" ${GO_LDFLAGS} -o $(NAME) ./internal/generate/
-
-all: generate test fmt lint ## Runs a fmt, lint, and test.
 
 .PHONY: fmt
 fmt: ## Formats Go code including long line wrapping.
@@ -84,4 +84,4 @@ $(GOBIN):
 # TODO: actually release a version of whatsit to use the tag flag
 $(GOBIN)/whatsit: | $(GOBIN)
 	@ echo "-> Installing whatsit $(VERSION_WHATSIT)..."
-	@ cargo install --git ssh://git@github.com/oxidecomputer/whatsit.git --rev $(VERSION_WHATSIT) --branch main --root ./ 
+	@ cargo install --git ssh://git@github.com/oxidecomputer/whatsit.git --rev $(VERSION_WHATSIT) --branch main --root ./

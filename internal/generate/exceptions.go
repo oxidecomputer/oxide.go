@@ -17,7 +17,6 @@ func omitzeroTypes() []string {
 func emptyTypes() []string {
 	return []string{
 		"BgpMessageHistory",
-		"SwitchLinkState",
 	}
 }
 

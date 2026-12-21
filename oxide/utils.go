@@ -15,6 +15,16 @@ func NewPointer[T any](v T) *T {
 	return &v
 }
 
+// PointerBoolToStr converts a *bool into a string.
+// If nil, an empty string is returned.
+func PointerBoolToStr(b *bool) string {
+	if b == nil {
+		return ""
+	}
+
+	return strconv.FormatBool(*b)
+}
+
 // PointerIntToStr converts an *int into a string.
 // If nil, an empty string is returned.
 func PointerIntToStr(i *int) string {
